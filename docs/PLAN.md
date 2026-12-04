@@ -69,14 +69,14 @@ Delivered in three review batches, because the later documents depend on decisio
 - [ ] Accountant review of document 10, Sections 5 to 8 and 12
 
 ### Batch 0C – Workflows, integrations, and plan
-- [ ] 9. Key workflow diagrams
-- [ ] 12. Integration plan (adapters)
-- [ ] 15. Compliance register
-- [ ] 16. School onboarding checklist
-- [ ] 17. Threat model
-- [ ] 18. Detailed roadmap with sizes and risks
-- [ ] 19. Open decisions list
-- [ ] **Review 0C → tag `phase-0-approved`**
+- [x] 9. Key workflow diagrams → `architecture/09-key-workflows.md`
+- [x] 12. Integration plan (adapters) → `architecture/12-integration-plan.md`
+- [x] 15. Compliance register → `architecture/15-compliance-register.md`
+- [x] 16. School onboarding checklist → `architecture/16-school-onboarding-checklist.md`
+- [x] 17. Threat model → `architecture/17-threat-model.md`
+- [x] 18. Detailed roadmap with sizes and risks → `architecture/18-detailed-roadmap.md`
+- [x] 19. Open decisions list → `architecture/19-open-decisions.md`
+- [ ] **Review of Phase 0 by the product owner → merge to `main`, tag `phase-0-approved`**
 
 **Exit criteria:** all 19 documents reviewed; open questions in document 1 answered or given a default; no feature code written.
 

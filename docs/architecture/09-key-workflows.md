@@ -1,0 +1,190 @@
+# 09 – Key Workflows
+
+Phase 0 deliverable 9. The five workflows that cross several modules, each with its states, who acts, and the rules that must hold.
+
+---
+
+## 1. Admission to enrollment
+
+```mermaid
+stateDiagram-v2
+    [*] --> Enquiry
+    Enquiry --> Visit: campus visit booked
+    Enquiry --> Application: form submitted
+    Visit --> Application
+    Enquiry --> Lost: no response / not interested
+    Application --> UnderReview: application fee paid, documents uploaded
+    UnderReview --> TestScheduled: class needs a test or interaction
+    UnderReview --> Offered: no test needed, seat available
+    TestScheduled --> Offered: selected
+    TestScheduled --> Waitlisted: no seat
+    TestScheduled --> Rejected
+    Waitlisted --> Offered: seat opens
+    Offered --> Admitted: admission fee paid before the offer expires
+    Offered --> Lapsed: offer expired
+    Admitted --> Enrolled: student record created
+    Enrolled --> [*]
+```
+
+| Step | Who | What the system does |
+|---|---|---|
+| Enquiry | Parent (website form), Receptionist, Admission Counselor | Checks for a duplicate (same mobile, or same child name and date of birth); assigns a counselor; schedules a follow-up |
+| Application | Parent | Checks age against the class cut-off date; lists required documents for the class and category; collects the application fee as a payment |
+| Review | Admission Counselor | Verifies documents one by one |
+| Test or interaction | Admission Counselor, teachers | Schedules, records marks, builds a merit list |
+| Offer | Principal approves | Reserves a seat in the seat matrix (general and RTE counted separately); sends the offer with a pay link and an expiry date |
+| Admitted | Parent pays | Marks the seat taken |
+| Enrolled | One click by School Admin | Creates the student, guardians (reusing an existing guardian if the mobile matches), family link, first enrollment, admission number, fee plan with pro-rata, and parent login; nothing is typed again |
+
+**Rules**
+- A seat is reserved at offer and released on lapse or rejection, so a class can never be over-offered.
+- Conversion is one transaction. If any part fails, nothing is created.
+- The application's documents and custom fields carry over to the student.
+- Until Phase 6 exists, students are admitted directly in the Students module; the same conversion Action is used, fed from a form instead of an application.
+
+---
+
+## 2. Fee collection and reconciliation
+
+The posting rules and worked examples are in document 10. This is the operational view.
+
+```mermaid
+flowchart TB
+    subgraph Setup["Start of year"]
+        A[Fee structures approved] --> B[Plans assigned to enrollments]
+        B --> C[Demands raised for the year]
+    end
+
+    subgraph Daily["Every day"]
+        C --> D{How does the parent pay?}
+        D -- Counter --> E[Cashier session:<br/>search student, take payment, print receipt]
+        D -- App / pay link --> F[Gateway order → webhook → receipt]
+        D -- Bank transfer --> G[Virtual account credit or<br/>manual entry with UTR]
+        D -- Cheque --> H[Cheque register → deposit → cleared or bounced]
+        E --> I[Day-end closing:<br/>count cash, explain difference, deposit]
+    end
+
+    subgraph Follow["Follow-up"]
+        C --> J[Reminders before and after the due date]
+        J --> K[Defaulters list → calls, notices]
+        K --> L[Optional block on hall ticket or report card]
+    end
+
+    subgraph Recon["Reconciliation"]
+        F --> M[Gateway settlement report matched<br/>to orders, next working day]
+        I --> N[Bank statement matched<br/>to deposits and transfers]
+        H --> N
+        G --> N
+        M --> O[Nightly checks:<br/>books equal student ledger]
+        N --> O
+    end
+```
+
+| Exception | Handling |
+|---|---|
+| Wrong amount or wrong student on a receipt | Cashier requests cancellation → Accountant approves → reversing entry; a new receipt is issued |
+| Cheque bounces | Allocations reversed, bounce charge raised, parent notified, receipt marked cancelled (bounced) |
+| Money debited but payment shows failed | Re-check job queries the gateway after 15 minutes and nightly; payment is completed or the gateway's automatic reversal is recorded |
+| Parent pays twice | Second payment goes to advance balance; Accountant is alerted and may refund |
+| Settlement amount differs from orders | Settlement flagged "mismatch"; Accountant sees which orders are missing or extra |
+| Cash short or over at day end | Recorded with an explanation; reported to the Accountant; never silently adjusted |
+| Refund | Request → approval by threshold → Refunds Payable → paid by bank transfer → parent notified |
+
+---
+
+## 3. Exam result publishing
+
+```mermaid
+stateDiagram-v2
+    [*] --> Setup: assessment scheme, grade scale, schedule
+    Setup --> EntryOpen: exam conducted
+    EntryOpen --> Submitted: teacher submits a subject's marks
+    Submitted --> EntryOpen: verifier returns with a comment
+    Submitted --> Verified: second person verifies
+    Verified --> Locked: all subjects verified, Exam Controller locks
+    Locked --> Moderated: grace or moderation applied (optional, with reason)
+    Moderated --> Computed
+    Locked --> Computed: results calculated by the rules
+    Computed --> Reviewed: class teacher adds remarks, coordinator reviews
+    Reviewed --> Approved: Principal approves
+    Approved --> Published: on the publish date and time
+    Published --> Corrected: marks change approved after publish
+    Corrected --> Published: new report card version
+    Published --> [*]
+```
+
+| Stage | Who | Rules |
+|---|---|---|
+| Mark entry | Subject Teacher | Only own sections and subjects; grid or Excel import; codes for absent, medical, exempt; cannot exceed the maximum; saved as draft until submitted |
+| Verification | Class Teacher, Coordinator, or Exam Controller | Cannot be the person who entered the marks |
+| Lock | Exam Controller | After lock, no one can edit without an approved unlock request |
+| Compute | System | Weightage, best-of-N, rounding, grade from the scale; pass rules; attendance pulled from the Attendance module; every result stores the rule version used |
+| Remarks | Class Teacher | From the remarks bank or free text |
+| Approve and publish | Principal | A publish date can be set in advance; before it, parents see nothing |
+| Withhold | School Admin, with reason | A student's result is hidden (fee dues if the school enables it, or discipline); the parent sees "result withheld, please contact the school" |
+| Correction after publish | Exam Controller requests, Principal approves | The old report card stays on file as a superseded version; the QR code of the old one says so |
+
+**On publish:** report card PDFs are generated in a batch before the publish time, parents are notified in their language, and the result appears in the app. The tabulation register for the class is produced at the same time.
+
+---
+
+## 4. Year-end promotion and rollover
+
+```mermaid
+flowchart TB
+    A[Create next academic year<br/>status: planned] --> B[Copy structure:<br/>classes, sections, subjects, fee structures, calendar pattern]
+    B --> C[Review and adjust<br/>new sections, fee revision, class teachers]
+    C --> D[Promotion decisions per student]
+    D --> D1[Promoted → next class]
+    D --> D2[Detained → same class]
+    D --> D3[Compartment → decided after re-exam]
+    D --> D4[Leaving → TC workflow]
+    D --> D5[Final-year → alumni]
+    D1 & D2 --> E[Section allocation for next year<br/>keep, shuffle, or balance]
+    E --> F[Preview: counts per class and section,<br/>students with no decision, students with dues]
+    F --> G{Confirm}
+    G --> H[Create next-year enrollments<br/>roll numbers, subject choices carried or reset]
+    H --> I[Assign fee plans, raise demands,<br/>carry forward arrears as opening demands]
+    I --> J[Activate the new year on its start date]
+    J --> K[Close the old year: read-only]
+```
+
+**Rules**
+- Promotion never edits an enrollment. It marks this year's enrollment "promoted" or "detained" and creates a new enrollment row for next year, linked to the old one.
+- Before Phase 5 exists, decisions are manual and in bulk (all promoted, then mark exceptions). From Phase 5, the default decision comes from the final result and can be overridden with a reason.
+- The run is a batch with a preview and can be undone as a whole until next-year data (attendance, payments) exists for those students.
+- Arrears are carried as opening demands in the new year, linked to the original demands, so the student ledger shows one continuous history. The books are unaffected: the receivable already exists.
+- Staff allocations, timetables, and section class teachers are not copied blindly; the wizard lists them for confirmation.
+- Closing a year makes its academic data read-only. Corrections after closing need the Principal's approval and are audit-logged.
+- Two years can be open at once (old year finishing exams while new-year fees are collected). Every screen shows which year is selected.
+
+---
+
+## 5. Transfer Certificate issuance
+
+```mermaid
+stateDiagram-v2
+    [*] --> Requested: parent service request or office entry
+    Requested --> Clearance: checks start
+    Clearance --> Blocked: dues, unreturned books, or assets
+    Blocked --> Clearance: cleared or overridden with reason
+    Clearance --> Drafted: all clear
+    Drafted --> Approved: Principal approves
+    Approved --> Issued: TC number taken, PDF generated, register entry made
+    Issued --> Cancelled: error found, approved cancellation
+    Cancelled --> Drafted: corrected TC issued with a new number
+    Issued --> [*]
+```
+
+| Step | Detail |
+|---|---|
+| Request | Reason for leaving, last date of attendance, where the student is going |
+| Clearance | Automatic checks: fee dues (Fees), books on loan (Library), transport and hostel allocations, assets held, pending exam results. Each module answers through a contract; modules not yet built answer "clear". |
+| Draft | Filled from records: names as in the admission register (including the regional-script name), date of birth in figures and words, admission date, classes studied, last class and whether promoted, attendance, conduct, subjects, state student ID (EMIS number in Tamil Nadu) |
+| Approve | Principal; the draft is frozen at this point |
+| Issue | TC number from the series; PDF from the state or board template with QR code; entry in the TC register; student status becomes "transferred"; enrollment closed with the leaving date; parent login keeps read access to past receipts and report cards |
+| Refund | A caution deposit refund is started automatically (document 10, example 3) |
+| Cancel | A TC is never deleted. A cancelled TC keeps its number, is marked cancelled in the register with the reason, and its QR page says "cancelled". |
+| Duplicate | Issued as "Duplicate" with the original number and a new issue date, on request with a fee |
+
+**State portal note (Tamil Nadu):** schools also record the transfer in the state's EMIS system. Vidyamesh does not write to EMIS; it shows the EMIS number and the fields in the order EMIS asks for them, so the office can enter them quickly. *(Confirm current EMIS process during Phase 2.)*
