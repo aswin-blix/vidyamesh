@@ -1,0 +1,37 @@
+# Vidyamesh – Working Conventions
+
+Read `docs/SPEC.md` (what to build), `docs/PLAN.md` (order and exit criteria), and `docs/PROGRESS.md` (where we are) before starting work.
+
+## Rules that are never broken
+
+1. Build only the current phase in `docs/PLAN.md`. Stop for review at the end of each phase.
+2. Nothing fake: no dead buttons, no hardcoded statistics. Hide unfinished features behind a feature flag.
+3. Tenant and school IDs come from the server-side tenant context, never from the request body or query string.
+4. Every tenant-owned table is created with the `tenantTable()` migration helper, so it gets `organization_id`, `school_id` where relevant, indexes, and RLS policies.
+5. No `withoutGlobalScopes`, `DB::table`, or raw SQL outside the allow-listed classes. The architecture test enforces this.
+6. Money is `NUMERIC(14,2)` in the database and `brick/money` in PHP. Never float.
+7. Financial and academic records are never hard-deleted and posted documents are never edited. Reverse or cancel them.
+8. No module writes fee rows or journal lines directly. Use the charge posting API and the accounting posting service.
+9. Never edit a merged migration. Add a new one.
+10. A new dependency or a deviation from the spec needs an entry in `docs/DECISIONS.md` first.
+11. Never report work as done without the test output. Say plainly what is skipped or failing.
+
+## Conventions
+
+- **Backend:** thin controller → Form Request → Action or Service → Model. Policies for authorization, API Resources for output, Events and Listeners for side effects, Enums for statuses.
+- **Frontend:** Vue Options API. API calls only in `src/api/<module>.js`. Pinia for shared state only. One folder per module under `src/modules/`. No mixins.
+- **Names:** `SchoolClass`, never `Class`. Tables are plural snake_case. Public IDs are ULIDs in a `ulid` column; internal keys are `BIGINT`.
+- **Strings:** all user-facing text goes through vue-i18n or Laravel lang files.
+- **Time:** store UTC, show IST. Attendance dates, due dates, and holidays are date-only.
+- **Sample data:** realistic Indian names, addresses, phone numbers, and INR amounts.
+- **Commits:** conventional commits, one branch per phase or module, merged to `main` after review.
+
+## Commands
+
+Filled in during Phase 1a, when the repository is scaffolded (test, lint, static analysis, local start).
+
+## Keeping documents current
+
+- Tick boxes in `docs/PLAN.md` when exit criteria are met.
+- Update `docs/PROGRESS.md` at the end of every working session.
+- Record decisions in `docs/DECISIONS.md` with the reason.

@@ -1,0 +1,324 @@
+# Vidyamesh – Delivery Plan and Implementation Phases
+
+This is the tracking document. `docs/SPEC.md` says *what* to build; this file says *in what order*, in what size pieces, and how we know each piece is finished. Tick a box only when its exit criteria are met. `docs/PROGRESS.md` holds the current status in a few lines.
+
+## How to read this plan
+
+- **Phase** – a block of work that ends with a review by the product owner.
+- **Milestone** – a slice inside a phase that ends in something that can be demonstrated.
+- **Exit criteria** – what must be true before the phase is called done. Every module also meets the Definition of Done in SPEC Section 14.
+- **Size** – a rough estimate in developer-weeks for one experienced developer working with AI assistance. These are planning guesses, not commitments; Phase 0 deliverable 18 refines them.
+
+## Branching and tracking rules
+
+- `main` always holds reviewed work. Each phase or module is built on its own branch (`phase-0/architecture`, `phase-1a/tenancy`, `feat/fees-ledger`) and merged after review.
+- Conventional commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`).
+- A tag marks the end of every phase: `phase-0-approved`, `phase-1a-done`, and so on.
+- Every decision that changes the spec goes into `docs/DECISIONS.md` in the same commit.
+
+## Timeline at a glance
+
+| Order | Phase | Size (dev-weeks) | Ends with |
+|---|---|---|---|
+| 1 | 0. Architecture | 2 | Approved blueprint |
+| 2 | 1a. Foundation | 4 | Login to an empty, isolated workspace |
+| 3 | 1b. Platform | 5 | A school can sign up, be approved, and be configured |
+| 4 | 2. School Setup & People | 5 | A school's Excel data is imported |
+| 5 | 4a. Fee Collection | 6 | Fees collected with correct books |
+| 6 | 3a. Daily Operations core | 5 | **First school live** |
+| 7 | 3b. Daily Operations rest | 4 | Daily use by teachers and parents |
+| 8 | 4b. Accounting | 5 | Auditor-ready books |
+| 9 | 5. Examinations | 6 | First report cards |
+| 10 | Pilot review | — | Reordered backlog |
+| 11 | 6. Admissions CRM & Website | 5 | Online admissions |
+| 12 | 7. Operations | 9 | Transport, library, hostel, front office |
+| 13 | 8. HR & Payroll | 6 | Payroll run |
+| 14 | 9. Advanced | open | Differentiators |
+
+**Path to the first live school: about 27 developer-weeks** (Phases 0 to 3a). With one developer that is past the June 2027 session start. With two work streams running in parallel after Phase 1a (for example people-and-fees in one, messaging-and-mobile in the other) a June 2027 go-live is realistic; April 2027 is not. This is the main schedule risk and should be decided at the Phase 0 review.
+
+---
+
+## Phase 0 – Architecture (no feature code)
+
+Delivered in three review batches, because the later documents depend on decisions made in the earlier ones.
+
+### Batch 0A – Foundations
+- [x] 1. Requirement analysis → `architecture/01-requirement-analysis.md`
+- [x] 2. System architecture → `architecture/02-system-architecture.md`
+- [x] 3. Multi-tenant strategy → `architecture/03-multi-tenancy.md`
+- [x] 6. Folder structure → `architecture/06-folder-structure.md`
+- [x] 7. Authentication flows → `architecture/07-auth-flows.md`
+- [x] 13. Hosting plan → `architecture/13-hosting-plan.md`
+- [ ] **Review 0A** by the product owner
+
+### Batch 0B – Data and permissions
+- [ ] 4. ERD (detailed for Phases 1–4a, outline for the rest)
+- [ ] 5. Module dependency diagram
+- [ ] 8. Role and permission matrix
+- [ ] 10. Fee ledger and accounting design with worked examples
+- [ ] 11. Platform engines design
+- [ ] 14. Capacity and data-volume model
+- [ ] **Review 0B**
+
+### Batch 0C – Workflows, integrations, and plan
+- [ ] 9. Key workflow diagrams
+- [ ] 12. Integration plan (adapters)
+- [ ] 15. Compliance register
+- [ ] 16. School onboarding checklist
+- [ ] 17. Threat model
+- [ ] 18. Detailed roadmap with sizes and risks
+- [ ] 19. Open decisions list
+- [ ] **Review 0C → tag `phase-0-approved`**
+
+**Exit criteria:** all 19 documents reviewed; open questions in document 1 answered or given a default; no feature code written.
+
+---
+
+## Phase 1a – Foundation
+
+**Goal:** a user can log in to an empty workspace that is provably isolated from every other tenant, on a deployed server.
+
+### M1 – Repository and delivery pipeline
+- [ ] Monorepo with `backend/`, `frontend/`, `infra/` as in the folder-structure document
+- [ ] Docker Compose for local development (PostgreSQL, Redis, Gotenberg, Mailpit, MinIO)
+- [ ] CI: Pint, Larastan, Pest, frontend lint, build, bundle-size budget, dependency audit
+- [ ] Lite server provisioned; deploy on merge to `main`; backup and a first restore drill
+- [ ] Sentry and health check endpoint
+
+### M2 – Tenancy core
+- [ ] `organizations`, `schools`, `domains`, `access_scopes` tables
+- [ ] Tenant context, host resolution, database session settings
+- [ ] `tenantTable()` migration helper that adds columns, indexes, and RLS policies
+- [ ] Database roles (`owner`, `app`, `platform`)
+- [ ] Job, scheduler, cache, storage, and broadcast tenant handling
+- [ ] Isolation test suite and architecture tests (run in CI)
+
+### M3 – Identity and login
+- [ ] Global `users`, memberships, devices and sessions
+- [ ] Staff password login, lockout, password reset
+- [ ] OTP login with rate limits (fake SMS driver)
+- [ ] TOTP 2FA with recovery codes
+- [ ] School/role switcher and cross-domain handoff
+- [ ] Mobile token login
+
+### M4 – Roles and permissions
+- [ ] Permission registry and seeding from the matrix
+- [ ] Role templates copied to each new school; custom roles
+- [ ] Permission resolver across platform, organization, and school scopes
+- [ ] Policy base classes; `v-can` directive and route guards
+
+### M5 – App shell and component library
+- [ ] SCSS theme from the brand tokens; fonts with Indic fallbacks
+- [ ] Shell: sidebar, top bar, switchers, breadcrumbs, notification center placeholder behind a flag
+- [ ] DataTable, forms, modal, drawer, stat card, chart wrapper, uploader, date picker, INR input, state components, confirm dialog
+- [ ] i18n setup (English, Hindi), API client with interceptors
+- [ ] Playwright set up with the login journey
+
+**Exit criteria:** two seeded organizations cannot see each other in any test; login, 2FA, switcher, and handoff pass end to end on the deployed server; component library documented on an internal page.
+
+---
+
+## Phase 1b – Platform
+
+**Goal:** a school can sign up, be approved by Super Admin, and finish the setup wizard.
+
+### M1 – Platform engines (part 1)
+- [ ] Audit log
+- [ ] File storage service (private bucket, signed URLs, virus-scan hook)
+- [ ] Number sequences
+- [ ] Approval workflow engine and "My Approvals" inbox
+- [ ] Custom fields
+
+### M2 – Messaging and documents
+- [ ] Messaging pipeline with channel adapters (in-app, email, fake SMS/WhatsApp/voice), templates, credit wallet metering
+- [ ] Push notifications (FCM) and Reverb real-time channel
+- [ ] Document template engine with Gotenberg, QR verification page
+
+### M3 – Super Admin
+- [ ] Platform console (`admin` host), 2FA enforced
+- [ ] Organizations, schools, domains (including custom domain verification)
+- [ ] Plans, feature flags, usage limits (sample plans), subscriptions, trial and suspension
+- [ ] Sign-up → verification → approval flow
+- [ ] Implementation tracker (go-live checklist)
+- [ ] Impersonation with reason, banner, time limit
+- [ ] Platform dashboard with live numbers
+
+### M4 – School setup
+- [ ] Setup wizard: profile, branding, legal entities and bank accounts, board, academic year
+- [ ] School settings pages
+- [ ] Import and export framework (engine only; first importers arrive in Phase 2)
+
+**Exit criteria:** the demo script shows sign-up to a configured, branded workspace; an impersonation session appears in the audit log; a templated PDF with Hindi text prints correctly.
+
+---
+
+## Phase 2 – School Setup & People
+
+**Goal:** a school moves its data in from Excel.
+
+### M1 – Academic structure
+- [ ] Academic years and terms; classes, sections (shift, medium), streams, houses, batches, rooms
+- [ ] Subjects, class-subject mapping, language and elective groups
+
+### M2 – Students and guardians
+- [ ] Student profile with custom fields, documents, medical (encrypted)
+- [ ] Enrollment per academic year; admission number; per-student subject selection
+- [ ] Guardians, siblings, family view, authorized pickup
+- [ ] Search and filters; bulk update
+
+### M3 – Staff
+- [ ] Staff master, departments, designations, documents
+- [ ] Class teacher and subject-section allocation
+- [ ] Staff logins and role assignment
+
+### M4 – Import wizard
+- [ ] Importers: students with guardians, staff, opening fee balances
+- [ ] Validation preview, error file, dry run, batch rollback
+
+### M5 – Year cycle basics
+- [ ] Section transfer, withdrawal, strike-off, re-admission
+- [ ] Transfer Certificate with serial numbers and cancellation
+- [ ] Manual bulk promotion and year-end rollover wizard
+- [ ] Admission and Withdrawal Register print
+
+**Exit criteria:** a 600-student Excel file imports with errors reported row by row and can be rolled back; a TC prints in English and Hindi; rollover creates next year's enrollments without touching history.
+
+---
+
+## Phase 4a – Fee Collection
+
+**Goal:** a school collects fees at the counter and online, and the books are correct from the first receipt.
+
+### M1 – Accounting core
+- [ ] Chart of accounts template; fiscal years and periods
+- [ ] Journal entries and lines with database-enforced balance and immutability
+- [ ] Accounting posting service and posting rules (both accrual and cash)
+
+### M2 – Fee setup
+- [ ] Fee heads (entity, bank account, income account, GST flag), groups, structures, installments
+- [ ] Student fee assignment, pro-rata, optional fees
+- [ ] Concessions with approval; late fee rules
+
+### M3 – Student ledger
+- [ ] Demand generation; charge posting API
+- [ ] Payment allocation (configurable order), advance balance, arrears, deposits
+
+### M4 – Counter collection
+- [ ] Cashier screen (search, family payment, part payment, multiple modes)
+- [ ] Receipts per series, PDF and share; cancellation with approval
+- [ ] Cheque register and bounce; day-end closing
+
+### M5 – Online collection
+- [ ] Gateway abstraction with Razorpay; per-school merchant keys (encrypted)
+- [ ] Parent Pay Now, pay-by-link without login
+- [ ] Webhooks (signed, idempotent), pending re-check job, settlement reconciliation
+
+### M6 – Follow-up and reports
+- [ ] Reminders schedule; defaulters list
+- [ ] Refunds through approval
+- [ ] Collection, outstanding, concession, head-wise, class-wise reports; trial balance to prove the books
+
+**Exit criteria:** worked examples from the ledger design pass as automated tests; duplicate webhook and double-submit tests pass; the trial balance balances after the full seed and after every test; a peak-load test of a fee due date is recorded.
+
+---
+
+## Phase 3a – Daily Operations core → first school live
+
+**Goal:** teachers mark attendance, parents get alerts and circulars, and both use the app.
+
+### M1 – Attendance
+- [ ] Daily and period-wise modes; mobile marking with offline queue and idempotency
+- [ ] Absent alerts at cut-off; holiday and closure handling
+- [ ] Lock, edit by approval, leave requests from parents
+- [ ] Daily summary, monthly register, defaulters
+
+### M2 – Communication
+- [ ] Real SMS (DLT), WhatsApp, and voice adapters for the chosen provider
+- [ ] Circulars and announcements with targeting, read receipts, acknowledgement
+- [ ] Emergency broadcast; delivery reports; credit ledger
+
+### M3 – Portals and apps
+- [ ] Parent portal: children, attendance, fees and pay, circulars, leave
+- [ ] Teacher portal: today, attendance, messages
+- [ ] PWA (offline shell, push) and Capacitor builds published to the Play Store and App Store
+- [ ] Recycled-number re-verification
+
+### M4 – Go-live readiness
+- [ ] Basic staff leave
+- [ ] Principal and accountant dashboards
+- [ ] Peak-load test of morning attendance; restore drill; pilot school onboarding checklist complete
+
+**Exit criteria:** one pilot school runs attendance, alerts, and fee collection for two weeks with no data-loss or isolation incident.
+
+---
+
+## Phase 3b – Daily Operations rest
+- [ ] Homework and assignments with submissions and evaluation
+- [ ] School diary / daily class log
+- [ ] Manual timetable builder; substitution with suggestions
+- [ ] Student portal
+- [ ] ID cards (templates, bulk print); bonafide, character, study, fee, and 80C certificates
+- [ ] Parent service requests
+- [ ] Parent–teacher messaging; PTM booking
+
+**Exit criteria:** a teacher's full day (timetable → attendance → class log → homework) runs on a phone.
+
+## Phase 4b – Accounting
+- [ ] Manual vouchers (receipt, payment, journal, contra) with maker-checker
+- [ ] Day book, cash book, bank book, ledger, trial balance
+- [ ] Income and Expenditure, Receipts and Payments, balance sheet; campus and fund views
+- [ ] Period lock, year-end closing, opening balances
+- [ ] Bank reconciliation with statement import
+- [ ] Budgets, petty cash, vendor payments with TDS and GST ledgers
+- [ ] Tally export
+
+**Exit criteria:** a chartered accountant reviews the statements from seed data and signs off on the formats.
+
+## Phase 5 – Examinations
+- [ ] Grading schemes and assessment structure per board and class
+- [ ] Exam schedule, hall tickets, seating, invigilation
+- [ ] Mark entry grid and import, verification, moderation, lock and publish
+- [ ] Result rules; co-scholastic; HPC; remarks bank
+- [ ] Report card templates and bulk PDF; tabulation register
+- [ ] Re-exam and compartment; result withheld
+- [ ] Rule-based promotion
+- [ ] Performance analytics
+
+**Exit criteria:** a CBSE and a State-board sample class each produce correct report cards for 40 students in under five minutes on the Lite server.
+
+## Pilot review
+- [ ] Two or three schools complete a term
+- [ ] Feedback triaged; Phases 6–9 reordered and re-estimated
+
+## Phase 6 – Admissions CRM & Website
+- [ ] Enquiries, pipeline, follow-ups, counselor assignment
+- [ ] Public admission form with payment and status tracking
+- [ ] Entrance tests, merit list, waitlist, seat matrix
+- [ ] One-click conversion to student
+- [ ] Website CMS and mandatory public disclosure page
+
+## Phase 7 – Operations
+- [ ] Transport (vehicles, routes, stop fees, conductor app)
+- [ ] Library
+- [ ] Inventory, purchase, assets (with postings)
+- [ ] Hostel
+- [ ] Front office, visitors, gate pass, infirmary, incident log
+- [ ] Pre-primary daily reports and daycare
+- [ ] Compliance and affiliation tracker
+
+## Phase 8 – HR & Payroll
+- [ ] Staff attendance (app, biometric adapter, manual)
+- [ ] Leave policies; recruitment; exit
+- [ ] Salary structures, payroll run, LOP, statutory deductions (with postings)
+- [ ] Payslips, bank file, Form 16 data
+- [ ] Appraisals
+
+## Phase 9 – Advanced
+- [ ] Timetable auto-generation
+- [ ] Custom report builder and scheduled reports
+- [ ] White-label app pipeline; partner portal
+- [ ] GPS and biometric adapters; DigiLocker
+- [ ] Canteen wallet; donations with 80G
+- [ ] AI-assisted features
+- [ ] Public API and webhooks
