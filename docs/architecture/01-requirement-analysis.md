@@ -71,6 +71,17 @@ None of these block batch 0B. Each has a default that I will use until answered.
 | 7 | Should the first mobile app be one "Vidyamesh" app for all schools, or branded per school from the start? | A single app is far quicker to publish and maintain | One Vidyamesh app; white-label in Phase 9 |
 | 8 | Is the product sold directly, through resellers, or both in the first year? | Decides when the partner role and commission tracking are needed | Direct first; partner portal in Phase 9 |
 
+### Answers received (04/12/2026)
+
+| # | Answer | What it changes |
+|---|---|---|
+| 1 | The team is the product owner and Claude (AI). | One work stream. The two-stream option in `PLAN.md` is not available, so the first go-live is planned by scope, not by a fixed date (see `PLAN.md`). |
+| 2 | No single pilot school; the product must serve Matriculation, State board, CBSE, and most other types. | Nothing is built for one board. Grading, report cards, certificates, and registers are driven by configuration and templates, with presets shipped for CBSE, State board (Tamil Nadu Samacheer Kalvi as the first), Matriculation, and ICSE. |
+
+**Assumption drawn from answer 2, to confirm:** "Matriculation" schools are specific to Tamil Nadu, so the first market is taken to be Tamil Nadu. That makes **Tamil a launch language** alongside English and Hindi, makes the Tamil Nadu formats (TC, admission register, attendance register) the first state formats, puts the state student ID (EMIS number) on the student record, and uses Tamil Nadu rules for Professional Tax and fee regulation as the first state presets. If the first market is another state, only these presets change.
+
+Questions 3 to 8 keep their defaults.
+
 ## 6. Risks
 
 | Risk | Likelihood | Impact | What we do about it |

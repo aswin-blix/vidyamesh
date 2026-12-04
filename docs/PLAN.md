@@ -35,7 +35,13 @@ This is the tracking document. `docs/SPEC.md` says *what* to build; this file sa
 | 13 | 8. HR & Payroll | 6 | Payroll run |
 | 14 | 9. Advanced | open | Differentiators |
 
-**Path to the first live school: about 27 developer-weeks** (Phases 0 to 3a). With one developer that is past the June 2027 session start. With two work streams running in parallel after Phase 1a (for example people-and-fees in one, messaging-and-mobile in the other) a June 2027 go-live is realistic; April 2027 is not. This is the main schedule risk and should be decided at the Phase 0 review.
+**Path to the first live school: about 27 developer-weeks** (Phases 0 to 3a).
+
+The team is the product owner and Claude (AI), so there is one work stream. The sizes above were estimated for a full-time developer working with AI; with this team the real pace depends on how many working sessions happen each week and how quickly each phase is reviewed, and it has not been measured yet. The plan is therefore driven by scope and order, not by a fixed date:
+
+- Phase 1a is the first real measure of pace. After it, the sizes in this table are re-estimated from what it actually took.
+- No pilot school is committed yet, so no session start date is binding. A school can also start mid-session with fee collection and attendance if it imports opening balances.
+- If a June 2027 start becomes a commitment, the scope to cut first is in Phase 3a (period-wise attendance, voice channel, iOS app), never fee correctness or tenant isolation.
 
 ---
 
@@ -53,13 +59,14 @@ Delivered in three review batches, because the later documents depend on decisio
 - [ ] **Review 0A** by the product owner
 
 ### Batch 0B – Data and permissions
-- [ ] 4. ERD (detailed for Phases 1–4a, outline for the rest)
-- [ ] 5. Module dependency diagram
-- [ ] 8. Role and permission matrix
-- [ ] 10. Fee ledger and accounting design with worked examples
-- [ ] 11. Platform engines design
-- [ ] 14. Capacity and data-volume model
-- [ ] **Review 0B**
+- [x] 4. ERD (detailed for Phases 1–3a, outline for the rest) → `architecture/04-erd.md`
+- [x] 5. Module dependency diagram → `architecture/05-module-dependencies.md`
+- [x] 8. Role and permission matrix → `architecture/08-permission-matrix.md`
+- [x] 10. Fee ledger and accounting design with worked examples → `architecture/10-fee-ledger-and-accounting.md`
+- [x] 11. Platform engines design → `architecture/11-platform-engines.md`
+- [x] 14. Capacity and data-volume model → `architecture/14-capacity-model.md`
+- [ ] **Review 0B** by the product owner
+- [ ] Accountant review of document 10, Sections 5 to 8 and 12
 
 ### Batch 0C – Workflows, integrations, and plan
 - [ ] 9. Key workflow diagrams

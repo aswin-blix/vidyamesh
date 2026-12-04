@@ -34,7 +34,7 @@ Vidyamesh is a multi-tenant, all-in-one School ERP and SaaS platform for Indian 
 It digitizes the full school lifecycle, from **enquiry → admission → enrollment → daily academics → assessment → promotion → transfer certificate → alumni**, together with finance, HR, operations, and communication.
 
 It must work for:
-- CBSE, ICSE/ISC, State Boards, IB, and Cambridge (the board decides grading, report card format, and certificates)
+- CBSE, ICSE/ISC, State Boards, Matriculation, IB, and Cambridge. Nothing is built for one board: grading, report card format, certificates, and registers are configuration and templates, with presets shipped for CBSE, State board, Matriculation, and ICSE first.
 - Pre-primary (Nursery, LKG, UKG) and daycare through Class 12, including streams (Science, Commerce, Humanities) and electives
 - Junior / PU colleges (Classes 11–12 run as a separate institution in Karnataka, Andhra Pradesh, Telangana, Maharashtra) and coaching or foundation programmes that run inside a school
 - English medium and regional-language medium schools, including schools that run both
@@ -254,7 +254,7 @@ The code is the same on every profile; infrastructure is chosen by environment v
 
 ### 5.5 Formatting and languages
 - INR with lakh/crore grouping (₹1,25,000.00), DD/MM/YYYY dates, IST, Indian states and districts master data, PIN code validation
-- English and Hindi first, with a framework ready for Tamil, Telugu, Kannada, Malayalam, Marathi, Bengali, and Gujarati. Each guardian has a language preference. Printed documents must render Indic scripts correctly.
+- English, Tamil, and Hindi first (Tamil because the first market is assumed to be Tamil Nadu; see `DECISIONS.md` #18), with a framework ready for Telugu, Kannada, Malayalam, Marathi, Bengali, and Gujarati. Each guardian has a language preference. Printed documents must render Indic scripts correctly.
 
 ---
 
