@@ -20,8 +20,8 @@ return [
     'channel_partner' => ['level' => 'platform', 'name' => 'Channel Partner', 'description' => 'Sees only the schools it brought in.', 'permissions' => []],
 
     // Organization (applies inside every school of the organization)
-    'chairman' => ['level' => 'organization', 'name' => 'Chairman / Trustee', 'description' => 'Reads every school of the organization; changes nothing.', 'permissions' => ['access.role.view', 'audit.log.view', 'billing.subscription.view']],
-    'group_admin' => ['level' => 'organization', 'name' => 'Group Admin', 'description' => 'Runs the organization: schools, shared settings, users and roles.', 'permissions' => ['access.role.view', 'access.role.manage', 'audit.log.view', 'billing.subscription.view']],
+    'chairman' => ['level' => 'organization', 'name' => 'Chairman / Trustee', 'description' => 'Reads every school of the organization; changes nothing.', 'permissions' => ['access.role.view', 'audit.log.view', 'billing.subscription.view', 'school.legal_entity.view']],
+    'group_admin' => ['level' => 'organization', 'name' => 'Group Admin', 'description' => 'Runs the organization: schools, shared settings, users and roles.', 'permissions' => ['access.role.view', 'access.role.manage', 'audit.log.view', 'billing.subscription.view', 'school.legal_entity.view', 'school.legal_entity.manage', 'school.bank_account.manage']],
 
     // School leadership
     'principal' => ['level' => 'school', 'name' => 'Principal', 'description' => 'Leads the school; final approver for most workflows.', 'permissions' => ['school.profile.view', 'school.profile.edit', 'access.role.view', 'access.impersonation.view', 'access.role.manage', 'audit.log.view', 'sequences.series.view', 'sequences.series.edit', 'approvals.workflow.view', 'approvals.workflow.edit', 'custom_fields.field.view', 'custom_fields.field.manage', 'messaging.template.view', 'messaging.template.edit', 'messaging.log.view', 'messaging.wallet.view', 'documents.template.view', 'documents.template.edit']],

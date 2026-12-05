@@ -3,6 +3,7 @@
 namespace App\Platform\Console\Http\Controllers;
 
 use App\Platform\Console\Http\Requests\UpdateImplementationItemRequest;
+use App\Platform\Console\Implementation\GoLiveChecks;
 use App\Platform\Console\Implementation\ImplementationTracker;
 use App\Platform\Console\Implementation\Models\ImplementationItem;
 use App\Platform\Identity\Models\User;
@@ -18,6 +19,7 @@ class ImplementationController
     public function __construct(
         private readonly ImplementationTracker $tracker,
         private readonly UserDirectory $users,
+        private readonly GoLiveChecks $checks,
     ) {}
 
     /** Schools and how far each has got. Opens on the schools not yet live. */
@@ -58,6 +60,8 @@ class ImplementationController
                 ...$this->school($row),
                 'progress' => $this->tracker->progress([$row->id])[$row->id],
                 'items' => $this->items($row),
+                // The automatic go-live checks the modules declared (decision 79).
+                'checks' => $this->checks->results($row),
                 'staff' => $request->user()?->can('platform.implementation.manage')
                     ? $this->users->platformStaff()->map(fn (User $u) => ['id' => $u->ulid, 'name' => $u->name])->values()->all()
                     : [],

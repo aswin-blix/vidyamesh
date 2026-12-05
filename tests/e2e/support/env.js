@@ -24,6 +24,8 @@ export const E2E_ENV = {
     MAIL_MAILER: 'log',
     // Jobs run inside the request, so an uploaded file is scanned before the next step looks at it.
     QUEUE_CONNECTION: 'sync',
+    // Every journey signs in from 127.0.0.1; the real limit is 30 a minute per address.
+    IDENTITY_SIGN_IN_PER_MINUTE: '300',
 };
 
 export const schoolUrl = (slug, path = '/') => `http://${slug}.${BASE_DOMAIN}:${PORT}${path}`;

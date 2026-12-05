@@ -44,6 +44,7 @@ These are never included in a role by implication. Each is a separate permission
 | `fees.allocation.override` | Accountant |
 | `access.role.manage` | School Admin, Principal; Group Admin (organization); Super Admin (platform) |
 | `access.impersonation.view` | School Admin, Principal: the school's own list of support sessions (decision 76) |
+| `school.bank_account.manage` | Group Admin (organization): where the organization's money settles (decision 79) |
 
 ## 4. Maker-checker
 
@@ -242,6 +243,9 @@ The areas built so far and the keys they registered. "Row" is the matrix row the
 | `documents.template.view` | school | Number series, templates, workflows | Principal, Vice Principal, School Admin |
 | `documents.template.edit` | school | Number series, templates, workflows | Principal, School Admin |
 | `school.profile.view` | school | School profile, branding, settings | Principal, Vice Principal, School Admin (decision 78) |
+| `school.legal_entity.view` | organization, school | Schools, legal entities, bank accounts | Chairman, Group Admin; numbers masked (decision 79) |
+| `school.legal_entity.manage` | organization | Schools, legal entities, bank accounts | Group Admin (decision 79) |
+| `school.bank_account.manage` (sensitive; not during support sessions) | organization | Schools, legal entities, bank accounts | Group Admin; the password is asked again (decision 79) |
 | `school.profile.edit` | school | School profile, branding, settings | Principal, School Admin; includes the logo, letterhead, signature, stamp and colour (decision 78) |
 | `custom_fields.field.view` | school | School profile, branding, settings | Principal, Vice Principal, School Admin (decision 64) |
 | `custom_fields.field.manage` | school | School profile, branding, settings | Principal, School Admin (decision 64) |

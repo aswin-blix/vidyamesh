@@ -3,9 +3,22 @@
 _Last updated: 05/12/2026_
 
 ## Current phase
-**Phase 1b – Platform**, M4 (school setup) has started. M1, M2 and M3 are done. M4 (decision 78) is the first business module, `app/Modules/SchoolSetup`, built in parts A–F: A (profile and branding, done), B (legal entities and bank accounts), C (academic years and terms), D (setup wizard), E (settings pages) and F (import and export engine). Next: part B.
+**Phase 1b – Platform**, M4 (school setup) has started. M1, M2 and M3 are done. M4 (decision 78) is the first business module, `app/Modules/SchoolSetup`, built in parts A–F: A (profile and branding, done), B (legal entities and bank accounts, done), C (academic years and terms), D (setup wizard), E (settings pages) and F (import and export engine). Next: part C.
 
 ### Phase 1b M4
+- **Part B – legal entities and bank accounts** (decision 79).
+  - **Settings → Legal entities** lists the trusts, societies and companies the organization's schools collect money for, each with its bank accounts. They belong to the organization, so every school of it sees the same list, at the organization's address or any school's.
+  - **Who:** Chairman sees them (`school.legal_entity.view`); Group Admin adds and changes entities (`.manage`) and bank accounts (`school.bank_account.manage`, sensitive). School roles get nothing by default; seeing them can be given to a school role later (the Accountant, with fees).
+  - **An entity** has a name, kind, PAN, TAN, GSTIN, registration number, address, accounting basis (accrual or cash, chosen with the auditor; it can still be changed until the accounting module locks it) and the date its books start. PAN, TAN, GSTIN and IFSC are checked: the GSTIN's check character, its state code, and that it contains the entity's PAN. A PAN left empty is taken from the GSTIN.
+  - **A bank account** has the bank, branch, account number (typed twice), IFSC and type. Adding or changing one asks for the person's password again, and support staff signed in as someone cannot do it at all. The same account number cannot be added twice in an organization.
+  - **Kept private:** PAN and account numbers are encrypted in the database. The screen and the audit log show only `XXXXX1234X` and `XXXX1234`; the full numbers never leave the server once saved.
+  - **Never deleted:** an entity or account is marked inactive. An inactive entity takes no new account. The database refuses deletion.
+  - **Number series** now have their database link to legal entities, ready for receipt series per entity.
+  - **Console:** each school's checklist now shows **automatic go-live checks**. The first one: an active legal entity with an active bank account and an accounting basis. Modules add their own checks the same way.
+  - **Demo data:** Sri Vidya's trust (with State Bank of India and Indian Bank accounts) and its transport company (no basis or account yet). Bharathi has none, so its checklist shows the check failing.
+  - **Also changed:** the password re-check moved into one service (`PasswordConfirmation`) used by the account page, two-step sign-in and bank accounts. The sign-in rate limit (30 a minute per IP address) is now a setting; only the browser-test server raises it, because the whole suite signs in from one address and had reached 30 within a minute.
+  - Not built: an IFSC lookup to fill in the bank and branch (it would be an outside service); linking each bank account to its ledger account (with the chart of accounts, Phase 4a); a school-level view for the Accountant (with fees).
+  - Tests (end of part B): Pest 367 passed (6 new for legal entities and bank accounts, 1 for the demo data, plus permission lists updated). Larastan, Pint and ESLint clean. Translations: 1223 keys in en, ta and hi. Initial JavaScript 151.0 KB gzip. Playwright: 22 passed (new journey: Lakshmi sets the transport company's accounting basis, is refused with a wrong password, then adds its bank account and sees only the last four digits).
 - **Part A – school profile and branding** (decision 78).
   - **Settings → School profile** (`school.profile.view`: Principal, Vice Principal, School Admin; `.edit`: Principal, School Admin). Fields: name and name in the local language, type of institution, medium, board, affiliation number, UDISE+ code, address, city, state, PIN code, phone, email. The school's web address is shown but cannot be changed here. Each save is audited with only the fields that changed.
   - **Board** is a fixed list (CBSE, CISCE, State Board, IB, Cambridge, Other), moved out of sign-ups so both use it. **States** are a new master table of the 36 states and union territories with their GST codes. Districts wait; city is free text.
@@ -211,10 +224,11 @@ _Last updated: 05/12/2026_
 - With no SMS provider, sign-in codes were written to the log whenever debug mode was on, which can be left on by mistake on a server. Now only in the `local` environment.
 
 ## Next
-1. Phase 1b M4: school setup.
+1. Phase 1b M4 part C: academic years and terms (decision 78). Then D (setup wizard), E (settings pages), F (import and export engine).
 2. Stop for review at the end of Phase 1b.
-3. For the product owner: the texts of the terms of service and the Data Processing Agreement, so the sign-up can record their acceptance (checklist A4).
-4. For the product owner: SaaS billing (GST invoices, payments, proration, dunning) is in the specification (Section 7A) but in no phase of `docs/PLAN.md`; it needs a place before the first paying school.
+3. Before part F: the product owner's approval to add a spreadsheet package (the specification names `maatwebsite/excel`); no package is added without it.
+4. For the product owner: the texts of the terms of service and the Data Processing Agreement, so the sign-up can record their acceptance (checklist A4).
+5. For the product owner: SaaS billing (GST invoices, payments, proration, dunning) is in the specification (Section 7A) but in no phase of `docs/PLAN.md`; it needs a place before the first paying school.
 
 Phase 1b is being committed straight to `main`, not to a `phase-1b/platform` branch as the branching rule in docs/PLAN.md asks. To settle at the Phase 1b review: keep it that way (and change the rule), or move the work to a branch.
 
@@ -223,6 +237,8 @@ Phase 1b is being committed straight to `main`, not to a `phase-1b/platform` bra
 - D-U-N-S number application (lead time for the app stores).
 - Before the phases that need them: data protection lawyer (Phase 2), chartered accountant (Phase 4a), sample files from schools, native Tamil and Hindi reviewers.
 - Deferred: accounting basis, messaging provider, pricing and plan limits.
+- The board label for matriculation schools (decision 78); the list has CBSE, CISCE, State Board, IB, Cambridge and Other until then.
+- Re-scaling the estimates in document 18 from Phase 1a's real effort; the progress figures (about 10 of 74+ developer-weeks) use the Phase 0 estimates.
 
 ## Known gaps
 
@@ -251,7 +267,7 @@ Code and decisions disagree, or a planned control is missing. None is fixed yet;
 - Name clash ahead: the ERD's master list `document_types` (kinds of uploaded student documents, Phase 2) and the documents engine's `DocumentType`; rename one before Phase 2.
 
 - Not in Phase 1a M3 (decision 41): staff invitations (Phase 2), re-verification of dormant numbers (Phase 2). Impersonation was built in Phase 1b M3 part E (decision 76).
-- Only the platform engines' permissions exist (access, approvals, audit, custom fields, documents, messaging, sequences, platform console); the rest of the matrix arrives with each module (decision 45).
+- Only the platform engines' permissions (access, approvals, audit, custom fields, documents, messaging, sequences, platform console) and school setup's exist; the rest of the matrix arrives with each module (decision 45).
 - When a default role changes in a release, a school that edited its copy is not yet shown the difference (document 08, Section 10).
 - Platform roles cannot be managed on screen yet; Meena (Super Admin) is the only platform person, from the demo seeder. Adding platform staff comes with a later part of the Super Admin console.
 - Permissions are worked out per request, not cached (decision 47).
@@ -271,6 +287,6 @@ Code and decisions disagree, or a planned control is missing. None is fixed yet;
 - The per-model API isolation tests need a real module; today two test-only tables stand in for one.
 - Locally the owner role is a PostgreSQL superuser (the Docker default). Production should use a non-superuser owner.
 - If the database connection drops and reconnects in the middle of a request, the tenant settings are lost and the rest of that request sees no rows. It fails closed, but it is not handled gracefully.
-- No frontend unit tests; the screens are covered by the 21 Playwright journeys and checks by hand.
+- No frontend unit tests; the screens are covered by the 22 Playwright journeys and checks by hand.
 - CI on GitHub: the frontend and browser-journey jobs pass. The backend job failed on both runs so far (05/12/2026) only because the empty `tests/Unit` folder is not in git, so Pest could not find it; a `.gitkeep` is added and the next push should show it green.
 - Gaps carried from Phase 0: Mermaid diagrams unrendered; compliance register and accounting rules unreviewed; estimates unverified.

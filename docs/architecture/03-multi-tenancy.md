@@ -17,7 +17,7 @@ Tables fall into these kinds:
 | Platform | none, or an `organization_id` that is not a boundary | `domains`, `access_scopes`, `permissions`, `plans`, `features`, `plan_features`; later `boards`, `states` | Not needed; the application role can read them and cannot write them (`TenantSchema::platformTable`) |
 | Global identity | none | `users` | Special policy (Section 5.4) |
 | Private identity | none | `user_devices`, `personal_access_tokens`, `login_events` | The application role has no rights at all; only the identity store reads and writes them (decision 37) |
-| Organization-scoped | `organization_id` | `organizations`, `notification_preferences`, `subscriptions` (read-only for the application role, decision 73); later `legal_entities`, `bank_accounts`, `guardians` | Organization policy |
+| Organization-scoped | `organization_id` | `organizations`, `notification_preferences`, `subscriptions` (read-only for the application role, decision 73), `legal_entities`, `bank_accounts` (decision 79); later `guardians` | Organization policy |
 | Organization or school | `organization_id`, nullable `school_id` | `credit_wallets`, `credit_transactions` | A school sees its own rows and its organization's (no school); the organization sees all of them |
 | School-scoped | `organization_id`, `school_id` | `files`, `number_sequences`, `approval_*`, `custom_field_definitions`, `message_templates`, `messages`, `document_templates`, `generated_documents`, `implementation_items` (read-only for the application role, decision 75); later `students`, `receipts`, `attendance_records` | School policy |
 

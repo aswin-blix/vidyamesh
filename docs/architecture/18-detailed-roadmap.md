@@ -18,7 +18,7 @@ _Updated 05/12/2026 to match `docs/PLAN.md` and decisions 28, 30, 43, 63–73. S
 |---|---|---|---|---|
 | 0. Architecture | 2 | High | 2 | Approved, tag `phase-0-approved` |
 | 1a. Foundation | 4 | Medium | 6 | Approved, tag `phase-1a-approved`; first deploy deferred (decision 28) |
-| 1b. Platform | 5 | Medium | 11 | In progress: M1 and M2 done, M3 parts A and B done |
+| 1b. Platform | 5 | Medium | 11 | In progress: M1, M2 and M3 done; M4 (school setup) parts A and B of six done |
 | 2. School Setup & People | 5 | Medium | 16 | Not started |
 | 4a. Fee Collection | 6 | Low until an accountant and a real fee structure are seen | 22 | Not started |
 | 3a. Daily Operations core | 5 | Medium | 27 | Not started |

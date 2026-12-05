@@ -15,6 +15,10 @@ return [
         'minutes' => 15,
     ],
 
+    // Sign-in requests per minute from one IP address. Raised only for the browser tests,
+    // which sign in many people from one address.
+    'sign_in_per_minute' => (int) env('IDENTITY_SIGN_IN_PER_MINUTE', 30),
+
     'otp' => [
         'digits' => 6,
         'minutes' => 5,

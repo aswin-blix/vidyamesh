@@ -1,6 +1,8 @@
 <?php
 
+use App\Modules\SchoolSetup\Models\LegalEntity;
 use Database\Seeders\Demo\DemoIdentitySeeder;
+use Database\Seeders\Demo\DemoSchoolSetupSeeder;
 
 it('loads demo people who can sign in at their own schools, and can be run twice', function () {
     $this->seed(DemoIdentitySeeder::class);
@@ -15,6 +17,16 @@ it('loads demo people who can sign in at their own schools, and can be run twice
     $this->browser('sri-vidya-chennai.vidyamesh.localhost')
         ->post('/api/v1/auth/login', ['login' => 'arun@bharathi.example', 'password' => DemoIdentitySeeder::PASSWORD])
         ->assertStatus(422);
+});
+
+it('gives Sri Vidya its legal entities and bank accounts, and can be run twice', function () {
+    $this->seed(DemoIdentitySeeder::class);
+    $this->seed(DemoSchoolSetupSeeder::class);
+    $this->seed(DemoSchoolSetupSeeder::class);
+
+    $entities = LegalEntity::on('platform')->withCount('bankAccounts')->orderBy('name')->get();
+    expect($entities->pluck('name')->all())->toBe(['Sri Vidya Educational Trust', 'Sri Vidya Transport Services Private Limited'])
+        ->and($entities->pluck('bank_accounts_count')->all())->toBe([2, 0]);
 });
 
 it('refuses to load demo data in production', function () {

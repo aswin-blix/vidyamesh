@@ -18,6 +18,19 @@
                 <div class="col-6 col-lg-3"><StatCard :label="$t('console.implementation.nextDue')" :value="tracker.progress.next_due_on ? formatDate(tracker.progress.next_due_on) : '—'" /></div>
             </div>
 
+            <section v-if="tracker.checks.length" class="card mb-3" aria-labelledby="go-live-checks">
+                <div class="card-body">
+                    <h2 id="go-live-checks" class="h6">{{ $t('console.implementation.checksTitle') }}</h2>
+                    <p class="small text-body-secondary">{{ $t('console.implementation.checksHelp') }}</p>
+                    <ul class="list-unstyled mb-0">
+                        <li v-for="check in tracker.checks" :key="check.key" class="d-flex align-items-center gap-2 py-1">
+                            <span class="badge" :class="check.passes ? 'text-bg-success' : 'text-bg-warning'">{{ check.passes ? $t('console.implementation.checkPasses') : $t('console.implementation.checkFails') }}</span>
+                            <span>{{ $t(`console.implementation.checks.${check.key}`) }}</span>
+                        </li>
+                    </ul>
+                </div>
+            </section>
+
             <p class="small text-body-secondary">{{ $t('console.implementation.checksLater') }}</p>
 
             <section v-for="section in sections" :key="section.letter" class="card mb-3" :aria-labelledby="`section-${section.letter}`">

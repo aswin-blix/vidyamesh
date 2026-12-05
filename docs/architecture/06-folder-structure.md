@@ -64,13 +64,14 @@ app/
 │   │   │                        and ending support sessions (decision 76), dashboard. Platform connection.
 │   │   ├── Subscriptions/       Plan editing, subscription lifecycle, feature overrides (decision 73)
 │   │   ├── SignUps/             Public sign-up, verification, documents, approval (decision 74)
-│   │   ├── Implementation/      Go-live checklist per school; checklist.php mirrors document 16 (decision 75)
+│   │   ├── Implementation/      Go-live checklist per school; checklist.php mirrors document 16 (decision 75);
+│   │   │                        GoLiveChecks, the registry modules add their automatic checks to (decision 79)
 │   │   └── Dashboard/           The console's home page figures and the nightly message summary (decision 77)
 │   ├── Imports/                 (planned, Phase 1b M4) Import and export framework
 │   └── Batches/                 (planned) Progress tracking for bulk jobs
 │
 ├── Modules/                     One folder per business module. Built: SchoolSetup (Phase 1b M4:
-│                                school profile and branding so far, decision 78). Planned: Students, Guardians, Staff, Attendance, Fees, Accounting,
+│                                profile, branding, legal entities and bank accounts so far, decisions 78-79). Planned: Students, Guardians, Staff, Attendance, Fees, Accounting,
 │                                Communication, Academics, Homework, Examinations, Admissions, Transport,
 │                                Hostel, Library, Inventory, Payroll, FrontOffice, PrePrimary, Reports, Website
 │
@@ -176,7 +177,7 @@ resources/js/
 │                                billing (the organization's subscription), console (Super Admin),
 │                                public (document verification), dev
 ├── modules/                     One folder per business module, lazy-loaded:
-│   ├── school-setup/            pages/SchoolProfilePage, components/BrandingPicture (built)
+│   ├── school-setup/            pages/SchoolProfilePage, pages/LegalEntitiesPage, components/BrandingPicture (built)
 │   └── fees/                    (planned) pages/, components/, routes.js, store.js (only if needed)
 ├── portals/                     (planned) Parent, student and teacher mobile-first screens
 ├── offline/                     (planned) Offline queue, sync, idempotency keys

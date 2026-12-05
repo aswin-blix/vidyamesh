@@ -6,7 +6,7 @@ use App\Platform\Access\PermissionResolver;
 use App\Platform\Identity\Enums\LoginEventType;
 use App\Platform\Identity\Enums\MemberType;
 use App\Platform\Identity\Models\User;
-use App\Platform\Identity\Services\Lockout;
+use App\Platform\Identity\Services\PasswordConfirmation;
 use App\Platform\Identity\Services\TwoFactor;
 use App\Platform\Identity\Store\LoginJournal;
 use App\Platform\Identity\Store\UserDirectory;
@@ -19,7 +19,7 @@ class TwoFactorController
 {
     public function __construct(
         private readonly TwoFactor $twoFactor,
-        private readonly Lockout $lockout,
+        private readonly PasswordConfirmation $passwords,
         private readonly LoginJournal $journal,
     ) {}
 
@@ -30,7 +30,7 @@ class TwoFactorController
 
         /** @var User $user */
         $user = $request->user();
-        PasswordController::confirmPassword($user, (string) $request->input('password'), $this->lockout);
+        $this->passwords->confirm($user, (string) $request->input('password'));
 
         if ($user->hasTwoFactor()) {
             throw ValidationException::withMessages(['password' => __('auth.two_factor_already_enabled')]);
@@ -74,7 +74,7 @@ class TwoFactorController
 
         /** @var User $user */
         $user = $request->user();
-        PasswordController::confirmPassword($user, (string) $request->input('password'), $this->lockout);
+        $this->passwords->confirm($user, (string) $request->input('password'));
 
         if (! $user->hasTwoFactor()) {
             throw ValidationException::withMessages(['password' => __('auth.two_factor_not_enabled')]);
@@ -98,7 +98,7 @@ class TwoFactorController
 
         /** @var User $user */
         $user = $request->user();
-        PasswordController::confirmPassword($user, (string) $request->input('password'), $this->lockout);
+        $this->passwords->confirm($user, (string) $request->input('password'));
 
         if (! $user->hasTwoFactor()) {
             throw ValidationException::withMessages(['password' => __('auth.two_factor_not_enabled')]);

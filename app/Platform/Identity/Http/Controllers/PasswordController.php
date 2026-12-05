@@ -7,6 +7,7 @@ use App\Platform\Identity\Http\Requests\ResetPasswordRequest;
 use App\Platform\Identity\Models\User;
 use App\Platform\Identity\Rules\StrongPassword;
 use App\Platform\Identity\Services\Lockout;
+use App\Platform\Identity\Services\PasswordConfirmation;
 use App\Platform\Identity\Services\PasswordResets;
 use App\Platform\Identity\Services\SignIn;
 use App\Platform\Identity\Store\AccessToken;
@@ -16,7 +17,6 @@ use App\Platform\Identity\Store\UserDirectory;
 use App\Platform\Tenancy\Tenancy;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -78,7 +78,7 @@ class PasswordController
         return response()->json(['message' => 'Password changed. Sign in with the new password.']);
     }
 
-    public function change(Request $request, Lockout $lockout): JsonResponse
+    public function change(Request $request, PasswordConfirmation $confirmation): JsonResponse
     {
         $request->validate([
             'current_password' => ['required', 'string', 'max:200'],
@@ -87,7 +87,7 @@ class PasswordController
 
         /** @var User $user */
         $user = $request->user();
-        self::confirmPassword($user, (string) $request->input('current_password'), $lockout, 'current_password');
+        $confirmation->confirm($user, (string) $request->input('current_password'), 'current_password');
         $this->validateStrength($request, $user);
 
         $user->forceFill(['password' => $request->input('password'), 'password_changed_at' => now()])->save();
@@ -99,23 +99,6 @@ class PasswordController
         $this->journal->record(LoginEventType::PasswordChanged, $user, details: ['via' => 'change']);
 
         return response()->json(['message' => 'Password changed. Other devices have been signed out.']);
-    }
-
-    /** Checks the person's own password before a sensitive change. Wrong guesses count towards the lockout. */
-    public static function confirmPassword(User $user, string $password, Lockout $lockout, string $field = 'password'): void
-    {
-        $key = (string) ($user->email ?? $user->mobile);
-        $seconds = $lockout->secondsLocked($key);
-
-        if ($seconds > 0) {
-            throw ValidationException::withMessages([$field => __('auth.locked', ['minutes' => (int) ceil($seconds / 60)])])->status(429);
-        }
-
-        if ($user->password === null || ! Hash::check($password, $user->password)) {
-            $lockout->fail($key);
-
-            throw ValidationException::withMessages([$field => __('auth.password_wrong')]);
-        }
     }
 
     private function validateStrength(Request $request, User $user): void

@@ -34,7 +34,7 @@ SMS, WhatsApp and calls cost credit. To try them locally, add some to a school, 
 
 ### Sign in with the demo data
 
-`php artisan db:seed` loads two trusts, three schools and seven people with their roles, and three sample plans: Sri Vidya on Standard, paid until 31/03/2028, and Bharathi on a Basic trial (local only). After pulling new code, run `php artisan migrate` and `php artisan access:sync` to update the database, permissions and default roles; if the files bucket is missing, `php artisan files:prepare-bucket` makes it. Every password is `Vidyamesh-Demo-2027`.
+`php artisan db:seed` loads two trusts, three schools and seven people with their roles, three sample plans (Sri Vidya on Standard, paid until 31/03/2028, and Bharathi on a Basic trial), and Sri Vidya's two legal entities: the trust with two bank accounts, and its transport company with none yet (local only). After pulling new code, run `php artisan migrate` and `php artisan access:sync` to update the database, permissions and default roles; if the files bucket is missing, `php artisan files:prepare-bucket` makes it. Every password is `Vidyamesh-Demo-2027`.
 
 | Person | Sign in at | Login | Membership |
 |---|---|---|---|

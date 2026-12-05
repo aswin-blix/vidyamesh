@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use Database\Seeders\Demo\DemoIdentitySeeder;
 use Database\Seeders\Demo\DemoPlansSeeder;
+use Database\Seeders\Demo\DemoSchoolSetupSeeder;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -16,6 +17,7 @@ class DatabaseSeeder extends Seeder
         if (app()->environment('local')) {
             $this->call(DemoIdentitySeeder::class);
             $this->call(DemoPlansSeeder::class);
+            $this->call(DemoSchoolSetupSeeder::class);
         }
     }
 }

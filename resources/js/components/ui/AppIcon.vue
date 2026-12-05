@@ -32,6 +32,8 @@ const ICONS = {
     grid: ['M4 4h7v7H4z', 'M13 4h7v7h-7z', 'M4 13h7v7H4z', 'M13 13h7v7h-7z'],
     swap: ['M7 4 3 8l4 4', 'M3 8h14', 'm17 12 4 4-4 4', 'M21 16H7'],
     file: ['M6 3h8l4 4v14H6z', 'M14 3v4h4', 'M9 12h6', 'M9 16h6'],
+    // A bank building: roof, pillars, base.
+    bank: ['M3 10 12 4l9 6', 'M4 10h16', 'M6 10v8', 'M10 10v8', 'M14 10v8', 'M18 10v8', 'M3 20h18'],
     school: ['M3 21h18', 'M5 21V9l7-5 7 5v12', 'M10 21v-5h4v5', 'M12 11h.01'],
     checklist: ['m4 6 1.5 1.5L8 5', 'M11 6h9', 'm4 12 1.5 1.5L8 11', 'M11 12h9', 'M4 18h4', 'M11 18h9'],
     history: ['M3 12a9 9 0 1 0 3-6.7', 'M3 4v4h4', 'M12 7v5l3 2'],

@@ -29,6 +29,6 @@ class IdentityServiceProvider extends ServiceProvider
         Sanctum::usePersonalAccessTokenModel(AccessToken::class);
 
         // Every sign-in endpoint, per IP address. The per-number and per-login limits are tighter.
-        RateLimiter::for('sign-in', fn (Request $request) => Limit::perMinute(30)->by((string) $request->ip()));
+        RateLimiter::for('sign-in', fn (Request $request) => Limit::perMinute((int) config('identity.sign_in_per_minute'))->by((string) $request->ip()));
     }
 }

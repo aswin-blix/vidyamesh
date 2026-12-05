@@ -42,6 +42,13 @@ const appRoutes = [
         meta: { title: 'nav.schoolProfile', parent: 'home', nav: { icon: 'school', order: 89 }, permission: 'school.profile.view' },
     },
     {
+        // Shared by every school of the organization (decision 79).
+        path: 'settings/legal-entities',
+        name: 'legal-entities',
+        component: () => import('@/modules/school-setup/pages/LegalEntitiesPage.vue'),
+        meta: { title: 'nav.legalEntities', parent: 'home', nav: { icon: 'bank', order: 88 }, permission: 'school.legal_entity.view' },
+    },
+    {
         path: 'settings/custom-fields',
         name: 'custom-fields',
         component: () => import('@/pages/settings/CustomFieldsPage.vue'),

@@ -37,3 +37,38 @@ test('a principal fills in the school profile, adds a logo and colour, and the s
     await page.goto(schoolUrl('bharathi-coimbatore', '/sign-in'));
     await expect(page.locator('main header img')).toBeVisible();
 });
+
+test('the group admin sets the transport company\'s accounting basis and adds its bank account, with the password asked again', async ({ page }) => {
+    await signInWithPassword(page, 'sri-vidya-trust', 'lakshmi@srividya.example');
+    await page.getByRole('navigation').getByRole('link', { name: 'Legal entities' }).click();
+    await expect(page.getByRole('heading', { name: 'Legal entities and bank accounts', level: 1 })).toBeVisible();
+
+    // The trust's accounts show only their last four digits.
+    const trust = page.getByRole('region', { name: 'Sri Vidya Educational Trust' });
+    await expect(trust.getByRole('cell', { name: 'XXXX7890', exact: true })).toBeVisible();
+    await expect(trust.getByText('XXXXX1234X')).toBeVisible();
+
+    const transport = page.getByRole('region', { name: 'Sri Vidya Transport Services Private Limited' });
+    await expect(transport.getByText('Not chosen yet')).toBeVisible();
+    await transport.getByRole('button', { name: 'Edit: Sri Vidya Transport Services Private Limited' }).click();
+    await page.getByLabel('Accounting basis').selectOption('cash');
+    await page.getByRole('button', { name: 'Save legal entity' }).click();
+    await expect(page.getByText('Legal entity saved.')).toBeVisible();
+    await expect(transport.getByText('Cash')).toBeVisible();
+
+    await transport.getByRole('button', { name: 'Add bank account: Sri Vidya Transport Services Private Limited' }).click();
+    await page.getByRole('textbox', { name: 'Bank', exact: true }).fill('Indian Overseas Bank');
+    await page.getByLabel('Branch').fill('Anna Nagar, Madurai');
+    await page.getByRole('textbox', { name: 'Account number', exact: true }).fill('1234 5678 9012');
+    await page.getByLabel('Account number again').fill('123456789012');
+    await page.getByLabel('IFSC').fill('ioba0001234');
+    await page.getByLabel('Your password').fill('not-my-password');
+    await page.getByRole('button', { name: 'Save bank account' }).click();
+    await expect(page.getByText('The password is wrong.').first()).toBeVisible();
+
+    await page.getByLabel('Your password').fill('Vidyamesh-Demo-2027');
+    await page.getByRole('button', { name: 'Save bank account' }).click();
+    await expect(page.getByText('Bank account saved.')).toBeVisible();
+    await expect(transport.getByRole('cell', { name: 'XXXX9012', exact: true })).toBeVisible();
+    await expect(transport.getByRole('cell', { name: 'IOBA0001234', exact: true })).toBeVisible();
+});

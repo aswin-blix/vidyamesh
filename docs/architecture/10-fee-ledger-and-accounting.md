@@ -62,7 +62,7 @@ Default method: by month, counting the joining month in full. One-time heads (ad
 - Allocation runs inside a transaction that locks the student's (or family's) open demands in a fixed order, so two cashiers or a cashier and a webhook cannot both settle the same demand.
 
 ### 3.6 Receipts
-- Numbered per legal entity, series, and financial year from `number_sequences`: `Sequences::next($key, entity: $legalEntityId, period: $financialYear)` inside the payment's transaction, with the series reset per period (decision 55). `number_sequences.legal_entity_id` gets its foreign key when `legal_entities` is created (Phase 1b M4).
+- Numbered per legal entity, series, and financial year from `number_sequences`: `Sequences::next($key, entity: $legalEntityId, period: $financialYear)` inside the payment's transaction, with the series reset per period (decision 55). `number_sequences.legal_entity_id` has a foreign key to `legal_entities`, composite with the organization (decision 79).
 - A receipt stores a snapshot of everything printed on it. Reprinting shows exactly what was issued, even if the student's class or the template changed later. The PDF is issued through the document engine, which keeps the data snapshot, the template version and a verification code (decision 71).
 - Cancelling a receipt needs approval and a reason. It reverses the allocations and posts a reversing journal entry, and the receipt document is cancelled with the same reason (`Documents::cancel`), so its QR page says "cancelled". The number is never reused.
 

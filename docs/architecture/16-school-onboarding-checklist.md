@@ -79,7 +79,7 @@ A school can go live on in-app and push notifications alone while B3 to B6 finis
 | # | Item | Owner | Blocks go-live |
 |---|---|---|---|
 | C1 | Profile, logo, letterhead, signature and stamp images | S | Yes |
-| C2 | Legal entities and bank accounts; accounting basis chosen with the auditor | S | Yes, for fees |
+| C2 | Legal entities and bank accounts; accounting basis chosen with the auditor (Settings → Legal entities, by the Group Admin; decision 79) | S | Yes, for fees |
 | C3 | Academic year dates, terms, working days, holidays | S | Yes |
 | C4 | Classes, sections, shifts, medium, streams, houses | B | Yes |
 | C5 | Subjects per class, language and elective groups | B | For academics |
@@ -141,9 +141,9 @@ A school can go live on in-app and push notifications alone while B3 to B6 finis
 
 ## 3. Go-live checks (automatic, shown in the tracker)
 
-The console will show each as pass or fail for the school. None is built yet: each reads a module that does not exist yet, and is added with that module (decision 75). Until then H2 is marked by hand.
+The console shows each as pass or fail on the school's checklist, worked out when the page opens. Each is added with the module it reads (decisions 75, 79): a module declares it with `GoLiveChecks::define()`. Built so far: the first one, from school setup. Until all are built, H2 is marked by hand.
 
-- At least one legal entity with a bank account and an accounting basis
+- At least one legal entity with a bank account and an accounting basis _(built, decision 79: an active entity with an active account)_
 - An active academic year with sections, and every section has a class teacher
 - Every active student has an enrollment in the active year and at least one guardian with a mobile number
 - Number series set for admission and receipts

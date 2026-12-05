@@ -84,7 +84,7 @@ Likelihood and impact are Low, Medium, or High before controls. In the Phase col
 | 2FA (TOTP, decision 36) mandatory for platform roles, which cannot turn it off; schools can require it per role (`requires_two_factor`); recommended prompts for admins and accountants | 1a, built (prompts open) | Two-step sign-in and permission tests; browser journey |
 | Staff set their own password by invitation; nobody at the school knows it | 2 (moved from 1a with staff records, decision 41) | — |
 | Password reset ends all sessions and tokens; a password change ends all other sessions | 1a, built | Password tests |
-| Sensitive actions (role changes, gateway keys, bank details, bulk export) ask for the password or 2FA again | 1b, open | Built so far only for turning 2FA on or off, new recovery codes, and password change |
+| Sensitive actions (role changes, gateway keys, bank details, bulk export) ask for the password or 2FA again | 1b, open | Built for turning 2FA on or off, new recovery codes, password change, and adding or changing a bank account (decision 79, `PasswordConfirmation`); role changes, gateway keys and exports still to do |
 | Sessions: HttpOnly, Secure in production, SameSite=Lax, host-only, encrypted cookies; idle timeout 2 hours for staff and 30 days for parents | 1a, built | Session cookie and idle-timeout tests (the Secure flag is an environment setting, checked at the first deploy) |
 | Staff leaving: ending the membership ends access at once | 1a, built for access; 2 for staff records | "Loses access to a school at once when the membership ends" test |
 
