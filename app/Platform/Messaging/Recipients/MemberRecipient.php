@@ -5,6 +5,7 @@ namespace App\Platform\Messaging\Recipients;
 use App\Platform\Identity\Enums\MembershipStatus;
 use App\Platform\Identity\Models\Membership;
 use App\Platform\Identity\Models\User;
+use App\Platform\Identity\Store\DeviceRegistry;
 use App\Platform\Identity\Store\UserDirectory;
 use App\Platform\Messaging\Contracts\MessageRecipient;
 use App\Platform\Messaging\Enums\Channel;
@@ -56,7 +57,7 @@ final readonly class MemberRecipient implements MessageRecipient
             Channel::InApp => (string) $this->user->id,
             Channel::Email => $this->user->email,
             Channel::Sms, Channel::WhatsApp, Channel::Voice => $this->user->mobile,
-            Channel::Push => null,
+            Channel::Push => app(DeviceRegistry::class)->hasPushToken($this->user->id) ? (string) $this->user->id : null,
         };
     }
 }

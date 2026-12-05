@@ -4,9 +4,12 @@ namespace App\Platform\Messaging\Drivers;
 
 use App\Platform\Messaging\Contracts\ChannelDriver;
 use App\Platform\Messaging\Enums\Channel;
+use App\Platform\Messaging\Events\NotificationCreated;
 use App\Platform\Messaging\Models\InAppNotification;
 use App\Platform\Messaging\OutgoingMessage;
+use App\Platform\Messaging\Realtime\PersonalChannel;
 use App\Platform\Messaging\SendResult;
+use Throwable;
 
 /** Puts the message in the person's inbox in this school (the bell). Delivered at once. */
 final class InAppDriver implements ChannelDriver
@@ -40,6 +43,22 @@ final class InAppDriver implements ChannelDriver
             'data' => $this->data,
         ]);
 
+        $this->announce($notification);
+
         return SendResult::accepted($notification->ulid, delivered: true);
+    }
+
+    /** Tells the person's open screens. The bell also polls, so a failure here loses nothing. */
+    private function announce(InAppNotification $notification): void
+    {
+        try {
+            $channel = app(PersonalChannel::class)->for($notification->user_id);
+
+            if ($channel !== null) {
+                event(new NotificationCreated($channel, $notification->ulid));
+            }
+        } catch (Throwable $exception) {
+            report($exception);
+        }
     }
 }

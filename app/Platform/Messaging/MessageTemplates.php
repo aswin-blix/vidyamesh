@@ -61,6 +61,10 @@ final class MessageTemplates
             return null;
         }
 
+        if ($channel === Channel::Push) {
+            return $this->resolve($definition, Channel::InApp, $language);
+        }
+
         foreach (array_unique([$language, 'en']) as $candidate) {
             $row = MessageTemplate::query()
                 ->where('template_key', $definition->key)->where('channel', $channel->value)->where('language', $candidate)

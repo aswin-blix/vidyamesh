@@ -28,6 +28,8 @@ php artisan queue:work --queue=critical,messaging,default
 php artisan schedule:work
 ```
 
+For live updates (the bell changes without waiting for its next check), set `BROADCAST_CONNECTION=reverb` in `.env` and run `php artisan reverb:start` in another terminal. Without it the bell checks every minute.
+
 SMS, WhatsApp and calls cost credit. To try them locally, add some to a school, for example `php artisan messaging:topup sri-vidya-chennai sms 500 --note="Local testing"`. The fake driver writes each message to the log instead of sending it; a number ending in 0000 is treated as wrong, and one ending in 1111 never reports delivery.
 
 ### Sign in with the demo data

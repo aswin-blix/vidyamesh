@@ -8,8 +8,10 @@ use App\Platform\Messaging\Enums\MessageCategory;
 use App\Platform\Messaging\Jobs\DeliverMessage;
 use App\Platform\Messaging\Models\MessageBatch;
 use App\Platform\Messaging\Models\MessageTemplate;
+use App\Platform\Messaging\Realtime\PersonalChannel;
 use App\Platform\Messaging\Recipients\MemberRecipient;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -25,6 +27,8 @@ class MessagingServiceProvider extends ServiceProvider
     {
         AuditSubjects::register('message_template', MessageTemplate::class);
 
+        self::registerChannels();
+
         Recipients::register(MemberRecipient::TYPE, fn (int $id) => MemberRecipient::find($id));
 
         MessageTemplates::define(new TemplateDefinition('messaging.no_credit', MessageCategory::Service, ['channel'], [Channel::InApp, Channel::Email]));
@@ -39,5 +43,11 @@ class MessagingServiceProvider extends ServiceProvider
 
             return Limit::perMinute($perMinute)->by('messaging:'.implode(',', $channels));
         });
+    }
+
+    /** The live channels people may listen to, on the current broadcaster (decision 68). */
+    public static function registerChannels(): void
+    {
+        Broadcast::channel(PersonalChannel::PATTERN, fn ($user, string $school, string $person) => app(PersonalChannel::class)->allows($school, $person));
     }
 }

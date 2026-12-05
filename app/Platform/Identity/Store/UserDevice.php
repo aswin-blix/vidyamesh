@@ -18,6 +18,7 @@ use Illuminate\Support\Carbon;
  * @property DevicePlatform $platform
  * @property ?string $host
  * @property ?string $push_token
+ * @property ?string $push_token_hash
  * @property ?string $app_version
  * @property ?Carbon $last_seen_at
  * @property ?string $last_ip
@@ -32,7 +33,7 @@ class UserDevice extends Model
 
     protected $guarded = ['id', 'ulid'];
 
-    protected $hidden = ['push_token'];
+    protected $hidden = ['push_token', 'push_token_hash'];
 
     protected function casts(): array
     {

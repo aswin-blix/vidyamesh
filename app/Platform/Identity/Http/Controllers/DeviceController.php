@@ -67,6 +67,23 @@ class DeviceController
         return response()->json(['signed_out' => $count]);
     }
 
+    /** The app on this device tells where its push notifications go, or that it no longer takes them. */
+    public function pushToken(Request $request): JsonResponse
+    {
+        $data = $request->validate(['token' => ['present', 'nullable', 'string', 'min:20', 'max:4096']]);
+
+        /** @var User $user */
+        $user = $request->user();
+        $id = $this->currentDeviceId($request, $user);
+        $device = $id === null ? null : $this->devices->active($id, $user);
+
+        abort_if($device === null, 404);
+
+        $this->devices->setPushToken($device, $data['token']);
+
+        return response()->json(['data' => ['push' => $data['token'] !== null]]);
+    }
+
     private function currentDeviceId(Request $request, User $user): ?int
     {
         $token = $user->currentAccessToken();

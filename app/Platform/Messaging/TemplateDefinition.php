@@ -24,8 +24,13 @@ final readonly class TemplateDefinition
         public array $channels,
     ) {}
 
+    /** Push goes with every message that goes in-app, in the in-app wording (decision 67). */
     public function allows(Channel $channel): bool
     {
+        if ($channel === Channel::Push) {
+            return in_array(Channel::InApp, $this->channels, true);
+        }
+
         return in_array($channel, $this->channels, true);
     }
 }

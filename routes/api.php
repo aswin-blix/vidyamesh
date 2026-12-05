@@ -19,10 +19,12 @@ use App\Platform\Messaging\Http\Controllers\MessageLogController;
 use App\Platform\Messaging\Http\Controllers\MessageTemplateController;
 use App\Platform\Messaging\Http\Controllers\NotificationController;
 use App\Platform\Messaging\Http\Controllers\PreferenceController;
+use App\Platform\Messaging\Http\Controllers\RealtimeController;
 use App\Platform\Messaging\Http\Controllers\WalletController;
 use App\Platform\Sequences\Http\Controllers\NumberSeriesController;
 use App\Platform\System\Http\Controllers\HealthController;
 use App\Platform\Tenancy\Http\Controllers\WorkspaceController;
+use Illuminate\Broadcasting\BroadcastController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -61,6 +63,7 @@ Route::middleware('tenant')->group(function () {
             Route::put('/locale', [MeController::class, 'updateLocale'])->name('auth.locale');
             Route::put('/password', [PasswordController::class, 'change'])->name('auth.password.change');
             Route::get('/devices', [DeviceController::class, 'index'])->name('auth.devices');
+            Route::put('/devices/current/push-token', [DeviceController::class, 'pushToken'])->name('auth.devices.push-token');
             Route::delete('/devices/others', [DeviceController::class, 'destroyOthers'])->name('auth.devices.others');
             Route::delete('/devices/{device}', [DeviceController::class, 'destroy'])->name('auth.devices.destroy');
             Route::post('/2fa/enable', [TwoFactorController::class, 'enable'])->name('auth.2fa.enable');
@@ -141,6 +144,9 @@ Route::middleware('tenant')->group(function () {
             Route::post('/read-all', [NotificationController::class, 'readAll'])->name('read-all');
             Route::post('/{notification}/read', [NotificationController::class, 'read'])->name('read');
         });
+        // Live channels (decision 68): only the person's own channel in this school.
+        Route::get('/realtime', RealtimeController::class)->name('realtime');
+        Route::post('/broadcasting/auth', [BroadcastController::class, 'authenticate'])->name('broadcasting.auth');
         Route::get('/me/notification-preferences', [PreferenceController::class, 'show'])->name('preferences.show');
         Route::put('/me/notification-preferences', [PreferenceController::class, 'update'])->name('preferences.update');
 

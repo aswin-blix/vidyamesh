@@ -4,7 +4,7 @@ import { signInWithPassword } from './support/helpers.js';
 test('a school admin changes the Tamil wording of a message, and it is kept as a new version', async ({ page }) => {
     await signInWithPassword(page, 'sri-vidya-chennai', 'priya@srividya.example');
     await page.getByRole('complementary', { name: 'Main menu' }).getByRole('link', { name: 'Messages' }).click();
-    await expect(page.getByRole('heading', { name: 'Messages' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Messages', exact: true })).toBeVisible();
 
     await page.getByRole('tab', { name: 'Wording' }).click();
     await page.getByRole('button', { name: 'Change wording: A request is waiting for approval' }).click();

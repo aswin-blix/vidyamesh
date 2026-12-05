@@ -3,7 +3,7 @@
 _Last updated: 05/12/2026_
 
 ## Current phase
-**Phase 1b – Platform**, M2 (platform engines, part 2). M1 is complete. M2 part A, the messaging pipeline, is done. Next: part B (FCM push and Reverb real-time), then part C (document templates with Gotenberg and the QR verification page).
+**Phase 1b – Platform**, M2 (platform engines, part 2). M1 is complete. M2 parts A (messaging pipeline) and B (push and live updates) are done. Next: part C (document templates with Gotenberg and the QR verification page).
 
 ### Phase 1b M2 so far
 - **Messaging pipeline** (decisions 65, 66): tables `message_templates`, `message_batches`, `messages` and `notifications` (both partitioned by month), `notification_preferences`, `credit_wallets` and `credit_transactions` (append-only). The last two use a new table kind, `OrganizationOrSchool`: a school sees its own rows and its trust's. Modules declare messages in code with default wording in en, ta and hi. A send makes one batch and one queued job per person, on the `messaging` queue (`critical` for urgent ones). For each person, in order:
@@ -24,6 +24,14 @@ _Last updated: 05/12/2026_
   - Translations: 499 keys in en, ta and hi
   - Build passes; initial JavaScript 114.3 KB gzip
   - Playwright: 14 passed (2 new: changing a message's Tamil wording; message choices and the bell)
+- **Push** (decision 67): an FCM HTTP v1 driver without a library. The service account key signs a JWT with `openssl`, and the access token is cached for 55 minutes. Push goes with every in-app message, in its wording, to each signed-in device with a token; quiet hours hold it. The app sends its token with `PUT /api/v1/auth/devices/current/push-token`. A new `push_token_hash` column (tokens are encrypted) lets a token move to the device that sent it last, so a shared phone stops getting the previous person's messages. Signing a device out clears its token, and so does FCM reporting it unregistered. The default driver stays `fake` until a Firebase project exists; no app sends tokens yet (the Capacitor apps come in Phase 3a).
+- **Live updates** (decision 68): `laravel/reverb`, with `laravel-echo` and `pusher-js` in the browser. A new bell message is broadcast at once, carrying only its ID, on `school.{school}.user.{user}` (public IDs). Only that person, signed in at that school, may subscribe (`/api/v1/broadcasting/auth`). `GET /api/v1/realtime` tells the screen where to connect, or null without Reverb. The browser client loads only when Reverb is on, in its own chunks (26 KB gzip), so the initial bundle is unchanged. The bell polls every five minutes with a socket and every minute without. Checked by hand with Reverb running: a message sent from the server appeared in the open bell from the socket event, before the next poll.
+- Tests (end of part B):
+  - Pest: 286 passed (6 for push and live updates)
+  - Larastan, Pint and ESLint clean
+  - Initial JavaScript 114.6 KB gzip
+  - Playwright: 14 passed, three runs in a row
+  - `composer audit` and `npm audit`: no advisories
 
 ### Phase 1b M1 so far
 - **Audit log** (decision 57): `audit_logs` partitioned by month, append-only even for the platform role. Each entry holds the person, anyone impersonating them, IP, request ID, what changed (old and new values of changed fields only; sensitive values written as `[hidden]`), and an optional reason (`AuditLogger::because()`). An `Auditable` trait for models; role changes, role deletion and changes to a member's roles are logged. API `GET /api/v1/audit-logs` (filters: person, action, record, dates in IST) under `audit.log.view`, and an **Audit log** screen with a details drawer.
@@ -126,7 +134,7 @@ _Last updated: 05/12/2026_
 - Permissions are worked out per request, not cached (decision 47).
 - The framework's queue tables (`jobs`, `failed_jobs`) are readable by the application role across tenants; payloads hold IDs, not records.
 - No SMS is sent: the only SMS driver is the fake one, which writes to the log (decision 65). Reset emails are really sent (Mailpit locally). Until a provider is chosen, a text-message sign-in code cannot be sent in production (the fake driver is refused there).
-- Provider delivery-report webhooks are not built; they arrive with the first real provider. Push is not sent yet (part B).
+- Provider delivery-report webhooks are not built; they arrive with the first real provider. Push has only been tested against a faked FCM; there is no Firebase project yet.
 - A paid template's approval status is set by the school itself on the wording screen, after it registers the template with the provider; nothing checks it with the provider.
 - If a message job fails after the in-app message went and is retried, the in-app message can arrive twice.
 - Two-step setup shows the key as text and an `otpauth:` link, not a QR code. A QR code needs a small library and a decision entry.
@@ -136,7 +144,7 @@ _Last updated: 05/12/2026_
 - When the server fails, a page shows its own error and a toast also appears with the reference. Slightly repetitive; to revisit with real modules.
 - The DataTable's export only raises an event; the first real export comes with a module.
 - Signing out ends only the session on that address; the other schools' sessions stay until signed out from the device list. This matches document 07.
-- Storage paths and WebSocket channels are not tenant-scoped yet; neither exists until Phase 1b.
+- Reverb accepts sockets only from `*.{base domain}`; a school on its own custom domain will need its domain added to the allowed origins when custom domains go live.
 - The per-model API isolation tests need a real module; today two test-only tables stand in for one.
 - Locally the owner role is a PostgreSQL superuser (the Docker default). Production should use a non-superuser owner.
 - If the database connection drops and reconnects in the middle of a request, the tenant settings are lost and the rest of that request sees no rows. It fails closed, but it is not handled gracefully.

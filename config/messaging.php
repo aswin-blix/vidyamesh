@@ -34,6 +34,7 @@ return [
         'sms' => env('MESSAGING_SMS_DRIVER', 'fake'),
         'whatsapp' => env('MESSAGING_WHATSAPP_DRIVER', 'fake'),
         'voice' => env('MESSAGING_VOICE_DRIVER', 'fake'),
+        // 'fcm' once a Firebase project exists (FCM_CREDENTIALS in config/services.php).
         'push' => env('MESSAGING_PUSH_DRIVER', 'fake'),
     ],
 

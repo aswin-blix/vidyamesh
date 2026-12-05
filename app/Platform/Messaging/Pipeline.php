@@ -64,6 +64,9 @@ final class Pipeline
             }
         }
 
+        // Push goes with in-app, but waits out quiet hours with the rest (decision 67).
+        $this->attempt($batch, $recipient, $language, Channel::Push);
+
         if ($batch->priority === Priority::Emergency) {
             foreach ($this->order($batch) as $channel) {
                 $this->attempt($batch, $recipient, $language, $channel);
@@ -150,12 +153,14 @@ final class Pipeline
             }
         }
 
-        $driver = $channel === Channel::InApp
-            ? (new InAppDriver)->withData(['type' => $batch->template_key, 'message' => $message->ulid, 'about_type' => $batch->about_type, 'about_id' => $batch->about_id])
-            : $this->drivers->for($channel);
+        $data = ['type' => $batch->template_key, 'message' => $message->ulid, 'about_type' => $batch->about_type, 'about_id' => $batch->about_id];
+        $driver = match ($channel) {
+            Channel::InApp => (new InAppDriver)->withData($data),
+            default => $this->drivers->for($channel),
+        };
 
         try {
-            $result = $driver->send(new OutgoingMessage($message->ulid, $channel, $address, $subject, $body, $template->language, $template->providerTemplate, $batch->variables));
+            $result = $driver->send(new OutgoingMessage($message->ulid, $channel, $address, $subject, $body, $template->language, $template->providerTemplate, $batch->variables, $batch->priority, $data));
         } catch (Throwable $exception) {
             report($exception);
             $result = SendResult::failed('driver_error');

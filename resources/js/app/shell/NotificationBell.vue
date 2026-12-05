@@ -35,16 +35,18 @@ import { fetchNotifications, fetchUnreadCount, markAllNotificationsRead, markNot
 import AppDropdown from '@/components/ui/AppDropdown.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import { formatDateTime } from '@/utils/format';
+import { listenForNotifications } from '@/utils/realtime';
 
-/** How often the unread count is asked for while the page is visible. Real-time updates replace this (Phase 1b M2, part B). */
+/** How often the unread count is asked for while the page is visible: every minute, or every five with a live socket (decision 68). */
 const POLL_MS = 60_000;
+const LIVE_POLL_EVERY = 5;
 
 /** The bell: the person's own messages in this school, newest first. */
 export default {
     name: 'NotificationBell',
     components: { AppDropdown, AppIcon },
     data() {
-        return { unread: 0, items: [], nextCursor: null, loading: false, error: false, timer: null };
+        return { unread: 0, items: [], nextCursor: null, loading: false, error: false, timer: null, live: false, ticks: 0, disconnect: null, unmounted: false };
     },
     computed: {
         label() {
@@ -53,12 +55,15 @@ export default {
     },
     mounted() {
         this.load();
-        this.timer = window.setInterval(this.poll, POLL_MS);
+        this.timer = window.setInterval(this.tick, POLL_MS);
         document.addEventListener('visibilitychange', this.poll);
+        this.connect();
     },
     beforeUnmount() {
+        this.unmounted = true;
         window.clearInterval(this.timer);
         document.removeEventListener('visibilitychange', this.poll);
+        this.disconnect?.();
     },
     methods: {
         formatDateTime,
@@ -89,6 +94,26 @@ export default {
             } finally {
                 this.loading = false;
             }
+        },
+
+        async connect() {
+            try {
+                const disconnect = await listenForNotifications({
+                    onNotification: () => this.load(),
+                    onStateChange: (connected) => {
+                        this.live = connected;
+                    },
+                });
+                if (this.unmounted) disconnect?.();
+                else this.disconnect = disconnect;
+            } catch {
+                // No live updates; polling carries on.
+            }
+        },
+
+        tick() {
+            this.ticks += 1;
+            if (!this.live || this.ticks % LIVE_POLL_EVERY === 0) this.poll();
         },
 
         /** A new message since the last look reloads the list. */

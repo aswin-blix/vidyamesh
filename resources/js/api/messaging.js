@@ -73,3 +73,13 @@ export async function fetchMessageTemplates() {
 export async function saveMessageTemplate(key, channel, language, text) {
     return (await client.put(`/messaging/templates/${encodeURIComponent(key)}/${channel}/${language}`, text)).data.data;
 }
+
+/** @returns {Promise<{key: string, host: string, port: number, scheme: string, channel: string}|null>} where to listen for live updates, or null */
+export async function fetchRealtime() {
+    return (await client.get('/realtime')).data.data;
+}
+
+/** Signs a private channel subscription for the socket (decision 68). */
+export async function authorizeChannel(socketId, channelName) {
+    return (await client.post('/broadcasting/auth', { socket_id: socketId, channel_name: channelName })).data;
+}

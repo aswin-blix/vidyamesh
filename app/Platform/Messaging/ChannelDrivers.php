@@ -5,6 +5,7 @@ namespace App\Platform\Messaging;
 use App\Platform\Messaging\Contracts\ChannelDriver;
 use App\Platform\Messaging\Drivers\EmailDriver;
 use App\Platform\Messaging\Drivers\FakeDriver;
+use App\Platform\Messaging\Drivers\FcmDriver;
 use App\Platform\Messaging\Drivers\InAppDriver;
 use App\Platform\Messaging\Enums\Channel;
 use InvalidArgumentException;
@@ -38,6 +39,10 @@ final class ChannelDrivers
     private function configured(Channel $channel): ChannelDriver
     {
         $name = (string) config("messaging.drivers.{$channel->value}");
+
+        if ($channel === Channel::Push && $name === 'fcm') {
+            return app(FcmDriver::class);
+        }
 
         if ($name !== 'fake') {
             throw new InvalidArgumentException("No {$channel->value} driver named [{$name}] exists yet.");

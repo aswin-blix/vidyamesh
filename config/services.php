@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    // Push notifications (decision 67): the Firebase service account key file, kept out of the repository.
+    'fcm' => [
+        'credentials' => env('FCM_CREDENTIALS'),
+    ],
+
 ];
