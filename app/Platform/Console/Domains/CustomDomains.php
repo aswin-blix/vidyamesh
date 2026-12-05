@@ -3,9 +3,11 @@
 namespace App\Platform\Console\Domains;
 
 use App\Platform\Audit\AuditLogger;
+use App\Platform\Console\Subscriptions\OrganizationPlan;
 use App\Platform\Tenancy\DomainResolver;
 use App\Platform\Tenancy\Enums\DomainKind;
 use App\Platform\Tenancy\Models\Domain;
+use App\Platform\Tenancy\Models\Organization;
 use App\Platform\Tenancy\Models\School;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -22,6 +24,7 @@ class CustomDomains
         private readonly DnsLookup $dns,
         private readonly DomainResolver $resolver,
         private readonly AuditLogger $audit,
+        private readonly OrganizationPlan $plans,
     ) {}
 
     /** The name a custom domain's CNAME must point at. */
@@ -49,6 +52,9 @@ class CustomDomains
         }
         if (Domain::on('platform')->where('host', $host)->exists()) {
             throw ValidationException::withMessages(['host' => __('console.domain_taken')]);
+        }
+        if (! $this->plans->snapshot(Organization::on('platform')->findOrFail($school->organization_id))->allows('custom_domains', $school->id)) {
+            throw ValidationException::withMessages(['host' => __('console.domain_not_in_plan')]);
         }
 
         $domain = Domain::on('platform')->create([

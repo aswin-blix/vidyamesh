@@ -2,7 +2,7 @@
 
 Phase 0 deliverable 18. `docs/PLAN.md` holds the task checklists. This document adds, for each phase, the size broken down by milestone, what it depends on, what must be arranged outside the code, and the risks specific to that phase.
 
-_Updated 05/12/2026 to match `docs/PLAN.md` and decisions 28, 30, 43, 63–72. Status as of that date: Phase 0 and Phase 1a approved; Phase 1b M1 and M2 done; M3 part A done._
+_Updated 05/12/2026 to match `docs/PLAN.md` and decisions 28, 30, 43, 63–73. Status as of that date: Phase 0 and Phase 1a approved; Phase 1b M1 and M2 done; M3 parts A and B done._
 
 ## 1. How to read the sizes
 
@@ -18,7 +18,7 @@ _Updated 05/12/2026 to match `docs/PLAN.md` and decisions 28, 30, 43, 63–72. S
 |---|---|---|---|---|
 | 0. Architecture | 2 | High | 2 | Approved, tag `phase-0-approved` |
 | 1a. Foundation | 4 | Medium | 6 | Approved, tag `phase-1a-approved`; first deploy deferred (decision 28) |
-| 1b. Platform | 5 | Medium | 11 | In progress: M1 and M2 done, M3 part A done |
+| 1b. Platform | 5 | Medium | 11 | In progress: M1 and M2 done, M3 parts A and B done |
 | 2. School Setup & People | 5 | Medium | 16 | Not started |
 | 4a. Fee Collection | 6 | Low until an accountant and a real fee structure are seen | 22 | Not started |
 | 3a. Daily Operations core | 5 | Medium | 27 | Not started |
@@ -56,7 +56,7 @@ _Updated 05/12/2026 to match `docs/PLAN.md` and decisions 28, 30, 43, 63–72. S
 |---|---|---|---|
 | M1 Engines part 1 (audit, files, sequences, approvals, custom fields) | 1.5 | Approvals is the largest | Done (decisions 55–64). The approvals and custom fields screens stay behind flags until the first module uses them. |
 | M2 Messaging and documents | 1.5 | Messaging pipeline and wallets, push and Reverb, template editor with preview, Gotenberg with Indic fonts | Done (decisions 65–71). The document template screen stays behind the `documents` flag until the first module issues a document. |
-| M3 Super Admin | 1.25 | Built in six parts (decision 72): **A** organizations, schools and domains; **B** plans, features and subscriptions, trial and suspension; **C** sign-up and approval; **D** implementation tracker; **E** impersonation; **F** platform dashboard | Part A done. Parts B to F not started. |
+| M3 Super Admin | 1.25 | Built in six parts (decision 72): **A** organizations, schools and domains; **B** plans, features and subscriptions, trial and suspension; **C** sign-up and approval; **D** implementation tracker; **E** impersonation; **F** platform dashboard | Parts A and B done (decision 73). Parts C to F not started. SaaS billing (invoices, payments, proration) is in the specification but not yet placed in any phase. |
 | M4 School setup wizard and import engine | 0.75 | Setup wizard (profile, branding, legal entities and bank accounts, board, academic year), settings pages, import and export engine; importers come in Phase 2 | Not started |
 
 **Needs from outside:** company details for invoices; a decision on sample plans (placeholder is fine); Tamil translations of the interface reviewed by a native reader.

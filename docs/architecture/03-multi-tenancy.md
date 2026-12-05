@@ -14,10 +14,10 @@ Tables fall into these kinds:
 
 | Kind | Columns | Examples | Row-level security |
 |---|---|---|---|
-| Platform | none, or an `organization_id` that is not a boundary | `domains`, `access_scopes`, `permissions`; later `plans`, `features`, `boards`, `states` | Not needed; the application role can read them and cannot write them (`TenantSchema::platformTable`) |
+| Platform | none, or an `organization_id` that is not a boundary | `domains`, `access_scopes`, `permissions`, `plans`, `features`, `plan_features`; later `boards`, `states` | Not needed; the application role can read them and cannot write them (`TenantSchema::platformTable`) |
 | Global identity | none | `users` | Special policy (Section 5.4) |
 | Private identity | none | `user_devices`, `personal_access_tokens`, `login_events` | The application role has no rights at all; only the identity store reads and writes them (decision 37) |
-| Organization-scoped | `organization_id` | `organizations`, `notification_preferences`; later `legal_entities`, `bank_accounts`, `subscriptions`, `guardians` | Organization policy |
+| Organization-scoped | `organization_id` | `organizations`, `notification_preferences`, `subscriptions` (read-only for the application role, decision 73); later `legal_entities`, `bank_accounts`, `guardians` | Organization policy |
 | Organization or school | `organization_id`, nullable `school_id` | `credit_wallets`, `credit_transactions` | A school sees its own rows and its organization's (no school); the organization sees all of them |
 | School-scoped | `organization_id`, `school_id` | `files`, `number_sequences`, `approval_*`, `custom_field_definitions`, `message_templates`, `messages`, `document_templates`, `generated_documents`; later `students`, `receipts`, `attendance_records` | School policy |
 
@@ -236,14 +236,16 @@ A failing isolation test blocks the merge. There is no "skip" for these.
 
 ## 11. Tenant lifecycle
 
-Organization statuses: `pending`, `active`, `grace`, `suspended`, `leaving`, `deleted`. A trial is a subscription status, not an organization status (Super Admin console part B).
+Organization statuses: `pending`, `active`, `grace`, `suspended`, `leaving`, `deleted`. A trial is a subscription status, not an organization status (decision 73).
+
+The subscription moves the organization's status (decision 73). Every day at 00:30 IST `subscriptions:advance` takes a trial past its end, or a paid period past its paid-until date, to grace for 15 days (`plans.grace_days`) and the organization from active to grace; when grace ends the subscription expires and the organization is suspended. Renewing in the console makes it active again; cancelling suspends it at once. A status set by hand for another reason is left alone by the daily move, which only takes active to grace and grace to suspended. Each change is in the platform audit log with its reason.
 
 | State | Effect |
 |---|---|
 | Pending | Hidden: every address answers 404 until approved |
 | Active (and trial) | Normal use |
-| Grace | Normal use with warnings to admins |
-| Suspended | Read-only for staff (built: every write is refused with 403 except sign-in routes); parents can still see past receipts and report cards; no messages sent. Scheduled work skips it. |
+| Grace | Normal use; people holding `billing.subscription.view` see when the workspace becomes read-only |
+| Suspended | Read-only for staff (built: every write is refused with 403 except sign-in routes, and every screen says so); parents can still see past receipts and report cards; no messages sent. Scheduled work skips it. |
 | Leaving | Read-only, as suspended. Full export produced in open formats (CSV, JSON, original files) |
 | Deleted | Hidden at once; data removed after the retention period, with a deletion certificate; backups age out on their normal schedule |
 

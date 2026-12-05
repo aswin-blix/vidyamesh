@@ -10,7 +10,9 @@ use App\Platform\Approvals\Http\Controllers\WorkflowController;
 use App\Platform\Audit\Http\Controllers\AuditLogController;
 use App\Platform\Console\Http\Controllers\DomainController;
 use App\Platform\Console\Http\Controllers\OrganizationController;
+use App\Platform\Console\Http\Controllers\PlanController;
 use App\Platform\Console\Http\Controllers\SchoolController;
+use App\Platform\Console\Http\Controllers\SubscriptionController;
 use App\Platform\CustomFields\Http\Controllers\CustomFieldController;
 use App\Platform\Documents\Http\Controllers\DocumentTemplateController;
 use App\Platform\Documents\Http\Controllers\GeneratedDocumentController;
@@ -27,6 +29,7 @@ use App\Platform\Messaging\Http\Controllers\NotificationController;
 use App\Platform\Messaging\Http\Controllers\PreferenceController;
 use App\Platform\Messaging\Http\Controllers\RealtimeController;
 use App\Platform\Messaging\Http\Controllers\WalletController;
+use App\Platform\Plans\Http\Controllers\OwnSubscriptionController;
 use App\Platform\Sequences\Http\Controllers\NumberSeriesController;
 use App\Platform\System\Http\Controllers\HealthController;
 use App\Platform\Tenancy\Http\Controllers\WorkspaceController;
@@ -96,6 +99,9 @@ Route::middleware('tenant')->group(function () {
         Route::get('/members', [MemberController::class, 'index'])->middleware('can:access.role.view')->name('members.index');
         Route::put('/members/{membership}/roles', [MemberController::class, 'updateRoles'])->middleware('can:access.role.manage')->name('members.roles');
     });
+
+    // The organization's own subscription and what its plan includes (decision 73).
+    Route::get('/subscription', OwnSubscriptionController::class)->middleware(['auth:sanctum', 'member', 'can:billing.subscription.view'])->name('subscription.show');
 
     // The audit log of this school, organization, or the platform.
     Route::middleware(['auth:sanctum', 'member', 'can:audit.log.view'])->prefix('audit-logs')->name('audit.')->group(function () {
@@ -202,6 +208,23 @@ Route::middleware('tenant')->group(function () {
             Route::post('/domains/{host}/verify', [DomainController::class, 'verify'])->name('domains.verify');
             Route::post('/domains/{host}/primary', [DomainController::class, 'primary'])->name('domains.primary');
             Route::delete('/domains/{host}', [DomainController::class, 'destroy'])->name('domains.destroy');
+        });
+
+        // Plans, subscriptions and feature overrides (decision 73).
+        Route::get('/plans', [PlanController::class, 'index'])->middleware('can:platform.plan.view')->name('plans.index');
+        Route::middleware('can:platform.plan.manage')->group(function () {
+            Route::post('/plans', [PlanController::class, 'store'])->name('plans.store');
+            Route::put('/plans/{plan}', [PlanController::class, 'update'])->name('plans.update');
+            Route::delete('/plans/{plan}', [PlanController::class, 'destroy'])->name('plans.destroy');
+        });
+        Route::get('/organizations/{organization}/subscription', [SubscriptionController::class, 'show'])->middleware('can:platform.subscription.view')->name('subscriptions.show');
+        Route::middleware('can:platform.subscription.manage')->prefix('/organizations/{organization}')->group(function () {
+            Route::post('/subscription', [SubscriptionController::class, 'store'])->name('subscriptions.store');
+            Route::put('/subscription', [SubscriptionController::class, 'update'])->name('subscriptions.update');
+            Route::post('/subscription/renew', [SubscriptionController::class, 'renew'])->name('subscriptions.renew');
+            Route::post('/subscription/cancel', [SubscriptionController::class, 'cancel'])->name('subscriptions.cancel');
+            Route::put('/overrides', [SubscriptionController::class, 'setOverride'])->name('overrides.set');
+            Route::delete('/overrides', [SubscriptionController::class, 'removeOverride'])->name('overrides.remove');
         });
     });
 

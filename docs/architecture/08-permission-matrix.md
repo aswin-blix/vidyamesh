@@ -29,7 +29,7 @@ Updated 05/12/2026 to match decisions 43–47, 56, 63, 64 and 72. Section 11 lis
 
 ## 3. Sensitive permissions
 
-These are never included in a role by implication. Each is a separate permission, granted explicitly, and every use is written to the audit log. A permission is marked `'sensitive' => true` in its `permissions.php`, and the role editor shows the mark. Of the list below only `access.role.manage` exists today; `platform.organization.manage` (Section 9) is also marked sensitive. Every role change and every console change is written to the audit log with old and new values; general logging of each use of a sensitive permission (for example each view of a medical record) is built with the first module that has one (Phase 2).
+These are never included in a role by implication. Each is a separate permission, granted explicitly, and every use is written to the audit log. A permission is marked `'sensitive' => true` in its `permissions.php`, and the role editor shows the mark. Of the list below only `access.role.manage` exists today; `platform.organization.manage` and `platform.subscription.manage` (Section 9) are also marked sensitive. Every role change and every console change is written to the audit log with old and new values; general logging of each use of a sensitive permission (for example each view of a medical record) is built with the first module that has one (Phase 2).
 
 | Permission | Default holders |
 |---|---|
@@ -188,7 +188,7 @@ These apply inside every school of the organization.
 | Inter-campus student and staff transfer | V | CA |
 | Organization users and roles (`access.role.*`) | V | VCED |
 | Audit log of the organization and its schools (`audit.log.view`) | V | V |
-| Subscription and invoices | V | V; pay |
+| Subscription and invoices (`billing.subscription.view`; paying comes with SaaS billing) | V | V; pay |
 | Books of account across entities | VX | VX |
 | Approvals | Final approver where a workflow names the organization | Own queue |
 | Collect money, mark attendance, enter marks | — | — |
@@ -203,8 +203,8 @@ Used only on the admin host, with 2FA: the console refuses platform staff until 
 |---|---|---|---|---|
 | Organizations and schools (`platform.organization.view` / `.manage`, includes schools and domains) | VCEDA | V | V | V (own referrals; nothing until referrals exist, decision 72) |
 | Sign-up approval | A | V | — | C (refer) |
-| Plans, features, limits | VCED | V | V | — |
-| Subscriptions | VCED | V | VCE | V (own referrals) |
+| Plans, features, limits (`platform.plan.view` / `.manage`) | VCED | V | V | — |
+| Subscriptions and feature overrides (`platform.subscription.view` / `.manage`) | VCED | V | VCE | V (own referrals; nothing until referrals exist) |
 | SaaS invoices and payments | VCEX | — | VCEX | V commission |
 | Credit wallets | VCE | V | VCE | — |
 | Implementation tracker | VCE | VCE | V | V (own referrals) |
@@ -247,6 +247,11 @@ The areas built so far and the keys they registered. "Row" is the matrix row the
 | `messaging.wallet.view` | school | Message templates and credits | Principal, Vice Principal, School Admin |
 | `platform.organization.view` | platform | Organizations and schools | Super Admin, Platform Support, Platform Finance (decision 72) |
 | `platform.organization.manage` (sensitive) | platform | Organizations and schools | Super Admin (decision 72) |
+| `platform.plan.view` | platform | Plans, features, limits | Super Admin, Platform Support, Platform Finance (decision 73) |
+| `platform.plan.manage` | platform | Plans, features, limits | Super Admin (decision 73) |
+| `platform.subscription.view` | platform | Subscriptions | Super Admin, Platform Support, Platform Finance (decision 73) |
+| `platform.subscription.manage` (sensitive) | platform | Subscriptions | Super Admin, Platform Finance; includes feature overrides (decision 73) |
+| `billing.subscription.view` | organization | Subscription and invoices | Chairman, Group Admin (decision 73) |
 
 Notes:
 - Series, workflows, message templates and document types are declared by modules in code, so a school can only view and edit them; the matrix's C and D on that row have no key. A series is never deleted.

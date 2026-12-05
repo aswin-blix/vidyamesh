@@ -5,6 +5,7 @@ namespace App\Platform\Console\Http\Controllers;
 use App\Platform\Audit\AuditLogger;
 use App\Platform\Console\Actions\ProvisionSchool;
 use App\Platform\Console\Http\Requests\SaveSchoolRequest;
+use App\Platform\Console\Subscriptions\OrganizationPlan;
 use App\Platform\Tenancy\DomainResolver;
 use App\Platform\Tenancy\Enums\SchoolStatus;
 use App\Platform\Tenancy\Exceptions\SlugNotAllowed;
@@ -19,9 +20,16 @@ class SchoolController
 
     public function __construct(private readonly AuditLogger $audit) {}
 
-    public function store(SaveSchoolRequest $request, string $organization, ProvisionSchool $provision): JsonResponse
+    public function store(SaveSchoolRequest $request, string $organization, ProvisionSchool $provision, OrganizationPlan $plans): JsonResponse
     {
         $parent = OrganizationController::find($organization);
+
+        // The plan's school limit covers the organization; closed schools do not count (decision 73).
+        $limit = $plans->snapshot($parent)->limit('schools');
+        if ($limit !== null && $plans->schoolsInUse($parent) >= $limit) {
+            throw ValidationException::withMessages(['name' => trans_choice('console.schools_limit', $limit, ['limit' => $limit])]);
+        }
+
         /** @var array{name: string, slug: string, name_local?: ?string, affiliation_no?: ?string, udise_code?: ?string} $data */
         $data = $request->validated();
 

@@ -7,6 +7,7 @@ use App\Platform\Files\Enums\ScanStatus;
 use App\Platform\Files\Jobs\ScanFile;
 use App\Platform\Files\Models\StoredFile;
 use App\Platform\Files\Scanning\VirusScanner;
+use App\Platform\Plans\Entitlements;
 use App\Platform\Tenancy\Models\Organization;
 use App\Platform\Tenancy\Models\School;
 use App\Platform\Tenancy\Tenancy;
@@ -62,6 +63,8 @@ final class FileStorage
         if (! $context->isSchool()) {
             throw new LogicException('Files are uploaded in a school.');
         }
+
+        $this->checkStorageLimit($size);
 
         $school = School::query()->findOrFail($context->schoolId);
         $organization = Organization::query()->findOrFail($context->organizationId);
@@ -281,6 +284,25 @@ final class FileStorage
     public function usedBytes(): int
     {
         return (int) StoredFile::query()->whereNotNull('uploaded_at')->where('scan_status', '<>', ScanStatus::Infected->value)->sum('size_bytes');
+    }
+
+    /**
+     * The plan's storage limit covers the whole organization, with this file (decision 73).
+     * Files the server makes itself (issued documents) are not refused: a school must always
+     * be able to issue a receipt.
+     */
+    private function checkStorageLimit(int $size): void
+    {
+        $entitlements = app(Entitlements::class);
+        $limitGb = $entitlements->limit('storage_gb');
+
+        if ($limitGb === null) {
+            return;
+        }
+
+        if ($entitlements->organizationStorageBytes() + $size > $limitGb * 1024 ** 3) {
+            throw ValidationException::withMessages(['size' => __('files.storage_full', ['limit' => $limitGb])]);
+        }
     }
 
     /** Remove uploads that were started and never confirmed. */

@@ -67,6 +67,18 @@ const appRoutes = [
         meta: { title: 'console.organization.title', parent: 'console-organizations', permission: 'platform.organization.view' },
     },
     {
+        path: 'console/plans',
+        name: 'console-plans',
+        component: () => import('@/pages/console/PlansPage.vue'),
+        meta: { title: 'nav.plans', parent: 'home', nav: { icon: 'grid', order: 11 }, permission: 'platform.plan.view' },
+    },
+    {
+        path: 'subscription',
+        name: 'subscription',
+        component: () => import('@/pages/billing/SubscriptionPage.vue'),
+        meta: { title: 'nav.subscription', parent: 'home', nav: { icon: 'file', order: 96 }, permission: 'billing.subscription.view' },
+    },
+    {
         path: 'audit-log',
         name: 'audit',
         component: () => import('@/pages/audit/AuditLogPage.vue'),

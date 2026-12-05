@@ -22,6 +22,8 @@ class SaveOrganizationRequest extends FormRequest
             'billing_address' => ['nullable', 'string', 'max:500'],
             ...($creating ? [
                 'slug' => ['required', 'string', 'max:50'],
+                // Every organization starts on a trial of a plan (decision 73).
+                'plan' => ['required', 'string', 'size:26'],
                 'school' => ['required', 'array'],
                 ...SaveSchoolRequest::schoolRules('school.', true),
             ] : []),

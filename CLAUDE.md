@@ -110,6 +110,13 @@ Tests run on the PostgreSQL database `vidyamesh_test`, never SQLite, with the re
 - Permissions are `platform.<resource>.<action>`; every change is audited, and a status change needs a reason.
 - DNS goes through `DnsLookup`; tests bind `Tests\Support\FakeDns`. In tests, `$this->signInToConsole($person, ['super_admin'])` gives two-step sign-in and a signed-in browser on the admin host.
 
+## Plans in practice
+
+- A feature a plan can switch on or limit is declared beside the code that checks it: `app/Modules/<Module>/plan_features.php` (`'key' => ['kind' => 'flag'|'limit', 'default' => …]`), with a label under `plans.features.<key>` in `en.js`, `ta.js` and `hi.js`. `php artisan access:sync` adds it to every plan with its default (decision 73).
+- Check it in the tenant context with `app(Entitlements::class)->allows('key')` or `->limit('key')` (null: no limit). Refuse or skip with a reason; never hide it only in the screen. Plan flags reach the screen in `me.features`, so `session.feature('key')` works for them too.
+- Plans, prices and limits are data edited in the console, never constants. Subscriptions and overrides are written only by `app/Platform/Console/Subscriptions`; the application role can only read them.
+- In tests, `$this->makePlan('code', ['key' => ['enabled' => true]])` and `$this->subscribe($organization, $plan)`; an organization with no subscription is not limited.
+
 ## Permissions in practice
 
 - A module declares its permissions in `app/Modules/<Module>/permissions.php` (name `module.resource.action`, levels, sensitive) with labels in `lang/en/permissions.php`, then adds them to `app/Platform/Access/role_templates.php` from `docs/architecture/08`. Run `php artisan access:sync`.

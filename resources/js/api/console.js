@@ -88,3 +88,109 @@ export async function makeDomainPrimary(host) {
 export async function removeDomain(host) {
     await client.delete(`/platform/domains/${encodeURIComponent(host)}`);
 }
+
+/*
+ * Plans, subscriptions and feature overrides (decision 73).
+ *
+ * @typedef {Object} Plan
+ * @property {string} id
+ * @property {string} code
+ * @property {string} name
+ * @property {string|null} description
+ * @property {'per_student_year'|'per_year'} billing_unit
+ * @property {string} price decimal string, rupees
+ * @property {number} trial_days
+ * @property {boolean} is_sample
+ * @property {boolean} is_active
+ * @property {Object<string, boolean|number|null>} features a flag's true/false, a limit's number (null: no limit)
+ * @property {number} organizations organizations on it now
+ * @property {boolean} ever_used once used, a plan can only be retired
+ *
+ * @typedef {Object} PlanFeatureDefinition
+ * @property {string} key
+ * @property {string} module
+ * @property {'flag'|'limit'} kind
+ *
+ * @typedef {Object} Subscription
+ * @property {string} id
+ * @property {{id: string, code: string, name: string, is_sample: boolean}} plan
+ * @property {'trial'|'active'|'grace'|'expired'|'cancelled'} status
+ * @property {string} billing_unit
+ * @property {string} price
+ * @property {string} starts_on
+ * @property {string|null} ends_on paid until
+ * @property {string|null} trial_ends_on
+ * @property {string|null} grace_ends_on
+ * @property {string|null} ended_on
+ *
+ * @typedef {Object} FeatureRow
+ * @property {string} key
+ * @property {'flag'|'limit'} kind
+ * @property {boolean|number|null} plan the plan's value
+ * @property {boolean|number|null} effective the value in force
+ * @property {number|null} used for a limit, in its own unit
+ * @property {{value: boolean|number|null, reason: string}|null} [override] for the whole organization
+ * @property {Array<{school: {id: string, name: string}, value: boolean, reason: string}>} [school_overrides]
+ * @property {Array<{id?: string, name: string, effective: boolean}>} [schools] schools where a flag differs
+ *
+ * @typedef {Object} OrganizationPlan
+ * @property {boolean} managed false when no plan has ever applied
+ * @property {Subscription|null} subscription the one in force
+ * @property {Subscription[]} history newest first
+ * @property {FeatureRow[]} features
+ * @property {number} grace_days
+ */
+
+/** @returns {Promise<{data: Plan[], meta: {features: PlanFeatureDefinition[]}}>} */
+export async function fetchPlans() {
+    return (await client.get('/platform/plans')).data;
+}
+
+/** @returns {Promise<Plan>} */
+export async function createPlan(plan) {
+    return (await client.post('/platform/plans', plan)).data.data;
+}
+
+/** @returns {Promise<Plan>} */
+export async function updatePlan(id, plan) {
+    return (await client.put(`/platform/plans/${id}`, plan)).data.data;
+}
+
+export async function deletePlan(id) {
+    await client.delete(`/platform/plans/${id}`);
+}
+
+/** @returns {Promise<OrganizationPlan>} */
+export async function fetchSubscription(organizationId) {
+    return (await client.get(`/platform/organizations/${organizationId}/subscription`)).data.data;
+}
+
+/** A trial (`mode: 'trial'`) or a paid period (`mode: 'paid'`, `ends_on`). @returns {Promise<OrganizationPlan>} */
+export async function startSubscription(organizationId, subscription) {
+    return (await client.post(`/platform/organizations/${organizationId}/subscription`, subscription)).data.data;
+}
+
+/** Another plan or price, or a longer trial (`trial_ends_on`). @returns {Promise<OrganizationPlan>} */
+export async function changeSubscription(organizationId, change) {
+    return (await client.put(`/platform/organizations/${organizationId}/subscription`, change)).data.data;
+}
+
+/** @returns {Promise<OrganizationPlan>} */
+export async function renewSubscription(organizationId, endsOn, reason) {
+    return (await client.post(`/platform/organizations/${organizationId}/subscription/renew`, { ends_on: endsOn, reason })).data.data;
+}
+
+/** @returns {Promise<OrganizationPlan>} */
+export async function cancelSubscription(organizationId, reason) {
+    return (await client.post(`/platform/organizations/${organizationId}/subscription/cancel`, { reason })).data.data;
+}
+
+/** `school` null for the whole organization. @returns {Promise<OrganizationPlan>} */
+export async function setFeatureOverride(organizationId, { feature, school, value, reason }) {
+    return (await client.put(`/platform/organizations/${organizationId}/overrides`, { feature, school, value, reason })).data.data;
+}
+
+/** @returns {Promise<OrganizationPlan>} */
+export async function removeFeatureOverride(organizationId, { feature, school, reason }) {
+    return (await client.delete(`/platform/organizations/${organizationId}/overrides`, { data: { feature, school, reason } })).data.data;
+}

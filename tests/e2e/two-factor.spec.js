@@ -39,7 +39,7 @@ test('the super admin turns on two-step sign-in, then signs in with a recovery c
     await expect(page.getByRole('heading', { name: 'Welcome, Meena Iyer' })).toBeVisible();
 });
 
-test('the super admin adds an organization with its school, a custom domain, and suspends it', async ({ page }) => {
+test('the super admin adds an organization on a trial, with a custom domain, records its payment, changes a plan, and suspends it', async ({ page }) => {
     test.skip(secret === null, 'needs the two-step sign-in from the journey above');
     await signInWithPassword(page, 'admin', 'meena@vidyamesh.example');
     // A code from the next 30-second step: the one used to turn it on cannot be used again.
@@ -56,6 +56,8 @@ test('the super admin adds an organization with its school, a custom domain, and
     await drawer.getByLabel('GSTIN').fill('33aabck1234m1z5');
     await drawer.getByRole('textbox', { name: 'School name', exact: true }).fill('Kaveri Vidyalaya, Tiruchirappalli');
     await drawer.getByLabel('UDISE code').fill('33240100512');
+    // Standard includes custom domains; Basic, the first in the list, does not.
+    await drawer.getByLabel('Trial of plan').selectOption({ label: 'Standard (sample) · 30-day trial' });
     await page.getByRole('button', { name: 'Create' }).click();
 
     await expect(page.getByRole('heading', { name: 'Kaveri Educational Society' })).toBeVisible();
@@ -76,9 +78,41 @@ test('the super admin adds an organization with its school, a custom domain, and
     await expect(page.getByText('erp.kaveri-vidyalaya.example is removed.')).toBeVisible();
     await expect(page.locator('code', { hasText: 'erp.kaveri-vidyalaya.example' })).toHaveCount(0);
 
+    // The trial is on Standard; record the payment for the year.
+    const subscription = page.getByRole('region', { name: 'Subscription' });
+    await expect(subscription.getByText('Standard (sample)')).toBeVisible();
+    await expect(subscription.getByText('Trial', { exact: true })).toBeVisible();
+    await subscription.getByRole('button', { name: 'Record payment' }).click();
+    let modal = page.getByRole('dialog');
+    await modal.getByLabel('Paid until').fill('31/03/2028');
+    await modal.getByLabel('Paid until').press('Tab');
+    await modal.getByLabel('Reason (kept in the log)').fill('Invoice VM/2027/112 paid by NEFT');
+    await modal.getByRole('button', { name: 'Paid until a new date' }).click();
+    await expect(page.getByText('The subscription is updated.')).toBeVisible();
+    await expect(subscription.getByText('31/03/2028')).toBeVisible();
+    await expect(subscription.getByText('Active', { exact: true })).toBeVisible();
+
+    // WhatsApp switched off for this organization, with the reason shown.
+    await subscription.getByRole('button', { name: 'Set differently: WhatsApp messages' }).click();
+    modal = page.getByRole('dialog');
+    await modal.getByLabel('Value').selectOption({ label: 'Not included' });
+    await modal.getByLabel('Reason (kept in the log)').fill('No WhatsApp business number yet');
+    await modal.getByRole('button', { name: 'Set differently from the plan' }).click();
+    await expect(subscription.getByText('No WhatsApp business number yet')).toBeVisible();
+
+    // A plan's price is data the console edits.
+    const kaveri = page.url();
+    await page.getByRole('navigation').getByRole('link', { name: 'Plans' }).click();
+    await page.getByRole('button', { name: 'Change: Premium (sample)' }).click();
+    await page.getByRole('dialog').getByRole('textbox', { name: 'Price' }).fill('700');
+    await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Saved.')).toBeVisible();
+    await expect(page.getByRole('row', { name: /Premium \(sample\)/ }).getByText('₹700.00')).toBeVisible();
+    await page.goto(kaveri);
+
     // Suspending asks for a reason.
     await page.getByRole('button', { name: 'Change status' }).click();
-    const modal = page.getByRole('dialog');
+    modal = page.getByRole('dialog');
     await modal.getByLabel('Status').selectOption('suspended');
     await expect(modal.getByText('Its schools become read-only')).toBeVisible();
     await modal.getByLabel('Reason (kept in the log)').fill('Subscription unpaid for three months');

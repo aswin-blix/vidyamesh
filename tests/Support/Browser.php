@@ -56,12 +56,13 @@ class Browser
     }
 
     /**
+     * @param  array<string, mixed>  $data
      * @param  array<string, string>  $headers
      * @return Response
      */
-    public function delete(string $path, array $headers = []): TestResponse
+    public function delete(string $path, array $data = [], array $headers = []): TestResponse
     {
-        return $this->send('DELETE', $path, [], $headers);
+        return $this->send('DELETE', $path, $data, $headers);
     }
 
     public function withToken(?string $token): self

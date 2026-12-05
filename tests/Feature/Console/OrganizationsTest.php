@@ -11,6 +11,7 @@ beforeEach(function () {
     $this->seedPeople();
     $this->dns = new FakeDns;
     app()->instance(DnsLookup::class, $this->dns);
+    $this->plan = $this->makePlan('standard', ['schools' => ['limit' => 3], 'custom_domains' => ['enabled' => true]]);
 });
 
 function newOrganization(array $overrides = []): array
@@ -22,6 +23,7 @@ function newOrganization(array $overrides = []): array
         'billing_name' => 'Kalaimagal Educational Trust',
         'billing_gstin' => '33AABTK1234F1Z5',
         'billing_address' => '22, Anna Salai, Tiruchirappalli 620001',
+        'plan' => test()->plan->ulid,
         'school' => ['name' => 'Kalaimagal Vidyalaya', 'slug' => 'kalaimagal-trichy', 'affiliation_no' => 'TN/MAT/2011/045', 'udise_code' => '33180400512'],
     ], $overrides);
 }

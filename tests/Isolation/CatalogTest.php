@@ -208,3 +208,17 @@ it('never lets anyone change or remove a login event', function () {
         }
     }
 });
+
+it('lets the application role read subscriptions and feature overrides but never change them (decision 73)', function () {
+    foreach (['subscriptions', 'feature_overrides', 'plans', 'plan_features', 'features'] as $table) {
+        $rights = DB::connection('owner')->selectOne(
+            "select has_table_privilege('vidyamesh_app', ?, 'SELECT') as can_read, "
+            ."has_table_privilege('vidyamesh_app', ?, 'INSERT') or has_table_privilege('vidyamesh_app', ?, 'UPDATE') "
+            ."or has_table_privilege('vidyamesh_app', ?, 'DELETE') as can_write",
+            [$table, $table, $table, $table],
+        );
+
+        expect($rights->can_read)->toBeTrue("{$table}: the application role cannot read it");
+        expect($rights->can_write)->toBeFalse("{$table}: the application role can change it");
+    }
+});

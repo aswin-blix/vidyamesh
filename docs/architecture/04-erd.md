@@ -51,6 +51,8 @@ erDiagram
     organizations ||--o{ schools : has
     organizations ||--o{ legal_entities : has
     organizations ||--o{ subscriptions : has
+    organizations ||--o{ feature_overrides : sets
+    features ||--o{ feature_overrides : overrides
     organizations ||--o{ domains : has
     schools ||--o{ domains : has
     organizations ||--|| access_scopes : "scope"
@@ -75,11 +77,11 @@ erDiagram
 | `access_scopes` | P | level (platform, organization, school), organization_id, school_id; exactly one row per target (partial unique indexes), and a check that the columns match the level. The platform row is created by the migration. |
 | `legal_entities` | O | name, kind (trust, society, company, other), pan (encrypted), tan, gstin, registration_no, address, accounting_basis (null until chosen: accrual, cash), books_start_on |
 | `bank_accounts` | O | legal_entity_id, bank_name, branch, account_no (encrypted), account_no_last4, ifsc, account_type, ledger_account_id, is_active |
-| `plans` | P | name, code, billing_unit (per_student_year, flat), price, is_sample, is_active |
-| `features` | P | key, name, module, kind (flag, limit) |
-| `plan_features` | P | plan_id, feature_id, enabled, limit_value |
-| `subscriptions` | O | plan_id, status (trial, active, grace, expired, cancelled), starts_on, ends_on, trial_ends_on, student_limit, school_limit, storage_limit_gb |
-| `school_feature_overrides` | S | feature_id, enabled, limit_value, reason |
+| `plans` | P | code (unique), name, description, billing_unit (per_student_year, per_year), price (NUMERIC(14,2)), trial_days, is_sample, is_active. Deleted only while no subscription has used it (decision 73) |
+| `features` | P | key (unique), module, kind (flag, limit), removed_at. A copy of the `plan_features.php` files, kept by `access:sync`; labels in `plans.features.*` (decision 73) |
+| `plan_features` | P | plan_id, feature_id, enabled (flags), limit_value (limits; null means no limit); unique (plan, feature). Every plan has a row for every feature |
+| `subscriptions` | O (app read-only) | plan_id, status (trial, active, grace, expired, cancelled), billing_unit and price agreed, starts_on, ends_on (paid until; null in a trial), trial_ends_on, grace_ends_on, ended_on; one current (trial, active, grace) per organization by a partial unique index. Limits come from the plan and overrides, not from columns here (decision 73) |
+| `feature_overrides` | OS (app read-only) | feature_id, enabled, limit_value, reason, created_by; school_id null for the whole organization. One per feature for the organization and one per feature for each school; a limit is set only for the whole organization. Replaces `school_feature_overrides` (decision 73) |
 | `saas_invoices` | O | invoice_no, fiscal_year, issued_on, due_on, taxable_amount, gst_amount, total, tds_deducted, status, irn, file_id |
 | `saas_payments` | O | saas_invoice_id, amount, tds_amount, mode, reference, paid_on |
 | `credit_wallets` | OS (no del.) | school_id (null for an organization-wide wallet), channel (sms, whatsapp, voice), balance (rupees, never below 0), low_balance_notified_on; unique (organization, school, channel). A paid message is charged to the school's wallet first, then the organization's (decision 65). |

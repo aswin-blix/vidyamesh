@@ -17,6 +17,16 @@ enum Channel: string
         return in_array($this, [self::WhatsApp, self::Sms, self::Voice], true);
     }
 
+    /** The plan feature that must be on for the school to use this channel (decision 73). */
+    public function planFeature(): ?string
+    {
+        return match ($this) {
+            self::WhatsApp => 'whatsapp',
+            self::Voice => 'voice',
+            default => null,
+        };
+    }
+
     /** Sent to everyone who can receive it, before the ordered channels. */
     public function isAlwaysSent(): bool
     {

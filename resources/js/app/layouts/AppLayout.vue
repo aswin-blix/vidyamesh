@@ -38,6 +38,14 @@
                 <RouterLink :to="{ name: 'account' }" class="alert-link ms-1">{{ $t('shell.setUpNow') }}</RouterLink>
             </div>
 
+            <div v-if="readOnly" class="alert alert-danger rounded-0 border-0 border-bottom mb-0 px-4" role="status">
+                {{ $t('shell.readOnly') }}
+            </div>
+            <div v-else-if="graceEndsOn" class="alert alert-warning rounded-0 border-0 border-bottom mb-0 px-4" role="status">
+                {{ $t('shell.grace', { date: formatDate(graceEndsOn) }) }}
+                <RouterLink :to="{ name: 'subscription' }" class="alert-link ms-1">{{ $t('shell.seeSubscription') }}</RouterLink>
+            </div>
+
             <main id="vm-content" ref="content" class="vm-content" tabindex="-1">
                 <RouterView />
             </main>
@@ -51,6 +59,7 @@ import AppIcon from '@/components/ui/AppIcon.vue';
 import { useSessionStore } from '@/stores/session';
 import { useUiStore } from '@/stores/ui';
 import { trapFocus } from '@/utils/focusTrap';
+import { formatDate } from '@/utils/format';
 import { menuItems } from '../navigation';
 import { placeName } from '../places';
 import AppBreadcrumbs from '../shell/AppBreadcrumbs.vue';
@@ -79,6 +88,15 @@ export default {
         },
         items() {
             return menuItems(this.$router.getRoutes(), useSessionStore());
+        },
+        /** Suspended or leaving: staff can look but not change anything (decision 73). */
+        readOnly() {
+            return ['suspended', 'leaving'].includes(this.me?.workspace?.status);
+        },
+        /** In grace, people who see the subscription are told when the workspace becomes read-only. */
+        graceEndsOn() {
+            const subscription = this.me?.workspace?.subscription;
+            return subscription?.status === 'grace' ? subscription.grace_ends_on : null;
         },
         placeName() {
             return this.activeMembership ? placeName(this.activeMembership, this.$t) : null;
@@ -114,6 +132,7 @@ export default {
         this.releaseFocus?.();
     },
     methods: {
+        formatDate,
         onResize(event) {
             this.isSmall = event.matches;
             if (!event.matches) this.closeDrawer();

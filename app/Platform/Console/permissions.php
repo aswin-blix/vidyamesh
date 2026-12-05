@@ -9,4 +9,10 @@
 return [
     'platform.organization.view' => ['levels' => ['platform']],
     'platform.organization.manage' => ['levels' => ['platform'], 'sensitive' => true],
+    // Plans, their features and limits (decision 73).
+    'platform.plan.view' => ['levels' => ['platform']],
+    'platform.plan.manage' => ['levels' => ['platform']],
+    // Each organization's subscription and its feature overrides (decision 73).
+    'platform.subscription.view' => ['levels' => ['platform']],
+    'platform.subscription.manage' => ['levels' => ['platform'], 'sensitive' => true],
 ];

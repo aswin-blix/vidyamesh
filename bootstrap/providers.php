@@ -9,6 +9,7 @@ use App\Platform\Documents\DocumentsServiceProvider;
 use App\Platform\Files\FilesServiceProvider;
 use App\Platform\Identity\IdentityServiceProvider;
 use App\Platform\Messaging\MessagingServiceProvider;
+use App\Platform\Plans\PlansServiceProvider;
 use App\Platform\Sequences\SequencesServiceProvider;
 use App\Platform\Tenancy\TenancyServiceProvider;
 use App\Providers\AppServiceProvider;
@@ -25,5 +26,6 @@ return [
     CustomFieldsServiceProvider::class,
     MessagingServiceProvider::class,
     DocumentsServiceProvider::class,
+    PlansServiceProvider::class,
     ConsoleServiceProvider::class,
 ];

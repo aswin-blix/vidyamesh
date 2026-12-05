@@ -5,15 +5,21 @@ namespace Tests\Support;
 use App\Platform\Console\Actions\AddOrganizationHost;
 use App\Platform\Console\Actions\ProvisionOrganization;
 use App\Platform\Console\Actions\ProvisionSchool;
+use App\Platform\Console\Subscriptions\Plans;
+use App\Platform\Console\Subscriptions\Subscriptions;
 use App\Platform\Identity\Enums\MemberType;
 use App\Platform\Identity\Models\Membership;
 use App\Platform\Identity\Models\User;
 use App\Platform\Identity\Store\UserDirectory;
+use App\Platform\Plans\Enums\BillingUnit;
+use App\Platform\Plans\Models\Plan;
+use App\Platform\Plans\Models\Subscription;
 use App\Platform\Tenancy\Enums\OrganizationType;
 use App\Platform\Tenancy\Models\Organization;
 use App\Platform\Tenancy\Models\School;
 use App\Platform\Tenancy\Tenancy;
 use App\Platform\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Support\Facades\DB;
 
@@ -22,6 +28,30 @@ trait TenancyHelpers
     protected function makeOrganization(string $slug, string $name = 'Sri Vidya Educational Trust'): Organization
     {
         return app(ProvisionOrganization::class)->handle($name, $slug, OrganizationType::Trust);
+    }
+
+    /**
+     * A plan; features left out take their declared default.
+     *
+     * @param  array<string, array{enabled?: bool, limit?: ?int}>  $features
+     */
+    protected function makePlan(string $code = 'standard', array $features = [], string $price = '450.00', bool $active = true): Plan
+    {
+        return app(Plans::class)->save(null, [
+            'code' => $code,
+            'name' => ucfirst($code).' (sample)',
+            'billing_unit' => BillingUnit::PerStudentYear,
+            'price' => $price,
+            'trial_days' => 30,
+            'is_sample' => true,
+            'is_active' => $active,
+        ], $features);
+    }
+
+    /** A subscription in force: a trial, or paid until a date. */
+    protected function subscribe(Organization $organization, Plan $plan, ?CarbonImmutable $paidUntil = null): Subscription
+    {
+        return app(Subscriptions::class)->start($organization, $plan, $paidUntil, null, 'Test');
     }
 
     protected function makeSchool(Organization $organization, string $slug, string $name = 'Sri Vidya Matriculation School'): School

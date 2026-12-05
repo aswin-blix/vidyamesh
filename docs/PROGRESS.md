@@ -3,9 +3,20 @@
 _Last updated: 05/12/2026_
 
 ## Current phase
-**Phase 1b – Platform**, M3 (Super Admin console). M1 and M2 are complete. M3 (Super Admin console, decision 72) is being built in parts A–F; part A (organizations, schools and domains) is done. Next: part B (plans, features, subscriptions, trial and suspension).
+**Phase 1b – Platform**, M3 (Super Admin console). M1 and M2 are complete. M3 (Super Admin console, decision 72) is being built in parts A–F; parts A (organizations, schools and domains) and B (plans, features, subscriptions, trial and suspension) are done. Next: part C (sign-up and approval).
 
 ### Phase 1b M3 so far
+- **Part B – plans, features and subscriptions** (decision 73).
+  - **Features are code, plans are data.** Each area declares the features it checks in a `plan_features.php` file; `access:sync` copies them into `features` and gives every plan a row with the default. Built now: limits `schools` and `storage_gb`, flags `custom_domains`, `whatsapp` and `voice`.
+  - **Console → Plans** (`platform.plan.view`: Super Admin, Support, Finance; `.manage`: Super Admin): name, code, price per student per year or per year, trial days, sample and on-sale marks, and each feature's value. A plan that has been used can only be retired, not deleted. Every change is audited with old and new values.
+  - **Subscription on the organization page** (`platform.subscription.view`: all three; `.manage`: Super Admin and Finance): start (trial or paid until a date, price defaulting to the plan's), change plan or price (applies at once), lengthen a trial, renew or record payment, cancel. Each needs a reason and is audited. A feature table shows the plan's value, anything set differently for the organization or a school (with the reason), the value in force and use against each limit, with **Set differently** and **Back to the plan**.
+  - **New organizations** start on a trial of the plan chosen in the create form. The organizations list has a Plan column; organizations made before plans say "No plan" and are not limited.
+  - **Trial, grace and suspension:** `subscriptions:advance` (daily, 00:30 IST) moves an ended trial or paid period to 15 days of grace (organization status grace), then to expired (organization suspended, read-only). Renewing brings it back to active. A status set by hand for another reason is left alone. Changes made by the command are audited with the reason and no person.
+  - **Enforced on the server:** adding a school above the school limit (console), an upload that would take the organization past its storage (all schools counted; issued documents never refused), adding a custom domain where the plan or an override does not allow it, and WhatsApp or voice in the messaging pipeline (skipped as `not_in_plan`, then the next channel).
+  - **School side:** plan flags appear in `/me` features (a build switch and the plan must both allow a feature). Every screen shows a read-only notice while the workspace is suspended. Chairman and Group Admin (`billing.subscription.view`, organization level) get a **Subscription** page (plan, price, dates, what is included, use) and, in grace, a notice with the date the workspace becomes read-only.
+  - Subscriptions and overrides can be read by the application role but not changed (a catalogue test checks it). Demo data: three sample plans; Sri Vidya on Standard paid until 31/03/2028, Bharathi on a Basic trial.
+  - Not built (needs the product owner): real plans and prices; proration, renewal invoices and payments, which belong to SaaS billing and are not yet in any phase of `docs/PLAN.md`; message prices per plan (still `config/messaging.php`). No message is sent to admins when grace starts; the notice on screen is the warning.
+  - Tests (end of part B): Pest 318 passed (15 new for plans and subscriptions, 1 for WhatsApp not in the plan, 1 catalogue check). Larastan, Pint and ESLint clean. Translations: 767 keys in en, ta and hi. Initial JavaScript 127.0 KB gzip. Playwright: 18 passed, three runs in a row (the console journey now chooses a trial plan, records a payment, switches WhatsApp off for the organization and changes a plan's price; new journeys: the Group Admin's subscription page, and a School Admin who does not see it). Screens checked in screenshots: Plans list, plan drawer, organization page with the subscription section, the override dialog, the Group Admin's subscription page.
 - **Part A – organizations, schools and domains** (decision 72). The console is part of the same app on the `admin` host, under **Organizations** in the menu. Permissions `platform.organization.view` (Super Admin, Platform Support, Platform Finance) and `platform.organization.manage` (Super Admin). Code in `app/Platform/Console` (controllers under `Console/Http`); every read and write goes through the `platform` connection.
   - A list with search (organization or school name or address) and status filter; a new organization is created with its first school in one step (billing name, GSTIN, billing address; school affiliation number and UDISE code).
   - Organization details and billing can be changed; schools can be added and changed.
@@ -104,6 +115,10 @@ _Last updated: 05/12/2026_
   - English, Tamil and Hindi have the same 218 keys; `npm run i18n:check` (in CI) also fails on a key the code uses that English lacks
   - Playwright (decision 53): 10 journeys against a separate `vidyamesh_e2e` database, reset each run; added to CI
 
+## Test results (05/12/2026, local, M3 part B)
+- Pest: 318 passed (2370 assertions). Larastan level 8: no errors. Pint: passed. ESLint: no errors. Translations: 767 keys, same in en, ta and hi. Initial JavaScript 127.0 KB gzip (budget 250 KB).
+- Playwright: 18 passed, three runs in a row.
+
 ## Test results (05/12/2026, local, M3 part A)
 - Pest: 301 passed (2155 assertions). Larastan level 8: no errors. Pint: passed. ESLint: no errors. Translations: 657 keys, same in en, ta and hi. Initial JavaScript 122.4 KB gzip (budget 250 KB).
 - Playwright: 16 passed, including a new console journey (Meena signs in with two-step, adds an organization with its school, adds a custom domain whose DNS is not there, removes it, and suspends the organization with a reason).
@@ -141,8 +156,9 @@ _Last updated: 05/12/2026_
 - With no SMS provider, sign-in codes were written to the log whenever debug mode was on, which can be left on by mistake on a server. Now only in the `local` environment.
 
 ## Next
-1. Phase 1b M3 part B: plans, features and plan features, subscriptions, school feature overrides, trial, grace and suspension, usage limits (decision 72).
-2. Then parts C–F (sign-up and approval, implementation tracker, impersonation, dashboard), then M4 (school setup). Stop for review at the end of Phase 1b.
+1. Phase 1b M3 part C: sign-up, verification and approval (approval starts the trial of decision 73).
+2. Then parts D–F (implementation tracker, impersonation, dashboard), then M4 (school setup). Stop for review at the end of Phase 1b.
+3. For the product owner: SaaS billing (GST invoices, payments, proration, dunning) is in the specification (Section 7A) but in no phase of `docs/PLAN.md`; it needs a place before the first paying school.
 
 Phase 1b is being committed straight to `main`, not to a `phase-1b/platform` branch as the branching rule in docs/PLAN.md asks. To settle at the Phase 1b review: keep it that way (and change the rule), or move the work to a branch.
 

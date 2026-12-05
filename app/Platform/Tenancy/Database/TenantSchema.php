@@ -153,6 +153,16 @@ final class TenantSchema
         DB::statement("REVOKE UPDATE, DELETE, TRUNCATE ON {$table} FROM {$app}");
     }
 
+    /**
+     * A tenant table the application role may only read: subscriptions and feature overrides,
+     * which only the Super Admin console (platform role) changes.
+     */
+    public static function readOnlyForApplication(string $table): void
+    {
+        $app = self::role('app');
+        DB::statement("REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON {$table} FROM {$app}");
+    }
+
     private static function role(string $name): string
     {
         $role = (string) config("tenancy.roles.{$name}");

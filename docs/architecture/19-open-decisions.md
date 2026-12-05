@@ -25,7 +25,7 @@ These are the defaults that Phase 1a builds on. Approving Phase 0 confirmed them
 |---|---|---|---|---|
 | 9 | Accrual or cash basis (per legal entity) | Both are built; an entity cannot post until it chooses | The first school collects fees (end of 4a) | Hard to change once books have entries |
 | 10 | Messaging provider for SMS, WhatsApp, and voice | Fake driver (decisions 6, 65; refused in production). Push uses FCM HTTP v1 directly (decision 67), with the fake push driver until a Firebase project exists. | Start of 3a, and earlier for the first school's registrations | Provider onboarding and DLT take weeks |
-| 11 | Pricing model, plans, and limits | Sample plans, editable (decision 7); built in Phase 1b M3 part B (decision 72). Until then features are switched in `config/features.php` (decision 52) and message prices come from config (decision 65). | The first paying school | Needed on the first invoice |
+| 11 | Pricing model, plans, and limits | Built in Phase 1b M3 part B (decision 73): plans, prices and limits are data in the console, with three sample plans in the demo data. Real plans and prices are still the product owner's to set; message prices still come from config (decision 65). | The first paying school | Needed on the first invoice |
 | 12 | First payment gateway | Razorpay, school's own merchant account | Start of 4a | Test account and adapter |
 | 13 | Split settlement or separate merchant accounts when a campus has two legal entities | Separate accounts; the parent pays each entity separately | 4a M5 | Changes the parent's payment screen |
 | 14 | Who bears online payment charges | School bears them; configurable per mode | 4a M5 | Shown to the parent at checkout |

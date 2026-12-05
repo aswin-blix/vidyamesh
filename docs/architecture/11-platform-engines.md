@@ -2,7 +2,7 @@
 
 Phase 0 deliverable 11. The shared services every module uses (SPEC Section 6). Tables are in document 04, Section 4.
 
-Updated 05/12/2026 to match what Phase 1b M1 and M2 built (decisions 55 to 71).
+Updated 05/12/2026 to match what Phase 1b M1, M2 and M3 part B built (decisions 55 to 71, 73).
 
 Each engine lives in its own folder under `app/Platform/<Engine>/` (one Laravel project at the repository root, decision 30) and is used through a small class. A module declares what it needs from an engine in its own service provider (`Approvals::define`, `CustomFields::entity`, `MessageTemplates::define`, `DocumentTypes::define`, `FileCategories::define`, `Sequences::define`), and calls the engine from its Actions. Engines own their tables; no module writes them.
 
@@ -20,8 +20,9 @@ Each engine lives in its own folder under `app/Platform/<Engine>/` (one Laravel 
 | Audit log | 10 | Built, Phase 1b M1 (decision 57) |
 | Parent service requests | 11 | Design |
 | Batch runs | 12 | Design |
+| Plans and features | 13 | Built, Phase 1b M3 part B (decision 73) |
 
-The per-school feature-flag engine is also still design: until Phase 1b M3 part B, unfinished features are switched off in `config/features.php` and sent to the screen in `GET /me` (decision 52).
+Two switches decide whether a feature is on (Section 13): `config/features.php` says whether it is built yet (decision 52), and the organization's plan says whether it is included (decision 73).
 
 For each engine: what it is for, how a module uses it, and the rules it enforces.
 
@@ -324,7 +325,7 @@ flowchart TB
 - An emergency goes to every channel in `messaging.emergency_channels` at once.
 - Sending is throttled per channel (`RateLimited` job middleware).
 - Every attempt is a `messages` row: recipient, channel, status, provider and provider reference, units, cost, and the attempt it falls back from. `messages`, `notifications` (the in-app inbox) and `message_batches` keep the history; the first two are partitioned by month.
-- A paid message charges the school's wallet for that channel when the provider accepts it. Wallets (`credit_wallets`) hold rupees per school and paid channel, with an append-only ledger (`credit_transactions`). Prices come from config until plans exist (M3 part B). Top-ups are the `messaging:topup` command until the Super Admin console has them.
+- A paid message charges the school's wallet for that channel when the provider accepts it. Wallets (`credit_wallets`) hold rupees per school and paid channel, with an append-only ledger (`credit_transactions`). Prices come from `config/messaging.php` (decision 65); WhatsApp and voice are used only when the school's plan includes them (decision 73), otherwise skipped with the reason `not_in_plan`. Top-ups are the `messaging:topup` command until the Super Admin console has them.
 - A failed message, or one with no delivery receipt within the channel's wait, falls to the next channel; `messaging:check-receipts` runs every minute. Provider webhooks will call `DeliveryReceipts::record()`; their endpoints arrive with the first real provider.
 - SMS, WhatsApp and voice have only the `fake` driver, which records messages and simulates receipts; it is refused in production (decision 6, 65). Email goes through Laravel mail (Mailpit locally).
 - The same template to the same person about the same record is not sent twice within 10 minutes (`messaging.dedupe_minutes`).
@@ -413,7 +414,7 @@ The browser asks for an upload (`POST /api/v1/files`) and gets a signed URL, PUT
 - Downloads are signed URLs valid for five minutes, issued only after the policy check on the owning record.
 - Images in a category with thumbnails get a WebP thumbnail, 320 px on the long side, re-encoded so camera data such as GPS position is dropped. Pictures over 40 megapixels are not decoded (decision 60).
 - Files are uploaded in a school. Organization-level files come with organization settings.
-- Storage used is counted per school (`FileStorage::usedBytes()`); plan limits use it when plans exist (M3 part B).
+- Storage used is counted per school (`FileStorage::usedBytes()`). The plan's `storage_gb` limit covers the whole organization and is checked when an upload starts; files the server makes (issued documents) are never refused (decision 73).
 - Browser uploads need the bucket's CORS rules to list every school address; custom school domains are added when they are verified (decision 60).
 
 ---
@@ -464,3 +465,37 @@ A model uses the `Auditable` trait and lists the fields to track, and which are 
 - The screen shows a progress bar through the real-time channel or polling, and lists the items that failed with the reason.
 - Failed items can be retried without redoing the rest.
 - A run can be cancelled; items already done stay done and are listed.
+
+---
+
+## 13. Plans and features
+
+**For:** what an organization's plan includes (flags) and how far it may grow (limits), and the subscription that says which plan applies (decision 73). Plans, prices and limits are data the Super Admin console edits; the features themselves are code.
+
+**How a module uses it**
+
+The module declares each feature it checks in a `plan_features.php` file beside its `permissions.php`, with a label under `plans.features.<key>` in each language file. `access:sync` copies the catalogue into `features` and gives every plan a row with the default.
+
+```php
+// app/Modules/Transport/plan_features.php
+return [
+    'transport' => ['kind' => 'flag', 'default' => false],
+    'vehicles' => ['kind' => 'limit', 'default' => 5],   // null: no limit
+];
+```
+
+Inside the tenant context it asks `Entitlements`, resolved once per piece of work:
+
+```php
+$plan = app(Entitlements::class);
+if (! $plan->allows('transport')) { /* refuse or skip, with a reason */ }
+$limit = $plan->limit('vehicles');   // null when there is none
+```
+
+**Rules**
+- A flag is the plan's value, replaced by an organization override, replaced by a school override. A limit applies to the whole organization and takes only an organization override. Overrides carry a reason and are set in the console.
+- An organization with no subscription at all is not limited (only code makes one; the console creates every organization with a trial). Once a subscription has ended, the last plan still applies.
+- `GET /me` lists every plan flag in `features`, and a feature that is also a build switch in `config/features.php` is on only when both allow it, so the screen's `session.feature()` needs no change.
+- Using more than a lowered limit is not undone; only further growth is refused.
+- Built checks: schools (console, adding a school), `storage_gb` (upload start), `custom_domains` (adding a domain), `whatsapp` and `voice` (messaging pipeline).
+- Subscriptions and overrides can be read by the application role but changed only by the console (`TenantSchema::readOnlyForApplication`). The daily `subscriptions:advance` moves trials and paid periods to grace and then to expired (document 03, Section 11).

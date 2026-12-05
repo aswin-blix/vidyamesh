@@ -38,6 +38,10 @@
             </template>
             <template #cell-type="{ value }">{{ $t(`console.types.${value}`) }}</template>
             <template #cell-status="{ value }"><StatusBadge :status="value" /></template>
+            <template #cell-subscription="{ value }">
+                <template v-if="value">{{ value.plan }} <StatusBadge :status="value.status" class="ms-1" /></template>
+                <span v-else class="text-body-secondary">{{ $t('console.organizations.noPlan') }}</span>
+            </template>
             <template #cell-created_at="{ value }">{{ formatDate(value) }}</template>
             <template #empty>
                 <EmptyState icon="users" :title="search || status ? $t('console.organizations.noMatch') : $t('console.organizations.empty')" />
@@ -55,6 +59,7 @@
                     <TextField v-model="form.billing_name" :label="$t('console.fields.billingName')" :maxlength="150" :error="errors.billing_name" />
                     <TextField v-model="form.billing_gstin" :label="$t('console.fields.gstin')" :maxlength="15" :error="errors.billing_gstin" />
                     <TextField v-model="form.billing_address" :label="$t('console.fields.billingAddress')" :maxlength="500" :error="errors.billing_address" />
+                    <SelectField v-model="form.plan" :label="$t('console.organizations.trialPlan')" :hint="$t('console.organizations.trialPlanHint')" :options="planOptions" :error="errors.plan" required />
                 </fieldset>
                 <fieldset>
                     <legend class="h6">{{ $t('console.organizations.firstSchool') }}</legend>
@@ -74,7 +79,7 @@
 
 <script>
 import { errorMessage } from '@/api/client';
-import { createOrganization, fetchOrganizations } from '@/api/console';
+import { createOrganization, fetchOrganizations, fetchPlans } from '@/api/console';
 import DataTable from '@/components/data/DataTable.vue';
 import EmptyState from '@/components/feedback/EmptyState.vue';
 import FormErrors from '@/components/form/FormErrors.vue';
@@ -82,7 +87,7 @@ import SelectField from '@/components/form/SelectField.vue';
 import TextField from '@/components/form/TextField.vue';
 import AppDrawer from '@/components/layout/AppDrawer.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
-import { notifySuccess } from '@/utils/notify';
+import { notifyError, notifySuccess } from '@/utils/notify';
 import StatusBadge from './StatusBadge.vue';
 import { BASE_DOMAIN, fieldErrors, slugFrom } from './console';
 
@@ -106,6 +111,7 @@ export default {
             saving: false,
             baseDomain: BASE_DOMAIN,
             statuses: ['pending', 'active', 'grace', 'suspended'],
+            plans: [],
         };
     },
     computed: {
@@ -115,8 +121,12 @@ export default {
                 { key: 'type', label: this.$t('console.columns.type') },
                 { key: 'schools', label: this.$t('console.columns.schools'), align: 'end' },
                 { key: 'status', label: this.$t('console.columns.status') },
+                { key: 'subscription', label: this.$t('console.columns.plan') },
                 { key: 'created_at', label: this.$t('console.columns.created') },
             ];
+        },
+        planOptions() {
+            return this.plans.filter((p) => p.is_active).map((p) => ({ value: p.id, label: `${p.name} · ${this.$t('console.organizations.trialDays', { days: p.trial_days })}` }));
         },
         typeOptions() {
             return ['trust', 'society', 'company', 'individual'].map((t) => ({ value: t, label: this.$t(`console.types.${t}`) }));
@@ -150,8 +160,17 @@ export default {
             clearTimeout(this.timer);
             this.timer = setTimeout(this.reload, 300);
         },
-        startNew() {
-            this.form = { name: '', slug: '', type: 'trust', billing_name: '', billing_gstin: '', billing_address: '', school: { name: '', slug: '', affiliation_no: '', udise_code: '' } };
+        async startNew() {
+            if (!this.plans.length) {
+                try {
+                    this.plans = (await fetchPlans()).data;
+                } catch (error) {
+                    notifyError(errorMessage(error) || this.$t('errors.generic'));
+                    return;
+                }
+            }
+            const first = this.plans.find((p) => p.is_active);
+            this.form = { name: '', slug: '', type: 'trust', billing_name: '', billing_gstin: '', billing_address: '', plan: first?.id ?? '', school: { name: '', slug: '', affiliation_no: '', udise_code: '' } };
             this.touched = { slug: false, school: false };
             this.errors = {};
         },

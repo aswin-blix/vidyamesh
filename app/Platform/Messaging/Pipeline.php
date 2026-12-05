@@ -12,6 +12,7 @@ use App\Platform\Messaging\Events\AddressReportedInvalid;
 use App\Platform\Messaging\Models\CreditTransaction;
 use App\Platform\Messaging\Models\Message;
 use App\Platform\Messaging\Models\MessageBatch;
+use App\Platform\Plans\Entitlements;
 use App\Platform\Tenancy\Support\TenantCache;
 use Brick\Money\Money;
 use Carbon\CarbonImmutable;
@@ -116,6 +117,11 @@ final class Pipeline
 
         if (! $definition->allows($channel) || $address === null || $address === '') {
             return null;
+        }
+
+        $feature = $channel->planFeature();
+        if ($feature !== null && ! app(Entitlements::class)->allows($feature)) {
+            return $this->skipped($batch, $recipient, $channel, $language, 'not_in_plan');
         }
 
         $userId = $recipient->userId();

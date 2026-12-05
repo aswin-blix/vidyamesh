@@ -257,3 +257,17 @@ it('sends sign-in text messages through the SMS driver, without a school', funct
         ->and($driver->sent[0]->body)->toContain('482913')
         ->and(DB::connection('owner')->table('messages')->count())->toBe(0);
 });
+
+it('skips WhatsApp when the school\'s plan does not include it, and goes on to the next channel', function () {
+    $this->subscribe($this->trustA, $this->makePlan('basic', ['whatsapp' => ['enabled' => false]]));
+    topUp('whatsapp', '10.00');
+    topUp('sms', '10.00');
+
+    sendTo($this->chennai, [$this->priya]);
+
+    expect(attempts())->toBe([
+        ['channel' => 'in_app', 'status' => 'delivered', 'reason' => null, 'cost' => '0.00'],
+        ['channel' => 'whatsapp', 'status' => 'skipped', 'reason' => 'not_in_plan', 'cost' => '0.00'],
+        ['channel' => 'sms', 'status' => 'delivered', 'reason' => null, 'cost' => '0.25'],
+    ])->and(balance('whatsapp'))->toBe('10.00');
+});

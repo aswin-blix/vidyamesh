@@ -55,9 +55,12 @@ app/
 │   │   └── Realtime/            Reverb channel authorisation (PersonalChannel)
 │   ├── Documents/               Document types, templates, issued documents, verification
 │   │   └── Rendering/           Twig sandbox, filters, amounts in words, Gotenberg client
+│   ├── Plans/                   Plan feature catalogue, Entitlements (what the current plan allows),
+│   │                            the organization's own subscription page (decision 73)
 │   ├── System/                  Health check, feature flags sent to the screen
-│   ├── Console/                 Super Admin console (decision 72): organizations, schools, domains;
-│   │                            later plans, subscriptions, sign-up, impersonation. Platform connection.
+│   ├── Console/                 Super Admin console (decision 72): organizations, schools, domains,
+│   │   │                        plans and subscriptions; later sign-up, impersonation. Platform connection.
+│   │   └── Subscriptions/       Plan editing, subscription lifecycle, feature overrides (decision 73)
 │   ├── Imports/                 (planned, Phase 1b M4) Import and export framework
 │   └── Batches/                 (planned) Progress tracking for bulk jobs
 │
@@ -165,7 +168,8 @@ resources/js/
 ├── directives/                  v-can
 ├── pages/                       Screens of the platform areas, one folder per area:
 │                                auth, account, access, approvals, audit, messaging, settings,
-│                                console (Super Admin), public (document verification), dev
+│                                billing (the organization's subscription), console (Super Admin),
+│                                public (document verification), dev
 ├── modules/                     (planned, from Phase 2) One folder per business module, lazy-loaded:
 │   └── fees/                    pages/, components/, routes.js, store.js (only if needed)
 ├── portals/                     (planned) Parent, student and teacher mobile-first screens

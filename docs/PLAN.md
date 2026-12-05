@@ -147,7 +147,7 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 ### M3 – Super Admin
 - [x] Platform console (`admin` host), 2FA enforced
 - [x] Organizations, schools, domains (including custom domain verification) _(DNS is checked when staff press **Check now**; a scheduled re-check comes with sign-up in part C)_
-- [ ] Plans, feature flags, usage limits (sample plans), subscriptions, trial and suspension
+- [x] Plans, feature flags, usage limits (sample plans), subscriptions, trial and suspension _(decision 73; limits built for schools and storage, flags for custom domains, WhatsApp and voice; each later module adds its own. Proration and renewal invoices belong to SaaS billing, which is not yet in any phase)_
 - [ ] Sign-up → verification → approval flow
 - [ ] Implementation tracker (go-live checklist)
 - [ ] Impersonation with reason, banner, time limit

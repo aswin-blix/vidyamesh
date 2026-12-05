@@ -6,7 +6,12 @@ use App\Platform\Identity\Enums\MemberType;
 use App\Platform\Identity\Models\Membership;
 use App\Platform\Identity\Models\User;
 use App\Platform\Identity\Store\UserDirectory;
+use App\Platform\Plans\Entitlements;
+use App\Platform\Plans\FeatureRows;
 use App\Platform\System\Features;
+use App\Platform\Tenancy\Enums\OrganizationStatus;
+use App\Platform\Tenancy\Models\Organization;
+use App\Platform\Tenancy\Tenancy;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
@@ -49,8 +54,9 @@ class MeResource extends JsonResource
             // What the screen may show here. Hiding a button is a convenience; the server still decides.
             'permissions' => $this->access['permissions'],
             'two_factor_required' => $this->active?->member_type === MemberType::Platform || $this->access['two_factor'],
-            // Features still being built are off, and the screen hides them (decision 52).
+            // Features still being built, or not in the plan, are off, and the screen hides them (decisions 52, 73).
             'features' => Features::all(),
+            'workspace' => $this->workspace(),
             'memberships' => $this->memberships->map(fn (Membership $m) => [
                 'id' => $m->ulid,
                 'type' => $m->member_type->value,
@@ -58,6 +64,29 @@ class MeResource extends JsonResource
                 'school' => $m->school === null ? null : ['id' => $m->school->ulid, 'name' => $m->school->name, 'name_local' => $m->school->name_local],
                 'host' => $directory->hostFor($m),
             ])->values()->all(),
+        ];
+    }
+
+    /**
+     * The workspace's state, for the notices at the top of the screen: read-only while suspended,
+     * and the subscription for people who may see it (grace warning, decision 73).
+     *
+     * @return array{status: string, subscription: array<string, mixed>|null}|null
+     */
+    private function workspace(): ?array
+    {
+        $context = app(Tenancy::class)->current();
+
+        if ($context === null || $context->isPlatform()) {
+            return null;
+        }
+
+        $organization = Organization::query()->find($context->organizationId);
+        $canSee = in_array('billing.subscription.view', $this->access['permissions'], true);
+
+        return [
+            'status' => $organization === null ? OrganizationStatus::Active->value : $organization->status->value,
+            'subscription' => $canSee ? FeatureRows::subscription(app(Entitlements::class)->snapshot()->subscription) : null,
         ];
     }
 }

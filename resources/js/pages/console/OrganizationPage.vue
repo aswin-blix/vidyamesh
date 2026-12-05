@@ -25,6 +25,8 @@
                 <dd class="col-sm-9">{{ org.billing_address || '—' }}</dd>
             </dl>
 
+            <SubscriptionSection v-if="canSeeSubscription" :organization-id="id" :schools="org.school_list" @changed="load" />
+
             <div class="d-flex justify-content-between align-items-center mb-2">
                 <h2 class="h5 mb-0">{{ $t('console.organization.schools', { count: org.school_list.length }) }}</h2>
                 <button v-if="canManage" type="button" class="btn btn-primary btn-sm" @click="startSchool(null)">{{ $t('console.organization.addSchool') }}</button>
@@ -160,6 +162,7 @@ import { useSessionStore } from '@/stores/session';
 import { confirmAction } from '@/utils/confirm';
 import { notifyError, notifySuccess } from '@/utils/notify';
 import StatusBadge from './StatusBadge.vue';
+import SubscriptionSection from './SubscriptionSection.vue';
 import { BASE_DOMAIN, fieldErrors, slugFrom } from './console';
 
 const blank = (v) => (v === '' || v === undefined ? null : v);
@@ -167,7 +170,7 @@ const blank = (v) => (v === '' || v === undefined ? null : v);
 /** One organization: its details and status, its schools, and each school's addresses (decision 72). */
 export default {
     name: 'OrganizationPage',
-    components: { AppDrawer, AppModal, ErrorState, FormErrors, LoadingState, PageHeader, SelectField, StatusBadge, TextField },
+    components: { AppDrawer, AppModal, ErrorState, FormErrors, LoadingState, PageHeader, SelectField, StatusBadge, SubscriptionSection, TextField },
     props: {
         id: { type: String, required: true },
     },
@@ -189,6 +192,9 @@ export default {
     computed: {
         canManage() {
             return useSessionStore().can('platform.organization.manage');
+        },
+        canSeeSubscription() {
+            return useSessionStore().can('platform.subscription.view');
         },
         typeOptions() {
             return ['trust', 'society', 'company', 'individual'].map((t) => ({ value: t, label: this.$t(`console.types.${t}`) }));

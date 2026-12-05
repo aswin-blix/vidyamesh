@@ -10,6 +10,9 @@ use App\Platform\Console\Actions\ProvisionSchool;
 use App\Platform\Console\Domains\CustomDomains;
 use App\Platform\Console\Http\Requests\ChangeStatusRequest;
 use App\Platform\Console\Http\Requests\SaveOrganizationRequest;
+use App\Platform\Console\Subscriptions\Subscriptions;
+use App\Platform\Plans\Models\Plan;
+use App\Platform\Plans\Models\Subscription;
 use App\Platform\Tenancy\Enums\OrganizationStatus;
 use App\Platform\Tenancy\Enums\OrganizationType;
 use App\Platform\Tenancy\Enums\SchoolStatus;
@@ -43,16 +46,23 @@ class OrganizationController
             ->orderBy('name')
             ->paginate(min(100, max(10, (int) $request->query('per_page', 25))));
 
+        // The plan and status of each organization's newest subscription.
+        $subscriptions = Subscription::on('platform')->with('plan')->whereIn('organization_id', collect($page->items())->pluck('id'))
+            ->orderByDesc('id')->get()->unique('organization_id')->keyBy('organization_id');
+
         return response()->json([
-            'data' => collect($page->items())->map(fn (Organization $o) => $this->summary($o))->all(),
+            'data' => collect($page->items())->map(fn (Organization $o) => [...$this->summary($o), 'subscription' => self::subscriptionSummary($subscriptions->get($o->id))])->all(),
             'meta' => ['total' => $page->total(), 'current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'per_page' => $page->perPage()],
         ]);
     }
 
-    public function store(SaveOrganizationRequest $request, ProvisionOrganization $organizations, ProvisionSchool $schools, AddOrganizationHost $hosts): JsonResponse
+    public function store(SaveOrganizationRequest $request, ProvisionOrganization $organizations, ProvisionSchool $schools, AddOrganizationHost $hosts, Subscriptions $subscriptions): JsonResponse
     {
-        /** @var array{name: string, slug: string, type: string, billing_name?: ?string, billing_gstin?: ?string, billing_address?: ?string, school: array{name: string, slug: string, name_local?: ?string, affiliation_no?: ?string, udise_code?: ?string}} $data */
+        /** @var array{name: string, slug: string, type: string, plan: string, billing_name?: ?string, billing_gstin?: ?string, billing_address?: ?string, school: array{name: string, slug: string, name_local?: ?string, affiliation_no?: ?string, udise_code?: ?string}} $data */
         $data = $request->validated();
+
+        $plan = Plan::on('platform')->where('ulid', $data['plan'])->where('is_active', true)->first()
+            ?? throw ValidationException::withMessages(['plan' => __('console.plans.unknown')]);
 
         $organization = DB::connection('platform')->transaction(function () use ($data, $organizations, $schools, $hosts) {
             try {
@@ -74,6 +84,7 @@ class OrganizationController
         });
 
         $this->audit->record('organization.created', $organization, null, ['name' => $organization->name, 'slug' => $organization->slug, 'school' => $data['school']['slug']], label: $organization->name);
+        $subscriptions->start($organization, $plan, null, null, __('console.subscriptions.reason_new_organization'));
 
         return response()->json(['data' => $this->detail($this->find($organization->ulid))], 201);
     }
@@ -117,6 +128,12 @@ class OrganizationController
         return str_contains($e->getMessage(), 'already in use') ? __('console.slug_taken') : __('console.slug_invalid');
     }
 
+    /** @return array{plan: string, status: string}|null */
+    private static function subscriptionSummary(?Subscription $subscription): ?array
+    {
+        return $subscription === null ? null : ['plan' => $subscription->plan->name, 'status' => $subscription->status->value];
+    }
+
     /** @return array<string, mixed> */
     private function summary(Organization $organization): array
     {
@@ -150,6 +167,7 @@ class OrganizationController
                 'domains' => $domains->where('school_id', $school->id)->map(fn (Domain $d) => DomainController::present($d))->values()->all(),
             ])->all(),
             'domain_target' => CustomDomains::target(),
+            'subscription' => self::subscriptionSummary(Subscription::on('platform')->with('plan')->where('organization_id', $organization->id)->orderByDesc('id')->first()),
         ];
     }
 }

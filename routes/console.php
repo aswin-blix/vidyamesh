@@ -3,11 +3,15 @@
 use App\Platform\Approvals\Approvals;
 use App\Platform\Console\Actions\SyncAccessCatalog;
 use App\Platform\Console\Actions\TopUpCredit;
+use App\Platform\Console\Subscriptions\OrganizationPlan;
+use App\Platform\Console\Subscriptions\Subscriptions;
 use App\Platform\Files\FileStorage;
 use App\Platform\Messaging\DeliveryReceipts;
 use App\Platform\Messaging\Enums\Channel;
 use App\Platform\Tenancy\Database\Partitions;
 use App\Platform\Tenancy\Queue\SchoolFanOut;
+use App\Platform\Tenancy\Tenancy;
+use App\Platform\Tenancy\TenantContext;
 use Brick\Math\Exception\MathException;
 use Brick\Money\Money;
 use Carbon\CarbonImmutable;
@@ -24,7 +28,8 @@ Artisan::command('access:sync', function (SyncAccessCatalog $sync) {
 
     $this->info("Permissions: {$result['permissions']} defined, {$result['removed']} removed.");
     $this->info("Default roles: {$result['roles_added']} added, {$result['roles_updated']} updated to match their template.");
-})->purpose('Make the permission catalogue and every scope\'s default roles match the code (run on every deploy)');
+    $this->info("Plan features: {$result['features']} defined.");
+})->purpose('Make the permission catalogue, the plan feature catalogue and every scope\'s default roles match the code (run on every deploy)');
 
 Artisan::command('partitions:ensure {--months=3 : How many months ahead to create}', function () {
     // Creating tables is the owner's work (decision 34).
@@ -107,7 +112,15 @@ Artisan::command('messaging:check-receipts', function (SchoolFanOut $schools, De
     $this->info("Messages with no delivery receipt moved to the next channel: {$moved}.");
 })->purpose('Treat messages still waiting for a delivery receipt past their wait as failed and try the next channel');
 
+Artisan::command('subscriptions:advance', function (Tenancy $tenancy, Subscriptions $subscriptions) {
+    // Run in the platform's context so the audit log records each change, with no person.
+    $result = $tenancy->run(TenantContext::platform(), fn () => $subscriptions->advance(OrganizationPlan::today()));
+
+    $this->info("Subscriptions moved to grace: {$result['grace']}. Expired: {$result['expired']}.");
+})->purpose('Move ended trials and paid periods to grace, and lapsed grace periods to expired (organization read-only)');
+
 Schedule::command('partitions:ensure')->dailyAt('01:00');
+Schedule::command('subscriptions:advance')->dailyAt('00:30')->timezone('Asia/Kolkata');
 Schedule::command('approvals:escalate')->hourly();
 Schedule::command('files:prune')->dailyAt('02:00');
 Schedule::command('messaging:check-receipts')->everyMinute()->withoutOverlapping();

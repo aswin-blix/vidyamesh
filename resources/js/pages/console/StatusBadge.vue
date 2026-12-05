@@ -12,9 +12,12 @@ const TONES = {
     deleted: 'text-bg-secondary',
     setup: 'text-bg-info',
     closed: 'text-bg-secondary',
+    trial: 'text-bg-info',
+    expired: 'text-bg-danger',
+    cancelled: 'text-bg-secondary',
 };
 
-/** An organization's or school's status, coloured by how much it needs attention. */
+/** An organization's, school's or subscription's status, coloured by how much it needs attention. */
 export default {
     name: 'StatusBadge',
     props: {

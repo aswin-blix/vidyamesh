@@ -14,14 +14,14 @@
 
 return [
     // Platform (used only on the admin host, with two-step sign-in)
-    'super_admin' => ['level' => 'platform', 'name' => 'Super Admin', 'description' => 'Runs the Vidyamesh platform.', 'permissions' => ['access.role.view', 'access.role.manage', 'audit.log.view', 'platform.organization.view', 'platform.organization.manage']],
-    'platform_support' => ['level' => 'platform', 'name' => 'Platform Support', 'description' => 'Helps schools; reads platform records.', 'permissions' => ['access.role.view', 'platform.organization.view']],
-    'platform_finance' => ['level' => 'platform', 'name' => 'Platform Finance', 'description' => 'Subscriptions, invoices and credit wallets.', 'permissions' => ['platform.organization.view']],
+    'super_admin' => ['level' => 'platform', 'name' => 'Super Admin', 'description' => 'Runs the Vidyamesh platform.', 'permissions' => ['access.role.view', 'access.role.manage', 'audit.log.view', 'platform.organization.view', 'platform.organization.manage', 'platform.plan.view', 'platform.plan.manage', 'platform.subscription.view', 'platform.subscription.manage']],
+    'platform_support' => ['level' => 'platform', 'name' => 'Platform Support', 'description' => 'Helps schools; reads platform records.', 'permissions' => ['access.role.view', 'platform.organization.view', 'platform.plan.view', 'platform.subscription.view']],
+    'platform_finance' => ['level' => 'platform', 'name' => 'Platform Finance', 'description' => 'Subscriptions, invoices and credit wallets.', 'permissions' => ['platform.organization.view', 'platform.plan.view', 'platform.subscription.view', 'platform.subscription.manage']],
     'channel_partner' => ['level' => 'platform', 'name' => 'Channel Partner', 'description' => 'Sees only the schools it brought in.', 'permissions' => []],
 
     // Organization (applies inside every school of the organization)
-    'chairman' => ['level' => 'organization', 'name' => 'Chairman / Trustee', 'description' => 'Reads every school of the organization; changes nothing.', 'permissions' => ['access.role.view', 'audit.log.view']],
-    'group_admin' => ['level' => 'organization', 'name' => 'Group Admin', 'description' => 'Runs the organization: schools, shared settings, users and roles.', 'permissions' => ['access.role.view', 'access.role.manage', 'audit.log.view']],
+    'chairman' => ['level' => 'organization', 'name' => 'Chairman / Trustee', 'description' => 'Reads every school of the organization; changes nothing.', 'permissions' => ['access.role.view', 'audit.log.view', 'billing.subscription.view']],
+    'group_admin' => ['level' => 'organization', 'name' => 'Group Admin', 'description' => 'Runs the organization: schools, shared settings, users and roles.', 'permissions' => ['access.role.view', 'access.role.manage', 'audit.log.view', 'billing.subscription.view']],
 
     // School leadership
     'principal' => ['level' => 'school', 'name' => 'Principal', 'description' => 'Leads the school; final approver for most workflows.', 'permissions' => ['access.role.view', 'access.role.manage', 'audit.log.view', 'sequences.series.view', 'sequences.series.edit', 'approvals.workflow.view', 'approvals.workflow.edit', 'custom_fields.field.view', 'custom_fields.field.manage', 'messaging.template.view', 'messaging.template.edit', 'messaging.log.view', 'messaging.wallet.view', 'documents.template.view', 'documents.template.edit']],
