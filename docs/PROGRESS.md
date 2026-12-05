@@ -218,7 +218,6 @@ Code and decisions disagree, or a planned control is missing. None is fixed yet;
 - Provider delivery-report webhooks are not built; they arrive with the first real provider. Push has only been tested against a faked FCM; there is no Firebase project yet.
 - A paid template's approval status is set by the school itself on the wording screen, after it registers the template with the provider; nothing checks it with the provider.
 - If a message job fails after the in-app message went and is retried, the in-app message can arrive twice.
-- Two-step setup shows the key as text and an `otpauth:` link, not a QR code. The QR library is now in the project (decision 70), so this is a small change for later.
 - Documents: amounts in words are in English and Hindi only; Tamil waits for a native reader (decision 71). No default templates ship yet, because no module issues documents; each module brings its own. The school's logo is not yet a template field (the logo arrives with the setup wizard, M4). Bulk generation (a whole class's report cards) and barcodes come with the modules that need them.
 - A verification code is checked by anyone who has it, by design; it is 16 characters from 32 (80 bits), and the check is limited to 20 a minute per address.
 - All Tamil and Hindi text is a machine-assisted draft that a native reader must review before schools use it.

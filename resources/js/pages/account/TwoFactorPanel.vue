@@ -31,6 +31,8 @@
 
         <!-- Add the key to an authenticator app, then prove it -->
         <form v-else-if="step === 'scan'" class="card card-body" novalidate @submit.prevent="submitCode">
+            <p class="mb-2">{{ $t('account.twoFactor.scan') }}</p>
+            <img :src="setup.qr_code" :alt="$t('account.twoFactor.qrAlt')" width="200" height="200" class="mb-3 border rounded bg-white">
             <p class="mb-2">{{ $t('account.twoFactor.addKey') }}</p>
             <p class="font-monospace fs-5 mb-2 user-select-all">{{ groupedSecret }}</p>
             <p class="small mb-3"><a :href="setup.otpauth_uri">{{ $t('account.twoFactor.openApp') }}</a></p>

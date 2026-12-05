@@ -3,6 +3,9 @@
 namespace App\Platform\Identity\Services;
 
 use App\Platform\Identity\Models\User;
+use chillerlan\QRCode\Output\QRMarkupSVG;
+use chillerlan\QRCode\QRCode;
+use chillerlan\QRCode\QROptions;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Support\Str;
 use PragmaRX\Google2FA\Google2FA;
@@ -26,6 +29,14 @@ final class TwoFactor
     public function provisioningUri(User $user, string $secret): string
     {
         return $this->engine->getQRCodeUrl('Vidyamesh', (string) ($user->email ?? $user->mobile), $secret);
+    }
+
+    /** The otpauth:// address as a QR code: an SVG image in a data: address, for an <img>. */
+    public function qrCode(string $uri): string
+    {
+        $options = new QROptions(['outputInterface' => QRMarkupSVG::class, 'outputBase64' => true, 'addQuietzone' => true, 'quietzoneSize' => 2]);
+
+        return (new QRCode($options))->render($uri);
     }
 
     /**

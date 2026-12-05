@@ -18,6 +18,7 @@ test('the super admin turns on two-step sign-in, then signs in with a recovery c
     await page.getByLabel('Enter your password to continue').fill('Vidyamesh-Demo-2027');
     await page.getByRole('button', { name: 'Continue' }).click();
 
+    await expect(page.getByRole('img', { name: 'QR code for your authenticator app' })).toBeVisible();
     const uri = await page.getByRole('link', { name: 'Or open it in the authenticator app on this device' }).getAttribute('href');
     secret = new URL(uri).searchParams.get('secret');
     await page.getByLabel('Authenticator code').fill(totp(secret));

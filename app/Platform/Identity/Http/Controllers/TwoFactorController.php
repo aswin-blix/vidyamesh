@@ -39,9 +39,12 @@ class TwoFactorController
         $secret = $this->twoFactor->newSecret();
         $user->forceFill(['two_factor_secret' => $secret, 'two_factor_confirmed_at' => null, 'two_factor_recovery_codes' => null])->save();
 
+        $uri = $this->twoFactor->provisioningUri($user, $secret);
+
         return response()->json([
             'secret' => $secret,
-            'otpauth_uri' => $this->twoFactor->provisioningUri($user, $secret),
+            'otpauth_uri' => $uri,
+            'qr_code' => $this->twoFactor->qrCode($uri),
         ]);
     }
 

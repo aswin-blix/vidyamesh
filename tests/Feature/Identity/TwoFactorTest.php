@@ -11,6 +11,7 @@ it('turns on two-step sign-in in two steps and shows the recovery codes once', f
 
     $setup = $browser->post('/api/v1/auth/2fa/enable', ['password' => self::PASSWORD])->assertOk();
     expect($setup->json('otpauth_uri'))->toStartWith('otpauth://totp/Vidyamesh');
+    expect($setup->json('qr_code'))->toStartWith('data:image/svg+xml;base64,');
 
     $secret = $setup->json('secret');
     expect(User::on('platform')->find($this->priya->id)->hasTwoFactor())->toBeFalse();
