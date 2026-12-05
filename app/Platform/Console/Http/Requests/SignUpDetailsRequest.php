@@ -2,7 +2,7 @@
 
 namespace App\Platform\Console\Http\Requests;
 
-use App\Platform\Console\SignUps\Enums\Board;
+use App\Platform\Tenancy\Enums\Board;
 use App\Platform\Tenancy\Enums\OrganizationType;
 use App\Support\Phone;
 use Illuminate\Foundation\Http\FormRequest;

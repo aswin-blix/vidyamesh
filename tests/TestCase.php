@@ -99,7 +99,8 @@ abstract class TestCase extends BaseTestCase
     {
         $owner = DB::connection('owner');
 
-        $tables = collect($owner->select("select tablename from pg_tables where schemaname = 'public' and tablename <> 'migrations'"))
+        // Master lists that migrations fill (states) stay, as they do on every server.
+        $tables = collect($owner->select("select tablename from pg_tables where schemaname = 'public' and tablename not in ('migrations', 'states')"))
             ->pluck('tablename')
             ->implode(', ');
 

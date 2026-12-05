@@ -2,6 +2,8 @@
 
 namespace App\Platform\Tenancy\Http\Controllers;
 
+use App\Platform\Files\FileStorage;
+use App\Platform\Files\Models\StoredFile;
 use App\Platform\Tenancy\Enums\ScopeLevel;
 use App\Platform\Tenancy\Models\Organization;
 use App\Platform\Tenancy\Models\School;
@@ -15,6 +17,8 @@ use Illuminate\Http\JsonResponse;
  */
 class WorkspaceController
 {
+    public function __construct(private readonly FileStorage $files) {}
+
     public function __invoke(Tenancy $tenancy): JsonResponse
     {
         $context = $tenancy->current();
@@ -38,9 +42,24 @@ class WorkspaceController
                     'id' => $school->ulid,
                     'name' => $school->name,
                     'name_local' => $school->name_local,
-                    'branding' => $school->branding,
+                    // Only what the school shows to anyone at its address: its logo and colour.
+                    'branding' => [
+                        'accent' => $school->branding['accent'] ?? null,
+                        'logo_url' => $this->logoUrl($school),
+                    ],
                 ],
             ],
         ]);
+    }
+
+    /** A short-lived address of the school's logo, once it is scanned clean (decision 78). */
+    private function logoUrl(School $school): ?string
+    {
+        $id = $school->branding['logo'] ?? null;
+        $file = is_string($id) ? StoredFile::query()->where('ulid', $id)->first() : null;
+
+        return $file !== null && $file->isScannedClean()
+            ? $this->files->downloadUrl($file, thumbnail: $file->thumbnail_path !== null)['url']
+            : null;
     }
 }

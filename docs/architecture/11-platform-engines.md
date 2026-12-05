@@ -151,7 +151,7 @@ DB::transaction(function () use ($receipt) {
 });
 ```
 
-`school` and `document` (number, date, verification URL) are built into every template; modules do not declare them.
+`school` and `document` (number, date, verification URL) are built into every template; modules do not declare them. `school` holds the profile (name, name in the local language, board as printed, affiliation and UDISE codes, address, city, state, PIN code, phone, email) and the file IDs of the logo, letterhead, signature and stamp, for the `image` filter: `{{ school.logo|image }}` (decision 78).
 
 **How it works**
 - A template is HTML and CSS with merge fields (`{{ student.name }}`, `{{ amount|inr }}`, `{{ amount|words }}`) and simple loops and conditions. It runs in Twig's sandbox, never PHP or Blade, because schools edit it (decisions 25, 69): only the tags `if`, `for` and `set`; only listed filters; no functions; no method or property access (templates see plain arrays); autoescaping on; an unknown variable is an error. A template over 200 KB is refused.

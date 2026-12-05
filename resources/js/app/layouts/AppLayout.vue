@@ -6,6 +6,7 @@
             :items="items"
             :collapsed="ui.sidebarCollapsed"
             :place-name="placeName"
+            :logo-url="logoUrl"
             :active-section="activeSection"
             :inert="isSmall && !ui.drawerOpen ? '' : null"
             @toggle-collapse="ui.toggleSidebar()"
@@ -73,6 +74,7 @@ import { useUiStore } from '@/stores/ui';
 import { trapFocus } from '@/utils/focusTrap';
 import { formatDate } from '@/utils/format';
 import { notifyError } from '@/utils/notify';
+import { applyAccent } from '../branding';
 import { menuItems } from '../navigation';
 import { placeName } from '../places';
 import AppBreadcrumbs from '../shell/AppBreadcrumbs.vue';
@@ -116,6 +118,14 @@ export default {
             const until = Date.parse(this.me?.impersonation?.until ?? '');
             return Number.isNaN(until) ? 0 : Math.max(0, Math.ceil((until - this.now) / 60000));
         },
+        /** The school's logo and colour belong to this address, and only to its school. */
+        branding() {
+            const school = this.session.workspace?.school;
+            return school && school.id === this.activeMembership?.school?.id ? school.branding : null;
+        },
+        logoUrl() {
+            return this.branding?.logo_url || null;
+        },
         placeName() {
             return this.activeMembership ? placeName(this.activeMembership, this.$t) : null;
         },
@@ -134,6 +144,12 @@ export default {
         },
     },
     watch: {
+        'branding.accent': {
+            immediate: true,
+            handler(accent) {
+                applyAccent(accent);
+            },
+        },
         $route: {
             immediate: true,
             handler(route) {
@@ -144,6 +160,8 @@ export default {
     },
     mounted() {
         SMALL.addEventListener('change', this.onResize);
+        // The workspace says which logo and colour this address shows; a failure leaves the defaults.
+        this.session.loadWorkspace().catch(() => {});
         this.clock = window.setInterval(() => { this.now = Date.now(); }, 15000);
     },
     beforeUnmount() {

@@ -4,6 +4,7 @@ namespace App\Platform\Tenancy\Models;
 
 use App\Platform\Tenancy\Concerns\TenantOwned;
 use App\Platform\Tenancy\Contracts\TenantOwnedModel;
+use App\Platform\Tenancy\Enums\Board;
 use App\Platform\Tenancy\Enums\SchoolStatus;
 use App\Platform\Tenancy\Exceptions\TenantBoundaryViolation;
 use App\Support\Concerns\HasPublicId;
@@ -24,7 +25,10 @@ use Illuminate\Support\Carbon;
  * @property ?string $medium
  * @property ?string $affiliation_no
  * @property ?string $udise_code
+ * @property ?Board $board
  * @property ?string $address
+ * @property ?string $city
+ * @property ?int $state_id
  * @property ?string $pin_code
  * @property ?string $phone
  * @property ?string $email
@@ -32,6 +36,7 @@ use Illuminate\Support\Carbon;
  * @property SchoolStatus $status
  * @property array<string, mixed> $branding
  * @property ?Carbon $go_live_on
+ * @property-read ?State $state
  */
 class School extends Model implements TenantOwnedModel
 {
@@ -39,8 +44,8 @@ class School extends Model implements TenantOwnedModel
     use TenantOwned;
 
     protected $fillable = [
-        'name', 'name_local', 'institution_type', 'medium', 'affiliation_no', 'udise_code',
-        'address', 'pin_code', 'phone', 'email', 'branding',
+        'name', 'name_local', 'institution_type', 'medium', 'affiliation_no', 'udise_code', 'board',
+        'address', 'city', 'state_id', 'pin_code', 'phone', 'email', 'branding',
     ];
 
     protected $attributes = [
@@ -51,9 +56,16 @@ class School extends Model implements TenantOwnedModel
     {
         return [
             'status' => SchoolStatus::class,
+            'board' => Board::class,
             'branding' => 'array',
             'go_live_on' => 'date',
         ];
+    }
+
+    /** @return BelongsTo<State, $this> */
+    public function state(): BelongsTo
+    {
+        return $this->belongsTo(State::class);
     }
 
     // A school is its own boundary inside its organization.

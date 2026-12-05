@@ -1,7 +1,8 @@
 <template>
     <aside id="vm-sidebar" ref="sidebar" class="vm-sidebar" :aria-label="$t('shell.menu')">
         <RouterLink :to="{ name: 'home' }" class="vm-brand">
-            <span class="vm-brand-mark" aria-hidden="true">V</span>
+            <img v-if="logoUrl" :src="logoUrl" alt="" class="vm-brand-logo">
+            <span v-else class="vm-brand-mark" aria-hidden="true">V</span>
             <span class="vm-brand-name text-truncate">{{ placeName || $t('auth.productName') }}</span>
         </RouterLink>
         <nav class="vm-nav">
@@ -37,6 +38,8 @@ export default {
         items: { type: Array, required: true },
         collapsed: { type: Boolean, default: false },
         placeName: { type: String, default: null },
+        /** The school's logo, when it has one (decision 78). */
+        logoUrl: { type: String, default: null },
         /** The menu item this page belongs to, for pages below it. */
         activeSection: { type: String, default: null },
     },

@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Platform\Console\SignUps\Enums;
+namespace App\Platform\Tenancy\Enums;
 
-/** The board a school follows, as asked on the sign-up form. */
+/** The board a school follows: asked on the sign-up form, kept on the school (decision 78). */
 enum Board: string
 {
     case Cbse = 'cbse';

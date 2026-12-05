@@ -3,13 +3,13 @@
 namespace App\Platform\Console\Http\Controllers;
 
 use App\Platform\Console\Http\Requests\SignUpDetailsRequest;
-use App\Platform\Console\SignUps\Enums\Board;
 use App\Platform\Console\SignUps\Enums\DocumentKind;
 use App\Platform\Console\SignUps\Enums\SignUpStatus;
 use App\Platform\Console\SignUps\Models\SignUp;
 use App\Platform\Console\SignUps\Models\SignUpDocument;
 use App\Platform\Console\SignUps\SignUps;
 use App\Platform\Plans\Models\Plan;
+use App\Platform\Tenancy\Enums\Board;
 use App\Platform\Tenancy\Enums\OrganizationType;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

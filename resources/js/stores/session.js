@@ -28,6 +28,14 @@ export const useSessionStore = defineStore('session', {
             return this.workspace;
         },
 
+        /** After the school changes its name, logo or colour (decision 78). */
+        async reloadWorkspace() {
+            this.workspace = await fetchWorkspace();
+            await this.refresh();
+
+            return this.workspace;
+        },
+
         /** Asks the server who is signed in. A 401 simply means nobody. */
         async refresh() {
             try {

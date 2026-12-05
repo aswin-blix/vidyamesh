@@ -8,6 +8,7 @@ use App\Platform\Documents\Rendering\Gotenberg;
 use App\Platform\Documents\Rendering\TemplateRenderer;
 use App\Platform\Files\FileCategories;
 use App\Platform\Files\FileStorage;
+use App\Platform\Tenancy\Enums\Board;
 use App\Platform\Tenancy\Models\Domain;
 use App\Platform\Tenancy\Models\School;
 use App\Platform\Tenancy\Tenancy;
@@ -268,7 +269,31 @@ class Documents
             'email' => $school->email,
             'affiliation_no' => $school->affiliation_no,
             'udise_code' => $school->udise_code,
+            'board' => $this->boardName($school->board),
+            'city' => $school->city,
+            'state' => $school->state?->name,
+            // File IDs, for the `image` filter: {{ school.logo|image }} (decision 78).
+            'logo' => $this->picture($school, 'logo'),
+            'letterhead' => $this->picture($school, 'letterhead'),
+            'signature' => $this->picture($school, 'signature'),
+            'stamp' => $this->picture($school, 'stamp'),
         ];
+    }
+
+    /** The board as printed on documents; none for a board outside the list. */
+    private function boardName(?Board $board): ?string
+    {
+        $name = $board === null || $board === Board::Other ? null : __('documents.boards.'.$board->value);
+
+        return is_string($name) ? $name : null;
+    }
+
+    /** The file ID of one of the school's branding pictures, if it has one. */
+    private function picture(School $school, string $key): ?string
+    {
+        $id = $school->branding[$key] ?? null;
+
+        return is_string($id) ? $id : null;
     }
 
     /** @return array<string, string> */

@@ -17,6 +17,13 @@ return [
             'email' => 'School email',
             'affiliation_no' => 'Affiliation number',
             'udise_code' => 'UDISE code',
+            'board' => 'Board',
+            'city' => 'Town or city',
+            'state' => 'State',
+            'logo' => 'Logo (use with the image filter)',
+            'letterhead' => 'Letterhead (use with the image filter)',
+            'signature' => 'Principal\'s signature (use with the image filter)',
+            'stamp' => 'School stamp (use with the image filter)',
         ],
         'document' => [
             'number' => 'Document number',
@@ -24,5 +31,13 @@ return [
             'verification_code' => 'Verification code',
             'verification_url' => 'Verification address (use with the qr filter)',
         ],
+    ],
+    // How the board is printed (decision 78). "Other" prints nothing.
+    'boards' => [
+        'cbse' => 'CBSE',
+        'icse' => 'CISCE',
+        'state' => 'State Board',
+        'ib' => 'IB',
+        'cambridge' => 'Cambridge',
     ],
 ];

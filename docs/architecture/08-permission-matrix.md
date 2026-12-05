@@ -241,6 +241,8 @@ The areas built so far and the keys they registered. "Row" is the matrix row the
 | `approvals.workflow.edit` | school | Number series, templates, workflows | Principal, School Admin |
 | `documents.template.view` | school | Number series, templates, workflows | Principal, Vice Principal, School Admin |
 | `documents.template.edit` | school | Number series, templates, workflows | Principal, School Admin |
+| `school.profile.view` | school | School profile, branding, settings | Principal, Vice Principal, School Admin (decision 78) |
+| `school.profile.edit` | school | School profile, branding, settings | Principal, School Admin; includes the logo, letterhead, signature, stamp and colour (decision 78) |
 | `custom_fields.field.view` | school | School profile, branding, settings | Principal, Vice Principal, School Admin (decision 64) |
 | `custom_fields.field.manage` | school | School profile, branding, settings | Principal, School Admin (decision 64) |
 | `messaging.template.view` | school | Message templates and credits | Principal, Vice Principal, School Admin |

@@ -55,7 +55,7 @@ sequenceDiagram
     A-->>B: The same picture of the person as GET /me
 ```
 
-The sign-in reply and `GET /me` give the user, memberships, active membership, permissions, school branding and feature flags (from `config/features.php` until the plan and feature engine, decision 52). `/me` is the single source for what the screen shows: the permission list drives the menu, route guards, and `v-can`.
+The sign-in reply and `GET /me` give the user, memberships, active membership, permissions and feature flags (from `config/features.php` until the plan and feature engine, decision 52). `/me` is the single source for what the screen shows: the permission list drives the menu, route guards, and `v-can`. The school's logo and accent colour come from `GET /workspace`, which answers before sign-in so the sign-in page can show them too (decision 78).
 
 ## 3. Parent login with OTP
 
@@ -116,7 +116,7 @@ sequenceDiagram
     end
     App->>A: GET /me with header X-School: {school id}
     A->>A: Check membership in that school
-    A-->>App: Permissions, branding, children or classes
+    A-->>App: Permissions, children or classes
     Note over App,A: Every later call carries the token and X-School
 ```
 
@@ -237,7 +237,8 @@ All under `/api/v1`, behind `tenant`. Built in Phase 1a M3 unless marked otherwi
 | `POST /auth/two-factor` | Complete login with TOTP or recovery code |
 | `POST /auth/otp/request`, `POST /auth/otp/verify` | OTP login |
 | `POST /auth/logout` | End this session or token (revokes its device) |
-| `GET /me` | User, memberships, permissions, branding, flags |
+| `GET /workspace` | Before sign-in: which school or organization this address is, its status, and the school's logo address and accent colour (decision 78) |
+| `GET /me` | User, memberships, permissions, flags |
 | `POST /auth/switch` | Change active membership on the same host |
 | `POST /auth/handoff`, `POST /auth/handoff/redeem` | Move to another host |
 | `POST /auth/password/forgot`, `POST /auth/password/reset` | Reset |

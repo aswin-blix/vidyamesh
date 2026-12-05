@@ -35,6 +35,13 @@ const appRoutes = [
         meta: { title: 'nav.messages', parent: 'home', nav: { icon: 'bell', order: 60 }, permission: 'messaging.log.view' },
     },
     {
+        // The first business module (decision 78).
+        path: 'settings/school',
+        name: 'school-profile',
+        component: () => import('@/modules/school-setup/pages/SchoolProfilePage.vue'),
+        meta: { title: 'nav.schoolProfile', parent: 'home', nav: { icon: 'school', order: 89 }, permission: 'school.profile.view' },
+    },
+    {
         path: 'settings/custom-fields',
         name: 'custom-fields',
         component: () => import('@/pages/settings/CustomFieldsPage.vue'),

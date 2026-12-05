@@ -2,9 +2,9 @@
 
 namespace App\Platform\Console\SignUps\Models;
 
-use App\Platform\Console\SignUps\Enums\Board;
 use App\Platform\Console\SignUps\Enums\SignUpStatus;
 use App\Platform\Plans\Models\Plan;
+use App\Platform\Tenancy\Enums\Board;
 use App\Platform\Tenancy\Enums\OrganizationType;
 use App\Support\Concerns\HasPublicId;
 use Carbon\CarbonImmutable;

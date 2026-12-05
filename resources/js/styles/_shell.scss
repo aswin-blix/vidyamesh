@@ -65,8 +65,9 @@
 
         &.router-link-exact-active,
         &.vm-active {
-            background: rgba($vm-primary, 0.08);
-            color: $vm-primary;
+            // The school's own colour when it has chosen one (decision 78).
+            background: color-mix(in srgb, var(--vm-accent) 8%, transparent);
+            color: var(--vm-accent);
             font-weight: 600;
         }
 
@@ -135,6 +136,13 @@
     inset: 0;
     background: rgba($vm-text, 0.4);
     z-index: 1025;
+}
+
+.vm-brand-logo {
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    object-fit: contain;
 }
 
 .vm-brand-mark {

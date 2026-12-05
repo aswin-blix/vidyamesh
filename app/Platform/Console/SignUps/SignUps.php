@@ -30,6 +30,7 @@ use App\Platform\Tenancy\Enums\SchoolStatus;
 use App\Platform\Tenancy\Exceptions\SlugNotAllowed;
 use App\Platform\Tenancy\Models\Organization;
 use App\Platform\Tenancy\Models\School;
+use App\Platform\Tenancy\Models\State;
 use App\Platform\Tenancy\Support\SlugGuard;
 use App\Platform\Tenancy\Tenancy;
 use App\Platform\Tenancy\TenantContext;
@@ -336,7 +337,11 @@ final class SignUps
                 $school = app(ProvisionSchool::class)->handle($organization, $signUp->school_name, $schoolSlug, [
                     'affiliation_no' => $signUp->affiliation_no,
                     'udise_code' => $signUp->udise_code,
-                    'address' => $signUp->address.', '.$signUp->city.', '.$signUp->state,
+                    'board' => $signUp->board,
+                    'address' => $signUp->address,
+                    'city' => $signUp->city,
+                    // The form asks for the state as text; it is kept when it names one on the list.
+                    'state_id' => State::on('platform')->get()->first(fn (State $state) => mb_strtolower($state->name) === mb_strtolower(trim($signUp->state)))?->id,
                     'pin_code' => $signUp->pin_code,
                 ], SchoolStatus::Setup);
             } catch (SlugNotAllowed $e) {

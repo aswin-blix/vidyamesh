@@ -69,8 +69,8 @@ app/
 │   ├── Imports/                 (planned, Phase 1b M4) Import and export framework
 │   └── Batches/                 (planned) Progress tracking for bulk jobs
 │
-├── Modules/                     (planned, from Phase 2) One folder per business module:
-│                                SchoolSetup, Students, Guardians, Staff, Attendance, Fees, Accounting,
+├── Modules/                     One folder per business module. Built: SchoolSetup (Phase 1b M4:
+│                                school profile and branding so far, decision 78). Planned: Students, Guardians, Staff, Attendance, Fees, Accounting,
 │                                Communication, Academics, Homework, Examinations, Admissions, Transport,
 │                                Hostel, Library, Inventory, Payroll, FrontOffice, PrePrimary, Reports, Website
 │
@@ -86,7 +86,7 @@ app/
 
 Each engine under `app/Platform/<Engine>/` has a service provider (registered in `bootstrap/providers.php`), a `permissions.php` if it guards anything, and the folders it needs from this list: `Actions`, `Concerns`, `Contracts`, `Enums`, `Events`, `Exceptions`, `Http/Controllers`, `Http/Requests`, `Http/Resources`, `Jobs`, `Listeners`, `Models`, `Policies`. Its public entry point is one class named after the engine (`Approvals`, `CustomFields`, `Messaging`, `Documents`, `Sequences`, `FileStorage`), plus small definition classes that modules register in their own providers (`WorkflowDefinition`, `CustomFieldEntity`, `TemplateDefinition`, `DocumentType`, `FileCategory`, `SeriesDefinition`).
 
-### Inside a business module (planned)
+### Inside a business module
 
 Every module has the same shape, so anyone can find things without searching.
 
@@ -175,8 +175,9 @@ resources/js/
 │                                auth, account, access, approvals, audit, messaging, settings,
 │                                billing (the organization's subscription), console (Super Admin),
 │                                public (document verification), dev
-├── modules/                     (planned, from Phase 2) One folder per business module, lazy-loaded:
-│   └── fees/                    pages/, components/, routes.js, store.js (only if needed)
+├── modules/                     One folder per business module, lazy-loaded:
+│   ├── school-setup/            pages/SchoolProfilePage, components/BrandingPicture (built)
+│   └── fees/                    (planned) pages/, components/, routes.js, store.js (only if needed)
 ├── portals/                     (planned) Parent, student and teacher mobile-first screens
 ├── offline/                     (planned) Offline queue, sync, idempotency keys
 ├── router/index.js              Routes with meta (title, parent, nav, permission, feature) and guards

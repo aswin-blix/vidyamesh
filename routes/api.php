@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\SchoolSetup\Http\Controllers\SchoolProfileController;
 use App\Platform\Access\Http\Controllers\MemberController;
 use App\Platform\Access\Http\Controllers\PermissionController;
 use App\Platform\Access\Http\Controllers\RoleController;
@@ -151,6 +152,15 @@ Route::middleware('tenant')->group(function () {
     });
 
     // Custom fields per entity. Forms read them with the entity's own view permission.
+    // The school's own profile and branding (decision 78).
+    Route::middleware(['auth:sanctum', 'member'])->prefix('school')->name('school.')->group(function () {
+        Route::get('/profile', [SchoolProfileController::class, 'show'])->middleware('can:school.profile.view')->name('profile.show');
+        Route::middleware('can:school.profile.edit')->group(function () {
+            Route::put('/profile', [SchoolProfileController::class, 'update'])->name('profile.update');
+            Route::put('/branding', [SchoolProfileController::class, 'branding'])->name('branding.update');
+        });
+    });
+
     Route::middleware(['auth:sanctum', 'member'])->prefix('custom-fields')->name('custom-fields.')->group(function () {
         Route::get('/', [CustomFieldController::class, 'entities'])->middleware('can:custom_fields.field.view')->name('entities');
         Route::get('/{entity}', [CustomFieldController::class, 'index'])->name('index');

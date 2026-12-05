@@ -211,6 +211,10 @@ it('takes a school from the public form to a working workspace with a trial and 
         ->and($school->status->value)->toBe('setup')
         ->and($school->affiliation_no)->toBe('1930456')
         ->and($school->udise_code)->toBe('33200101234')
+        // The board, town and state go to the school's profile (decision 78).
+        ->and($school->board?->value)->toBe('cbse')
+        ->and($school->city)->toBe('Tiruchirappalli')
+        ->and($school->state?->name)->toBe('Tamil Nadu')
         ->and(Domain::on('platform')->where('host', 'kaveri-trichy.vidyamesh.localhost')->exists())->toBeTrue();
 
     $subscription = Subscription::on('platform')->where('organization_id', $organization->id)->firstOrFail();

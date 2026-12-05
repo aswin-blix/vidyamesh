@@ -16,6 +16,7 @@
 </template>
 
 <script>
+import { applyAccent } from '@/app/branding';
 import { SUPPORTED_LOCALES, setLocale } from '@/i18n';
 import { useSessionStore } from '@/stores/session';
 
@@ -43,13 +44,14 @@ export default {
             return this.place?.name_local || null;
         },
         logo() {
-            return this.place?.logo_url || null;
+            return this.place?.branding?.logo_url || null;
         },
     },
 
     async created() {
         try {
             this.workspace = await useSessionStore().loadWorkspace();
+            applyAccent(this.workspace?.school?.branding?.accent);
         } catch {
             this.workspace = null;
         }

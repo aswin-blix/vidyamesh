@@ -34,7 +34,7 @@ One Laravel project at the repository root; the Vue app is in `resources/js` (de
 - Start the app: `php artisan serve` (and `npm run dev` while editing the web app)
 - Backend checks: `composer lint`, `composer analyse`, `composer test`
 - Frontend checks: `npm run lint`, `npm run i18n:check`, `npm run build && npm run size`
-- Browser journeys: `npm run build && npm run e2e` (Playwright, own server on port 8010 and database `vidyamesh_e2e`)
+- Browser journeys: `npm run build && npm run e2e` (Playwright, own server on port 8010 and database `vidyamesh_e2e`; queued jobs run inside the request there)
 - Fix code style: `vendor/bin/pint`
 
 Tests run on the PostgreSQL database `vidyamesh_test`, never SQLite, with the real database roles.
@@ -90,6 +90,7 @@ Tests run on the PostgreSQL database `vidyamesh_test`, never SQLite, with the re
 ## Documents in practice
 
 - A module declares each document in its provider: `DocumentTypes::define(new DocumentType(key, label, [new DataField('student.name', 'Student name', 'Kavya Murugan'), …], resource_path('documents/<key>'), viewPermission, issuePermission, keepFile: true, paper: new Paper('A4')))`, with default templates `{en,ta,hi}.html` (and `style.css`) in that folder. `school` and `document` are built in; don't declare them.
+- `school` holds the profile and the branding pictures' file IDs: `{{ school.board }}`, `{{ school.logo|image }}`, `{{ school.stamp|image }}` (decision 78).
 - Issue inside the school's context, with the user set: `app(Documents::class)->generate($key, $subjectModel, $data, $number, $holderName, $language)`. Take the number from `Sequences::next()` in the same transaction. Never write `generated_documents` or the PDF yourself.
 - Templates are Twig in a sandbox: `{{ field }}`, `{% if %}`, `{% for %}`, `{% set %}`, and the filters `inr`, `words`, `date`, `mask_aadhaar`, `qr`, `image`. Print Aadhaar only through `mask_aadhaar`. Put `{{ document.verification_url|qr }}` on anything someone may need to check.
 - A wrong document is cancelled with a reason (`Documents::cancel`), never changed. The PDF is served through `/api/v1/documents/{id}/pdf` after the type's view permission.

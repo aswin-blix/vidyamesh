@@ -3,7 +3,19 @@
 _Last updated: 05/12/2026_
 
 ## Current phase
-**Phase 1b – Platform**, M3 (Super Admin console) is complete: M1, M2 and M3 are done. M3 (decision 72) was built in parts A–F: A (organizations, schools and domains), B (plans, features, subscriptions, trial and suspension), C (sign-up, verification and approval), D (implementation tracker), E (impersonation) and F (platform dashboard). Next: M4 (school setup).
+**Phase 1b – Platform**, M4 (school setup) has started. M1, M2 and M3 are done. M4 (decision 78) is the first business module, `app/Modules/SchoolSetup`, built in parts A–F: A (profile and branding, done), B (legal entities and bank accounts), C (academic years and terms), D (setup wizard), E (settings pages) and F (import and export engine). Next: part B.
+
+### Phase 1b M4
+- **Part A – school profile and branding** (decision 78).
+  - **Settings → School profile** (`school.profile.view`: Principal, Vice Principal, School Admin; `.edit`: Principal, School Admin). Fields: name and name in the local language, type of institution, medium, board, affiliation number, UDISE+ code, address, city, state, PIN code, phone, email. The school's web address is shown but cannot be changed here. Each save is audited with only the fields that changed.
+  - **Board** is a fixed list (CBSE, CISCE, State Board, IB, Cambridge, Other), moved out of sign-ups so both use it. **States** are a new master table of the 36 states and union territories with their GST codes. Districts wait; city is free text.
+  - **Branding:** logo, letterhead, signature and stamp, each uploaded through the file engine (PNG, JPEG or WebP, 2 MB; only a picture this person just uploaded for branding is accepted), and an accent colour. A colour too pale to read on white is refused (contrast below 4.5:1).
+  - **Where it shows:** the menu shows the logo and uses the colour for the selected item; the sign-in page at the school's address shows the logo and colour once the logo is scanned clean (`GET /workspace`). Every document template can now use `school.board`, `school.city`, `school.state` and `{{ school.logo|image }}` (also letterhead, signature, stamp).
+  - **Sign-up approval** now copies the board, address, city, state and PIN code into the new school.
+  - **Database guard:** the application role may now update only the profile and branding columns of `schools`; slug, status, organization and dates change only through the console.
+  - **Browser tests:** the test server now runs queued jobs inside the request, so an uploaded file is scanned before the next step looks at it. This is the first journey that uploads.
+  - Not built: the matriculation board label (waiting for the product owner); districts; the mobile app cannot read the school's logo yet (`GET /workspace` answers by address, and the app is on `app.{base}`); the data-protection contact (checklist A5) comes with the settings pages (part E).
+  - Tests (end of part A): Pest 360 passed (8 new for the profile, plus permission lists and the sign-up approval test updated). Larastan, Pint and ESLint clean. Translations: 1157 keys in en, ta and hi. Initial JavaScript 148.0 KB gzip. Playwright: 21 passed (new journey: Arun fills in the profile, uploads a logo, is refused a pale colour, picks a dark green, sees the logo and colour in the menu, and sees the logo on the sign-in page after signing out).
 
 ### Phase 1b M3
 - **Part F – platform dashboard** (decision 77).
@@ -248,10 +260,9 @@ Code and decisions disagree, or a planned control is missing. None is fixed yet;
 - Provider delivery-report webhooks are not built; they arrive with the first real provider. Push has only been tested against a faked FCM; there is no Firebase project yet.
 - A paid template's approval status is set by the school itself on the wording screen, after it registers the template with the provider; nothing checks it with the provider.
 - If a message job fails after the in-app message went and is retried, the in-app message can arrive twice.
-- Documents: amounts in words are in English and Hindi only; Tamil waits for a native reader (decision 71). No default templates ship yet, because no module issues documents; each module brings its own. The school's logo is not yet a template field (the logo arrives with the setup wizard, M4). Bulk generation (a whole class's report cards) and barcodes come with the modules that need them.
+- Documents: amounts in words are in English and Hindi only; Tamil waits for a native reader (decision 71). No default templates ship yet, because no module issues documents; each module brings its own. Bulk generation (a whole class's report cards) and barcodes come with the modules that need them.
 - A verification code is checked by anyone who has it, by design; it is 16 characters from 32 (80 bits), and the check is limited to 20 a minute per address.
 - All Tamil and Hindi text is a machine-assisted draft that a native reader must review before schools use it.
-- `GET /me` has no school branding yet (Phase 1b M4); the shell shows the school's name and a letter mark.
 - The chosen language is remembered in the browser, not saved to the person's account (`users.locale` exists but nothing writes it yet).
 - When the server fails, a page shows its own error and a toast also appears with the reference. Slightly repetitive; to revisit with real modules.
 - The DataTable's export only raises an event; the first real export comes with a module.
@@ -260,6 +271,6 @@ Code and decisions disagree, or a planned control is missing. None is fixed yet;
 - The per-model API isolation tests need a real module; today two test-only tables stand in for one.
 - Locally the owner role is a PostgreSQL superuser (the Docker default). Production should use a non-superuser owner.
 - If the database connection drops and reconnects in the middle of a request, the tenant settings are lost and the rest of that request sees no rows. It fails closed, but it is not handled gracefully.
-- No frontend unit tests; the screens are covered by the 16 Playwright journeys and checks by hand.
+- No frontend unit tests; the screens are covered by the 21 Playwright journeys and checks by hand.
 - CI on GitHub: the frontend and browser-journey jobs pass. The backend job failed on both runs so far (05/12/2026) only because the empty `tests/Unit` folder is not in git, so Pest could not find it; a `.gitkeep` is added and the next push should show it green.
 - Gaps carried from Phase 0: Mermaid diagrams unrendered; compliance register and accounting rules unreviewed; estimates unverified.

@@ -22,6 +22,8 @@ export const E2E_ENV = {
     FILES_S3_BUCKET: 'vidyamesh-e2e',
     FILES_UPLOAD_ORIGINS: 'http://*.vidyamesh.localhost:8010',
     MAIL_MAILER: 'log',
+    // Jobs run inside the request, so an uploaded file is scanned before the next step looks at it.
+    QUEUE_CONNECTION: 'sync',
 };
 
 export const schoolUrl = (slug, path = '/') => `http://${slug}.${BASE_DOMAIN}:${PORT}${path}`;

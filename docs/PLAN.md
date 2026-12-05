@@ -154,7 +154,7 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 - [x] Platform dashboard with live numbers _(decision 77; message counts are summarised nightly; total students and SaaS revenue wait for their data)_
 
 ### M4 – School setup
-- [ ] Setup wizard: profile, branding, legal entities and bank accounts, board, academic year
+- [ ] Setup wizard: profile, branding, legal entities and bank accounts, board, academic year _(decision 78; profile, board and branding built in part A)_
 - [ ] School settings pages
 - [ ] Import and export framework (engine only; first importers arrive in Phase 2)
 
