@@ -19,6 +19,8 @@ export const E2E_ENV = {
     CACHE_PREFIX: 'vidyamesh-e2e-cache-',
     LOG_CHANNEL: 'single',
     LOG_SINGLE_PATH: LOG_FILE,
+    FILES_S3_BUCKET: 'vidyamesh-e2e',
+    FILES_UPLOAD_ORIGINS: 'http://*.vidyamesh.localhost:8010',
     MAIL_MAILER: 'log',
 };
 

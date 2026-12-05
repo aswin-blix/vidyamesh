@@ -60,6 +60,21 @@ return [
             'report' => false,
         ],
 
+        // Every uploaded and generated file: a private S3-compatible bucket (document 11, Section 9).
+        // Only App\Platform\Files\FileStorage uses it; paths come from the tenant context.
+        'files' => [
+            'driver' => 's3',
+            'key' => env('FILES_S3_KEY'),
+            'secret' => env('FILES_S3_SECRET'),
+            'region' => env('FILES_S3_REGION', 'us-east-1'),
+            'bucket' => env('FILES_S3_BUCKET', 'vidyamesh'),
+            'endpoint' => env('FILES_S3_ENDPOINT'),
+            'use_path_style_endpoint' => env('FILES_S3_PATH_STYLE', true),
+            'visibility' => 'private',
+            'throw' => true,
+            'report' => true,
+        ],
+
     ],
 
     /*

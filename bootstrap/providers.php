@@ -2,6 +2,7 @@
 
 use App\Platform\Access\AccessServiceProvider;
 use App\Platform\Audit\AuditServiceProvider;
+use App\Platform\Files\FilesServiceProvider;
 use App\Platform\Identity\IdentityServiceProvider;
 use App\Platform\Sequences\SequencesServiceProvider;
 use App\Platform\Tenancy\TenancyServiceProvider;
@@ -14,4 +15,5 @@ return [
     AccessServiceProvider::class,
     AuditServiceProvider::class,
     SequencesServiceProvider::class,
+    FilesServiceProvider::class,
 ];

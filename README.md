@@ -12,8 +12,8 @@ A multi-tenant school management platform for Indian schools. One Laravel projec
 You need PHP 8.3 or newer with the `pdo_pgsql` extension, Composer, Node 22 or newer, and Docker.
 
 ```sh
-docker compose up -d --wait     # PostgreSQL, Redis, Gotenberg, Mailpit
-composer setup                  # installs packages, creates .env, migrates, builds the web app
+docker compose up -d --wait     # PostgreSQL, Redis, Gotenberg, Mailpit, SeaweedFS (files)
+composer setup                  # installs packages, creates .env, migrates, makes the files bucket, builds the web app
 php artisan serve               # http://localhost:8000
 ```
 
@@ -23,7 +23,7 @@ While changing the web app, run `npm run dev` in a second terminal so pages relo
 
 ### Sign in with the demo data
 
-`php artisan db:seed` loads two trusts, three schools and seven people with their roles (local only). After pulling new code, run `php artisan access:sync` to update permissions and default roles. Every password is `Vidyamesh-Demo-2027`.
+`php artisan db:seed` loads two trusts, three schools and seven people with their roles (local only). After pulling new code, run `php artisan migrate` and `php artisan access:sync` to update the database, permissions and default roles; if the files bucket is missing, `php artisan files:prepare-bucket` makes it. Every password is `Vidyamesh-Demo-2027`.
 
 | Person | Sign in at | Login | Membership |
 |---|---|---|---|
@@ -46,6 +46,7 @@ No SMS provider is set up yet, so one-time codes are written to `storage/logs/la
 | PostgreSQL | `localhost:55432`, password `secret`. Users: `vidyamesh_app` (the application), `vidyamesh_platform` (console), `vidyamesh_owner` (migrations) |
 | Redis | `localhost:56379` |
 | Gotenberg (PDF) | http://localhost:53000 |
+| SeaweedFS (files, S3 API) | http://localhost:58333, access key `vidyamesh`, secret `vidyamesh-local-secret`. Uploads are not virus-scanned locally (`FILES_SCANNER=skip`); servers use ClamAV |
 | Component gallery (local only) | `http://{school}.vidyamesh.localhost:8000/dev/components`, after signing in |
 
 ## Checks

@@ -5,6 +5,7 @@ use App\Platform\Access\Http\Controllers\PermissionController;
 use App\Platform\Access\Http\Controllers\RoleController;
 use App\Platform\Access\Models\Role;
 use App\Platform\Audit\Http\Controllers\AuditLogController;
+use App\Platform\Files\Http\Controllers\FileController;
 use App\Platform\Identity\Http\Controllers\DeviceController;
 use App\Platform\Identity\Http\Controllers\LoginController;
 use App\Platform\Identity\Http\Controllers\MeController;
@@ -89,5 +90,13 @@ Route::middleware('tenant')->group(function () {
         Route::get('/', [NumberSeriesController::class, 'index'])->middleware('can:sequences.series.view')->name('index');
         Route::put('/{key}', [NumberSeriesController::class, 'update'])->middleware('can:sequences.series.edit')->name('update');
         Route::put('/{key}/periods/{period}', [NumberSeriesController::class, 'advance'])->middleware('can:sequences.series.edit')->name('advance');
+    });
+
+    // Files. Who may upload is set by each file category; who may read, by the record the file belongs to.
+    Route::middleware(['auth:sanctum', 'member', 'throttle:uploads'])->prefix('files')->name('files.')->group(function () {
+        Route::post('/', [FileController::class, 'store'])->name('store');
+        Route::post('/{file}/confirm', [FileController::class, 'confirm'])->name('confirm');
+        Route::get('/{file}', [FileController::class, 'show'])->name('show');
+        Route::get('/{file}/download', [FileController::class, 'download'])->name('download');
     });
 });

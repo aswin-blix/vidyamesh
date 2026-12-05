@@ -44,9 +44,24 @@ services:
       - "${FORWARD_MAILPIT_SMTP_PORT:-51025}:1025"
       - "${FORWARD_MAILPIT_UI_PORT:-58025}:8025"
 
-  # A local S3-compatible store is added with the file storage service (Phase 1b).
-  # MinIO no longer publishes Docker images, so the replacement is chosen then.
+  # Local S3-compatible store for uploaded and generated files (decision 58).
+  # Buckets and their CORS rules are made by `php artisan files:prepare-bucket`.
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.56
+    command: ["server", "-dir=/data", "-ip.bind=0.0.0.0", "-master.volumeSizeLimitMB=256",
+              "-s3", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json"]
+    ports:
+      - "${FORWARD_S3_PORT:-58333}:8333"
+    volumes:
+      - seaweedfs-data:/data
+      - ./infra/docker/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8333/healthz || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
 volumes:
   postgres-data:
   redis-data:
+  seaweedfs-data:

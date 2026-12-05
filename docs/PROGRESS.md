@@ -3,12 +3,14 @@
 _Last updated: 05/12/2026_
 
 ## Current phase
-**Phase 1b – Platform**, M1 (platform engines, part 1). Done: audit log, number sequences. Next: file storage service, then approvals and custom fields.
+**Phase 1b – Platform**, M1 (platform engines, part 1). Done: audit log, number sequences, file storage. Next: approval workflow engine and "My Approvals" inbox, then custom fields.
 
 ### Phase 1b M1 so far
 - **Audit log** (decision 57): `audit_logs` partitioned by month, append-only even for the platform role. Each entry holds the person, anyone impersonating them, IP, request ID, what changed (old and new values of changed fields only; sensitive values written as `[hidden]`), and an optional reason (`AuditLogger::because()`). An `Auditable` trait for models; role changes, role deletion and changes to a member's roles are logged. API `GET /api/v1/audit-logs` (filters: person, action, record, dates in IST) under `audit.log.view`, and an **Audit log** screen with a details drawer.
 - **Number sequences** (decisions 55, 56): `Sequences::next($key, entity:, period:)` takes a number under a row lock in the caller's transaction (no duplicates; a rollback gives it back). Formats per school with `{period}` and `{year}`; reset never, yearly (IST) or per period. Counters only move forward (database trigger) and are never deleted. API `GET /api/v1/number-series`, `PUT /{key}`, `PUT /{key}/periods/{period}` under `sequences.series.view` / `.edit`; changes are audited. No screen until a module declares a series.
-- Tests: Pest 225 passed; Larastan, Pint, ESLint clean; translations 265 keys in en, ta and hi; Playwright 12 passed (adds the audit-log journey and a class teacher who has no Audit log link).
+- **File storage** (decisions 58–61): SeaweedFS in `compose.yaml` as the local S3 store; `league/flysystem-aws-s3-v3` added. Browser uploads straight to the private bucket with a 15-minute signed URL, then confirms; the server checks the stored bytes (real size, type from content, extension, SHA-256) and removes files that break their category's rules. Paths are `org/{org}/school/{school}/…` from the context. Virus scan job (ClamAV over INSTREAM; `skip` only locally and in tests): until clean only the uploader can open a file, infected files are removed and audited. WebP thumbnails without camera location data. Downloads are 5-minute signed URLs after the owning record's `view` policy. Storage counted per school and organization. `files:prune` and `files:prepare-bucket` commands. No screen yet: the first upload screen is the school logo in the setup wizard (M4).
+- Found and fixed: the `partitions:ensure` command was referred to but never existed; added and scheduled (decision 61). SeaweedFS ignores the signed type and length of an upload URL, so the server's own checks are what enforce them.
+- Tests: Pest 240 passed (14 for files, 11 for number sequences, 12 for the audit log); Larastan, Pint, ESLint clean; translations 265 keys in en, ta and hi; Playwright 12 passed (adds the audit-log journey and a class teacher who has no Audit log link).
 
 ## Done
 - **Phase 0** approved on 05/12/2026, merged to `main`, tagged `phase-0-approved`.

@@ -1,0 +1,9 @@
+{
+  "identities": [
+    {
+      "name": "vidyamesh",
+      "credentials": [{ "accessKey": "vidyamesh", "secretKey": "vidyamesh-local-secret" }],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}

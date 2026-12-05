@@ -51,6 +51,14 @@ jobs:
           extensions: pdo_pgsql, intl, bcmath, gd, zip, sodium
           coverage: none
       - run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Start the S3-compatible file store (SeaweedFS, as in compose.yaml)
+        run: |
+          docker run -d --name seaweedfs -p 58333:8333 \
+            -v "$PWD/infra/docker/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro" \
+            chrislusf/seaweedfs:4.56 server -dir=/data -ip.bind=0.0.0.0 -master.volumeSizeLimitMB=256 \
+            -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:58333/healthz >/dev/null && exit 0; sleep 1; done
+          docker logs seaweedfs; exit 1
       - name: Create the test database and the application and platform roles
         run: |
           psql -h 127.0.0.1 -U vidyamesh_owner -d vidyamesh -v ON_ERROR_STOP=1 -f infra/docker/postgres/init/01-test-database.sql
@@ -132,6 +140,14 @@ jobs:
           cache: npm
       - run: composer install --no-interaction --prefer-dist --no-progress
       - run: npm ci
+      - name: Start the S3-compatible file store (SeaweedFS, as in compose.yaml)
+        run: |
+          docker run -d --name seaweedfs -p 58333:8333 \
+            -v "$PWD/infra/docker/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro" \
+            chrislusf/seaweedfs:4.56 server -dir=/data -ip.bind=0.0.0.0 -master.volumeSizeLimitMB=256 \
+            -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:58333/healthz >/dev/null && exit 0; sleep 1; done
+          docker logs seaweedfs; exit 1
       - name: Create the databases and the application and platform roles
         run: |
           for f in infra/docker/postgres/init/*.sql; do

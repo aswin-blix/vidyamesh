@@ -9,6 +9,7 @@
         "laravel/framework": "^13.17",
         "laravel/sanctum": "^4.5",
         "laravel/tinker": "^3.0",
+        "league/flysystem-aws-s3-v3": "^3.35",
         "pragmarx/google2fa": "^9.1",
         "predis/predis": "^3.8",
         "sentry/sentry-laravel": "^4.31"
@@ -40,6 +41,7 @@
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",
             "@php artisan key:generate",
             "@php artisan migrate --force",
+            "@php artisan files:prepare-bucket",
             "npm install",
             "npm run build"
         ],

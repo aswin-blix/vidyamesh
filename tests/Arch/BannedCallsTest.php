@@ -107,3 +107,10 @@ it('makes every model that uses a tenancy trait declare the tenant contract', fu
 
     expect($missing)->toBe([]);
 });
+
+// docs/DECISIONS.md, decision 60: paths come from the tenant context, so nothing else may reach the bucket.
+it('reaches stored files only through FileStorage', function () {
+    $disk = '/Storage::disk\(|Storage::(put|get|delete|exists|readStream|temporaryUrl|temporaryUploadUrl)\(|FileStorage::DISK/';
+
+    expect(usesOutside('app', $disk, ['app/Platform/Files/FileStorage.php']))->toBe([]);
+});

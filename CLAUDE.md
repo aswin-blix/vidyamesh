@@ -64,6 +64,13 @@ Tests run on the PostgreSQL database `vidyamesh_test`, never SQLite, with the re
 - An unfinished feature gets a flag in `config/features.php` (off) and the screen checks `session.feature('name')`.
 - Every new string goes into `en.js`, `ta.js` and `hi.js`; `npm run i18n:check` fails otherwise.
 
+## Files in practice
+
+- Only `App\Platform\Files\FileStorage` touches the bucket (architecture test). A module declares what it accepts with `FileCategories::define(new FileCategory(key, types, maxBytes, uploadPermission, thumbnails))` in its provider.
+- Upload: `POST /api/v1/files` gives a signed URL, the browser PUTs the bytes, `POST /api/v1/files/{id}/confirm` checks the real type and size. Then `FileStorage::attach($file, $record)`; the record's `view` policy decides who may download.
+- Until a file is scanned clean, only its uploader can open it. Never store a file another way, and never build a path yourself.
+- Tests use the real SeaweedFS bucket `vidyamesh-test`; `docker compose up -d --wait` must be running.
+
 ## Permissions in practice
 
 - A module declares its permissions in `app/Modules/<Module>/permissions.php` (name `module.resource.action`, levels, sensitive) with labels in `lang/en/permissions.php`, then adds them to `app/Platform/Access/role_templates.php` from `docs/architecture/08`. Run `php artisan access:sync`.
