@@ -12,6 +12,7 @@ return [
     'no_access' => 'You do not have access to this school.',
     'account_disabled' => 'This account has been disabled.',
     'two_factor_required' => 'Set up two-step sign-in to continue.',
+    'two_factor_required_by_role' => 'Your school requires two-step sign-in for your role. Set it up to continue.',
     'two_factor_not_enabled' => 'Two-step sign-in is not turned on.',
     'two_factor_already_enabled' => 'Two-step sign-in is already turned on.',
     'password_wrong' => 'The password is wrong.',

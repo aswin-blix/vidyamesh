@@ -233,3 +233,10 @@ The state is checked in the tenancy middleware, so it cannot be bypassed by any 
 - For an Enterprise customer, the `domains` lookup would also return a connection name, and the tenancy layer would point `tenant` at that customer's own database before any query runs.
 - Platform tables and `users` stay in the central database. Tenant tables refer to users by ID; in a dedicated database those references are not enforced by a foreign key.
 - To keep this path open: no query may join a tenant table to a platform table other than `users`, and reports that span organizations run only in the platform console. The architecture test checks the first rule.
+
+## Changes during Phase 1a M4
+
+- Roles use our own tables, not `spatie/laravel-permission` (decision 43). Roles are held through memberships (decision 44).
+- `roles` takes its level, organization and school from its access scope through a database trigger; application code sets only `access_scope_id`.
+- The resolver does not cache in Redis yet (decision 47).
+

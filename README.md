@@ -23,15 +23,17 @@ While changing the web app, run `npm run dev` in a second terminal so pages relo
 
 ### Sign in with the demo data
 
-`php artisan db:seed` loads two trusts, three schools and five people (local only). Every password is `Vidyamesh-Demo-2027`.
+`php artisan db:seed` loads two trusts, three schools and seven people with their roles (local only). After pulling new code, run `php artisan access:sync` to update permissions and default roles. Every password is `Vidyamesh-Demo-2027`.
 
 | Person | Sign in at | Login | Membership |
 |---|---|---|---|
-| Priya Raghavan | `sri-vidya-chennai.vidyamesh.localhost:8000` | `9876543210` or `priya@srividya.example` | Staff at Chennai and Madurai (try **Open** to move between them) |
+| Priya Raghavan | `sri-vidya-chennai.vidyamesh.localhost:8000` | `9876543210` or `priya@srividya.example` | School Admin at Chennai (try **Manage roles**), Class Teacher at Madurai (try **Open**) |
+| Divya Krishnan | `sri-vidya-chennai.vidyamesh.localhost:8000` | `divya@srividya.example` | Class Teacher at Chennai |
+| Karthik Subramanian | `sri-vidya-chennai.vidyamesh.localhost:8000` | `karthik@srividya.example` | Accountant at Chennai |
 | Ramesh Kumar | `sri-vidya-chennai.vidyamesh.localhost:8000` | `9123456780` | Parent; use **One-time code** |
-| Lakshmi Narayanan | `sri-vidya-trust.vidyamesh.localhost:8000` | `lakshmi@srividya.example` | Trust administrator |
-| Arun Prakash | `bharathi-coimbatore.vidyamesh.localhost:8000` | `arun@bharathi.example` | Staff at another trust's school |
-| Meena Iyer | `admin.vidyamesh.localhost:8000` | `meena@vidyamesh.example` | Platform team; must set up two-step sign-in first |
+| Lakshmi Narayanan | `sri-vidya-trust.vidyamesh.localhost:8000` | `lakshmi@srividya.example` | Group Admin of the trust |
+| Arun Prakash | `bharathi-coimbatore.vidyamesh.localhost:8000` | `arun@bharathi.example` | Principal at another trust's school |
+| Meena Iyer | `admin.vidyamesh.localhost:8000` | `meena@vidyamesh.example` | Super Admin; must set up two-step sign-in first |
 
 No SMS provider is set up yet, so one-time codes are written to `storage/logs/laravel.log`. Password reset emails arrive in Mailpit.
 

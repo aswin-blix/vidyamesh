@@ -84,11 +84,13 @@ it('keeps business modules away from the shared cache', function () {
 
 it('creates tables only through the tenancy schema helper', function () {
     // The framework's queue tables, the two tables that are their own tenant boundary,
-    // and memberships, which has its own policies (docs/architecture/03, section 5.4).
+    // memberships, which has its own policies (docs/architecture/03, section 5.4), and the role
+    // tables, whose rows span the platform, organization and school scopes (decision 43).
     expect(usesOutside('database/migrations', '/Schema::create\(/', [
         'database/migrations/0001_01_01_000001_platform_create_jobs_tables.php',
         'database/migrations/2026_12_05_000000_tenancy_create_organizations_and_schools_tables.php',
         'database/migrations/2026_12_05_100000_identity_create_users_and_memberships_tables.php',
+        'database/migrations/2026_12_05_200000_access_create_roles_and_permissions_tables.php',
     ]))->toBe([]);
 });
 

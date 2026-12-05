@@ -2,13 +2,16 @@
 
 namespace App\Platform\Identity\Models;
 
+use App\Platform\Access\Models\Role;
 use App\Platform\Identity\Enums\MembershipStatus;
 use App\Platform\Identity\Enums\MemberType;
 use App\Platform\Tenancy\Models\Organization;
 use App\Platform\Tenancy\Models\School;
 use App\Support\Concerns\HasPublicId;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -30,6 +33,8 @@ use Illuminate\Support\Carbon;
  * @property ?Carbon $last_used_at
  * @property-read ?School $school
  * @property-read ?Organization $organization
+ * @property-read Collection<int, Role> $roles
+ * @property-read ?User $user
  */
 class Membership extends Model
 {
@@ -50,6 +55,12 @@ class Membership extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** @return BelongsToMany<Role, $this> */
+    public function roles(): BelongsToMany
+    {
+        return $this->belongsToMany(Role::class, 'role_assignments');
     }
 
     /** @return BelongsTo<School, $this> */

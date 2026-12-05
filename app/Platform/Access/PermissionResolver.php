@@ -1,0 +1,119 @@
+<?php
+
+namespace App\Platform\Access;
+
+use App\Platform\Access\Models\Permission;
+use App\Platform\Access\Models\Role;
+use App\Platform\Identity\Enums\MembershipStatus;
+use App\Platform\Identity\Enums\MemberType;
+use App\Platform\Identity\Models\Membership;
+use App\Platform\Tenancy\Enums\ScopeLevel;
+use App\Platform\Tenancy\Tenancy;
+
+/**
+ * What the signed-in person may do here (docs/architecture/03, section 8; decision 44).
+ *
+ * In a school: the roles of the active membership, plus the person's roles in
+ * the school's organization. In an organization: the organization roles.
+ * On the admin host: the platform roles.
+ *
+ * Runs on the tenant connection, so row-level security still decides which
+ * roles can be seen. Worked out once per request (decision 47).
+ */
+final class PermissionResolver
+{
+    /** @var array<int, array{permissions: list<string>, two_factor: bool}> */
+    private array $memo = [];
+
+    public function __construct(
+        private readonly Tenancy $tenancy,
+        private readonly ActiveMembership $active,
+    ) {}
+
+    public function has(string $permission): bool
+    {
+        return in_array($permission, $this->permissions(), true);
+    }
+
+    /** @return list<string> */
+    public function permissions(): array
+    {
+        $membership = $this->active->get();
+
+        return $membership === null ? [] : $this->resolve($membership)['permissions'];
+    }
+
+    /** Whether any role the person holds here requires two-step sign-in. */
+    public function requiresTwoFactor(): bool
+    {
+        $membership = $this->active->get();
+
+        return $membership !== null && $this->resolve($membership)['two_factor'];
+    }
+
+    /**
+     * For a membership other than the active one: just after sign-in, or a switch.
+     *
+     * @return array{permissions: list<string>, two_factor: bool}
+     */
+    public function describe(Membership $membership): array
+    {
+        return $this->resolve($membership);
+    }
+
+    /** @return array{permissions: list<string>, two_factor: bool} */
+    private function resolve(Membership $membership): array
+    {
+        if ($this->tenancy->current() === null) {
+            return ['permissions' => [], 'two_factor' => false];
+        }
+
+        return $this->memo[$membership->id] ??= $this->load($this->membershipIds($membership));
+    }
+
+    /**
+     * @param  list<int>  $membershipIds
+     * @return array{permissions: list<string>, two_factor: bool}
+     */
+    private function load(array $membershipIds): array
+    {
+        $holds = fn ($query) => $query->whereIn('membership_id', $membershipIds);
+
+        $permissions = Permission::query()
+            ->whereHas('roles.assignments', $holds)
+            ->orderBy('name')
+            ->pluck('name')
+            ->all();
+
+        $twoFactor = Role::query()
+            ->where('requires_two_factor', true)
+            ->whereHas('assignments', $holds)
+            ->exists();
+
+        return ['permissions' => array_values($permissions), 'two_factor' => $twoFactor];
+    }
+
+    /** @return list<int> */
+    private function membershipIds(Membership $membership): array
+    {
+        $context = $this->tenancy->require();
+        $ids = [$membership->id];
+
+        // Organization roles apply inside every school of the organization.
+        if ($context->scope === ScopeLevel::School && $membership->member_type !== MemberType::Organization) {
+            $organizationMembership = Membership::query()
+                ->where('user_id', $membership->user_id)
+                ->where('organization_id', $context->organizationId)
+                ->whereNull('school_id')
+                ->where('member_type', MemberType::Organization->value)
+                ->where('status', MembershipStatus::Active->value)
+                ->value('id');
+
+            if (is_int($organizationMembership)) {
+                $ids[] = $organizationMembership;
+            }
+        }
+
+        return $ids;
+    }
+}

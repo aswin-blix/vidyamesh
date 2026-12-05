@@ -56,6 +56,13 @@ Tests run on the PostgreSQL database `vidyamesh_test`, never SQLite, with the re
 - In tests, use `$this->browser($host)` for anything with a session: it keeps a cookie jar per browser. Plain `postJson` sends no cookies.
 - Demo data: `php artisan db:seed` (local only). People and passwords are in the README.
 
+## Permissions in practice
+
+- A module declares its permissions in `app/Modules/<Module>/permissions.php` (name `module.resource.action`, levels, sensitive) with labels in `lang/en/permissions.php`, then adds them to `app/Platform/Access/role_templates.php` from `docs/architecture/08`. Run `php artisan access:sync`.
+- Routes check permissions with `->can(...)` or `can:module.resource.action`; record rules go in a policy extending `App\Platform\Access\Policies\Policy`.
+- Never check member types or role names in code; check permissions.
+- The screen reads `me.permissions`: `v-can="'x.y.z'"` on elements, `meta: { permission }` on routes.
+
 ## Keeping documents current
 
 - Tick boxes in `docs/PLAN.md` when exit criteria are met.

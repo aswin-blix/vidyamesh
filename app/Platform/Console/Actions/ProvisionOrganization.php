@@ -12,9 +12,11 @@ use App\Platform\Tenancy\Models\School;
 use App\Platform\Tenancy\Support\SlugGuard;
 use Illuminate\Support\Facades\DB;
 
-/** Creates an organization and the scope its roles are held at. */
+/** Creates an organization, the scope its roles are held at, and its default roles. */
 class ProvisionOrganization
 {
+    public function __construct(private readonly CopyRoleTemplates $roles) {}
+
     public function handle(
         string $name,
         string $slug,
@@ -39,10 +41,11 @@ class ProvisionOrganization
                 'approved_at' => $status === OrganizationStatus::Pending ? null : now(),
             ])->save();
 
-            AccessScope::on('platform')->create([
+            $scope = AccessScope::on('platform')->create([
                 'level' => ScopeLevel::Organization,
                 'organization_id' => $organization->id,
             ]);
+            $this->roles->handle($scope);
 
             return $organization;
         });

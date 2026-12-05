@@ -13,6 +13,8 @@ export const useSessionStore = defineStore('session', {
     getters: {
         signedIn: (state) => state.me !== null,
         activeMembership: (state) => state.me?.memberships.find((m) => m.id === state.me.active_membership) ?? null,
+        /** Whether the person may do this here. The server decides; this only shapes the screen. */
+        can: (state) => (permission) => Boolean(state.me?.permissions?.includes(permission)),
     },
 
     actions: {

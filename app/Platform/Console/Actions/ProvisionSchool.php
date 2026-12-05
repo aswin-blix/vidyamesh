@@ -14,10 +14,13 @@ use App\Platform\Tenancy\Models\School;
 use App\Platform\Tenancy\Support\SlugGuard;
 use Illuminate\Support\Facades\DB;
 
-/** Creates a school, its role scope, and its address under the platform's domain. */
+/** Creates a school, its role scope with the default roles, and its address under the platform's domain. */
 class ProvisionSchool
 {
-    public function __construct(private readonly DomainResolver $resolver) {}
+    public function __construct(
+        private readonly DomainResolver $resolver,
+        private readonly CopyRoleTemplates $roles,
+    ) {}
 
     /** @param array<string, mixed> $details name_local, medium, address, and the other profile fields */
     public function handle(
@@ -44,11 +47,12 @@ class ProvisionSchool
                 'status' => $status,
             ])->save();
 
-            AccessScope::on('platform')->create([
+            $scope = AccessScope::on('platform')->create([
                 'level' => ScopeLevel::School,
                 'organization_id' => $organization->id,
                 'school_id' => $school->id,
             ]);
+            $this->roles->handle($scope);
 
             Domain::on('platform')->create([
                 'host' => $slug.'.'.config('tenancy.base_domain'),

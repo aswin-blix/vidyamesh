@@ -106,15 +106,15 @@ Delivered in three review batches, because the later documents depend on decisio
 - [x] Global `users`, memberships, devices and sessions
 - [x] Staff password login, lockout, password reset
 - [x] OTP login with rate limits (fake SMS driver) _(SMS written to the log; decision 40)_
-- [x] TOTP 2FA with recovery codes _(required for platform scope; per-school required roles wait for roles in M4)_
+- [x] TOTP 2FA with recovery codes _(required for platform scope; schools can require it per role since M4)_
 - [x] School/role switcher and cross-domain handoff
 - [x] Mobile token login _(API with `X-School`; the app itself is Phase 3)_
 
 ### M4 – Roles and permissions
-- [ ] Permission registry and seeding from the matrix
-- [ ] Role templates copied to each new school; custom roles
-- [ ] Permission resolver across platform, organization, and school scopes
-- [ ] Policy base classes; `v-can` directive and route guards
+- [x] Permission registry and seeding from the matrix _(all 30 default roles; each module adds its matrix cells when built, decision 45)_
+- [x] Role templates copied to each new school; custom roles
+- [x] Permission resolver across platform, organization, and school scopes
+- [x] Policy base classes; `v-can` directive and route guards
 
 ### M5 – App shell and component library
 - [ ] SCSS theme from the brand tokens; fonts with Indic fallbacks

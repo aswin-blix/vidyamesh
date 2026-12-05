@@ -32,6 +32,12 @@
             </ul>
         </section>
 
+        <section v-can="'access.role.view'" class="mb-5">
+            <h2 class="h5">{{ $t('access.title') }}</h2>
+            <p class="text-body-secondary small">{{ $t('access.intro') }}</p>
+            <RouterLink :to="{ name: 'access' }" class="btn btn-outline-primary btn-sm">{{ $t('home.openAccess') }}</RouterLink>
+        </section>
+
         <TwoFactorPanel />
 
         <section>

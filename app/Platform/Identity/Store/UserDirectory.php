@@ -2,6 +2,9 @@
 
 namespace App\Platform\Identity\Store;
 
+use App\Platform\Access\Models\Role;
+use App\Platform\Access\Models\RoleAssignment;
+use App\Platform\Access\RoleTemplates;
 use App\Platform\Identity\Enums\MembershipStatus;
 use App\Platform\Identity\Enums\MemberType;
 use App\Platform\Identity\Models\Membership;
@@ -77,7 +80,7 @@ final class UserDirectory
             ->when(! in_array($type, [MemberType::Platform, MemberType::Organization], true), fn ($q) => $q->where('level', ScopeLevel::School->value)->where('school_id', $school?->id))
             ->firstOrFail();
 
-        return Membership::on('platform')->create([
+        $membership = Membership::on('platform')->create([
             'user_id' => $user->id,
             'organization_id' => $scope->organization_id,
             'school_id' => $scope->school_id,
@@ -86,6 +89,23 @@ final class UserDirectory
             'member_id' => $memberId,
             'status' => MembershipStatus::Active,
         ]);
+
+        // Guardians and students hold their role by being what they are (role_templates.php, assign_to).
+        $automatic = app(RoleTemplates::class)->automaticFor($type);
+        $role = $automatic === null ? null : Role::on('platform')
+            ->where('access_scope_id', $scope->id)
+            ->where('template_key', $automatic)
+            ->first();
+
+        if ($role !== null) {
+            RoleAssignment::on('platform')->create([
+                'role_id' => $role->id,
+                'membership_id' => $membership->id,
+                'access_scope_id' => $scope->id,
+            ]);
+        }
+
+        return $membership;
     }
 
     /**

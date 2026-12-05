@@ -2,6 +2,7 @@
 
 namespace App\Platform\Identity\Http\Controllers;
 
+use App\Platform\Access\PermissionResolver;
 use App\Platform\Identity\Enums\LoginEventType;
 use App\Platform\Identity\Http\Resources\MeResource;
 use App\Platform\Identity\Models\Membership;
@@ -20,7 +21,10 @@ class MeController extends Controller
 {
     private const HANDOFF = 'handoff';
 
-    public function __construct(private readonly UserDirectory $users) {}
+    public function __construct(
+        private readonly UserDirectory $users,
+        private readonly PermissionResolver $permissions,
+    ) {}
 
     public function show(Request $request, SignIn $signIn): JsonResponse
     {
@@ -31,7 +35,9 @@ class MeController extends Controller
 
         $memberships = $this->users->memberships($user);
 
-        return response()->json(['data' => (new MeResource($user, $memberships->toBase(), $active))->toArray($request)]);
+        $access = $active === null ? ['permissions' => [], 'two_factor' => false] : $this->permissions->describe($active);
+
+        return response()->json(['data' => (new MeResource($user, $memberships->toBase(), $active, $access))->toArray($request)]);
     }
 
     /** Change the active membership on this address, for a person with two roles in one school. */
@@ -53,7 +59,7 @@ class MeController extends Controller
         $this->users->touch($target);
         $journal->record(LoginEventType::Switched, $user, details: ['membership' => $target->ulid]);
 
-        return response()->json(['data' => (new MeResource($user, $this->users->memberships($user)->toBase(), $target))->toArray($request)]);
+        return response()->json(['data' => (new MeResource($user, $this->users->memberships($user)->toBase(), $target, $this->permissions->describe($target)))->toArray($request)]);
     }
 
     /**

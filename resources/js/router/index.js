@@ -9,6 +9,17 @@ const routes = [
         meta: { requiresAuth: true },
     },
     {
+        path: '/access',
+        name: 'access',
+        component: () => import('@/pages/access/AccessPage.vue'),
+        meta: { requiresAuth: true, permission: 'access.role.view' },
+    },
+    {
+        path: '/no-access',
+        name: 'forbidden',
+        component: () => import('@/pages/ForbiddenPage.vue'),
+    },
+    {
         path: '/sign-in',
         name: 'sign-in',
         component: () => import('@/pages/auth/SignIn.vue'),
@@ -63,6 +74,10 @@ router.beforeEach(async (to) => {
 
     if (to.meta.guestOnly && session.signedIn) {
         return { name: 'home' };
+    }
+
+    if (to.meta.permission && !session.can(to.meta.permission)) {
+        return { name: 'forbidden' };
     }
 
     return true;

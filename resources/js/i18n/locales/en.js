@@ -80,6 +80,7 @@ export default {
     home: {
         greeting: 'Welcome, {name}',
         signOut: 'Sign out',
+        openAccess: 'Manage roles',
         platform: 'Vidyamesh platform',
         memberTypes: {
             platform: 'Platform team',
@@ -114,7 +115,7 @@ export default {
         twoFactor: {
             title: 'Two-step sign-in',
             help: 'After your password, you also enter a code from an authenticator app on your phone, such as Google Authenticator or Microsoft Authenticator.',
-            required: 'The Vidyamesh platform team must use two-step sign-in. Turn it on to continue.',
+            requiredHere: 'Two-step sign-in is required for your role here. Turn it on to continue.',
             on: 'On',
             off: 'Off',
             turnOn: 'Turn on',
@@ -127,6 +128,43 @@ export default {
             saveCodes: 'Save these recovery codes somewhere safe. Each one lets you sign in once if you lose your phone. They will not be shown again.',
             savedCodes: 'I have saved them',
         },
+    },
+    access: {
+        title: 'Roles and access',
+        intro: 'What each role may do here, and who holds which role.',
+        back: 'Back',
+        save: 'Save',
+        edit: 'Edit',
+        tabs: {
+            roles: 'Roles',
+            people: 'People',
+        },
+        roles: {
+            new: 'New role',
+            name: 'Name',
+            description: 'Description',
+            requiresTwoFactor: 'People with this role must use two-step sign-in',
+            sensitive: 'Sensitive',
+            lockedHelp: 'You can give only permissions you hold yourself.',
+            moreLater: 'More permissions appear here as each part of Vidyamesh is added.',
+            delete: 'Delete role',
+            confirmDelete: 'Delete the role "{name}"?',
+            fromOrganization: 'Organization',
+            twoFactorBadge: 'Two-step sign-in',
+            members: 'Nobody holds it | 1 person | {count} people',
+            noPermissions: 'No permissions yet',
+        },
+        people: {
+            help: 'The people here and the roles each holds. Roles from the organization are managed by the organization.',
+            none: 'Nobody here yet.',
+            noRoles: 'No roles',
+            change: 'Change roles',
+            more: 'Show more',
+        },
+    },
+    forbidden: {
+        title: 'No access',
+        text: 'Your role here does not include this page. Ask your school administrator if you need it.',
     },
     notFound: {
         title: 'Page not found',

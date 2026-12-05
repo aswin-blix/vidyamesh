@@ -2,7 +2,9 @@
 
 namespace Tests\Support;
 
+use App\Platform\Console\Actions\AssignRoles;
 use App\Platform\Identity\Enums\MemberType;
+use App\Platform\Identity\Models\Membership;
 use App\Platform\Identity\Models\User;
 use App\Platform\Tenancy\Models\Organization;
 use App\Platform\Tenancy\Models\School;
@@ -76,6 +78,35 @@ trait IdentityFixtures
 
         $this->meena = $this->makeUser('Meena Iyer', email: 'meena@vidyamesh.example');
         $this->grant($this->meena, MemberType::Platform);
+    }
+
+    /** The person's membership at a school, at an organization, or on the platform. */
+    protected function membershipOf(User $user, School|Organization|null $place = null, ?MemberType $type = null): Membership
+    {
+        $query = Membership::on('platform')->where('user_id', $user->id);
+
+        if ($place instanceof School) {
+            $query->where('school_id', $place->id);
+        } elseif ($place instanceof Organization) {
+            $query->where('organization_id', $place->id)->whereNull('school_id');
+        } else {
+            $query->whereNull('organization_id');
+        }
+
+        if ($type !== null) {
+            $query->where('member_type', $type->value);
+        }
+
+        return $query->firstOrFail();
+    }
+
+    /** @param  list<string>  $templateKeys */
+    protected function giveRoles(User $user, School|Organization|null $place, array $templateKeys): Membership
+    {
+        $membership = $this->membershipOf($user, $place, $place instanceof School ? MemberType::Staff : null);
+        app(AssignRoles::class)->handle($membership, $templateKeys);
+
+        return $membership;
     }
 
     protected function signIn(string $host, string $login, string $password = self::PASSWORD): Browser

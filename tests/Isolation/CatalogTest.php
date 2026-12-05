@@ -61,6 +61,36 @@ it('forces row-level security with a policy on every table that has an organizat
     expect($checked)->toBeGreaterThanOrEqual(4);
 });
 
+it('forces row-level security on every table the application role can write, with a short list of exceptions', function () {
+    // The framework's queue tables hold no tenant data in their own columns: job payloads carry
+    // the context (decision 33). Adding a table here needs an entry in docs/DECISIONS.md.
+    $exceptions = ['jobs', 'job_batches', 'failed_jobs'];
+
+    $tables = DB::connection('owner')->select(<<<'SQL'
+        select c.relname as name, c.relrowsecurity as enabled, c.relforcerowsecurity as forced
+        from pg_class c
+        join pg_namespace n on n.oid = c.relnamespace and n.nspname = 'public'
+        where c.relkind in ('r', 'p') and not c.relispartition
+          and (has_table_privilege('vidyamesh_app', c.oid, 'INSERT')
+            or has_table_privilege('vidyamesh_app', c.oid, 'UPDATE')
+            or has_table_privilege('vidyamesh_app', c.oid, 'DELETE'))
+    SQL);
+
+    $checked = [];
+
+    foreach ($tables as $table) {
+        if (in_array($table->name, $exceptions, true)) {
+            continue;
+        }
+
+        expect($table->enabled && $table->forced)->toBeTrue("{$table->name}: the application role can write it, but row-level security is not forced");
+        $checked[] = $table->name;
+    }
+
+    expect($checked)->toContain('roles', 'role_permissions', 'role_assignments', 'memberships');
+    expect(appRoleCanTouch('migrations'))->toBeFalse();
+});
+
 it('covers every command the application role may run with a policy that checks reads and writes', function () {
     $tables = collect(DB::connection('owner')->select(
         "select tablename, cmd, qual, with_check from pg_policies where schemaname = 'public'"

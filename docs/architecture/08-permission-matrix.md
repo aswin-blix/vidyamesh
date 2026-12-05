@@ -212,3 +212,12 @@ No platform role can read a school's data except through an impersonation sessio
 2. The seeder creates the role templates from this document's data file (`database/seeders/Platform/role_templates.php`), so the matrix and the seed cannot differ.
 3. For every role, a generated Pest test logs in as that role and calls every endpoint, asserting allowed or 403 according to the matrix.
 4. Changes to a default role in a later release are applied to schools only if the school has not edited that role; otherwise the school admin is shown the difference and chooses.
+
+## 11. Changes during Phase 1a M4
+
+- The role templates live in `app/Platform/Access/role_templates.php`, because new schools are provisioned at run time, not only by seeders.
+- All 30 default roles exist now. They grant only permissions that are registered; today these are `access.role.view` and `access.role.manage`. Each module adds its cells from this document when it is built (decision 45).
+- Section 10, point 4 is built: an unedited copy of a default role follows template changes; an edited copy is left alone. Showing the school admin the difference is not built yet.
+- A person can grant only permissions they hold, and no change may leave a school or organization without a role manager (decision 46).
+- Every use of a sensitive permission is to be written to the audit log; the audit log arrives in Phase 1b.
+

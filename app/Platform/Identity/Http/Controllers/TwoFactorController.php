@@ -2,6 +2,7 @@
 
 namespace App\Platform\Identity\Http\Controllers;
 
+use App\Platform\Access\PermissionResolver;
 use App\Platform\Identity\Enums\LoginEventType;
 use App\Platform\Identity\Enums\MemberType;
 use App\Platform\Identity\Models\User;
@@ -76,8 +77,9 @@ class TwoFactorController
             throw ValidationException::withMessages(['password' => __('auth.two_factor_not_enabled')]);
         }
 
-        // Platform staff must keep it.
-        if ($users->memberships($user)->contains(fn ($m) => $m->member_type === MemberType::Platform)) {
+        // Platform staff must keep it, and so must anyone whose role here requires it.
+        if ($users->memberships($user)->contains(fn ($m) => $m->member_type === MemberType::Platform)
+            || app(PermissionResolver::class)->requiresTwoFactor()) {
             throw ValidationException::withMessages(['password' => __('auth.two_factor_required')]);
         }
 

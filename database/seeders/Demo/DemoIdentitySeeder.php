@@ -3,8 +3,10 @@
 namespace Database\Seeders\Demo;
 
 use App\Platform\Console\Actions\AddOrganizationHost;
+use App\Platform\Console\Actions\AssignRoles;
 use App\Platform\Console\Actions\ProvisionOrganization;
 use App\Platform\Console\Actions\ProvisionSchool;
+use App\Platform\Console\Actions\SyncAccessCatalog;
 use App\Platform\Identity\Enums\MemberType;
 use App\Platform\Identity\Store\UserDirectory;
 use App\Platform\Tenancy\Enums\OrganizationType;
@@ -25,7 +27,7 @@ class DemoIdentitySeeder extends Seeder
 {
     public const PASSWORD = 'Vidyamesh-Demo-2027';
 
-    public function run(ProvisionOrganization $organizations, ProvisionSchool $schools, AddOrganizationHost $hosts, UserDirectory $users): void
+    public function run(ProvisionOrganization $organizations, ProvisionSchool $schools, AddOrganizationHost $hosts, UserDirectory $users, SyncAccessCatalog $catalog, AssignRoles $roleAssigner): void
     {
         if (app()->isProduction()) {
             throw new RuntimeException('The demo data must never be loaded in production.');
@@ -36,6 +38,9 @@ class DemoIdentitySeeder extends Seeder
 
             return;
         }
+
+        // The permission catalogue and the platform's roles, as a deploy leaves them.
+        $catalog->handle();
 
         $trust = $organizations->handle('Sri Vidya Educational Trust', 'sri-vidya-trust', OrganizationType::Trust);
         $chennai = $schools->handle($trust, 'Sri Vidya Matriculation Higher Secondary School', 'sri-vidya-chennai', [
@@ -56,23 +61,25 @@ class DemoIdentitySeeder extends Seeder
             'pin_code' => '641004',
         ]);
 
-        // [name, mobile, email, [[type, organization, school], ...]]
+        // [name, mobile, email, [[type, organization, school, roles], ...]]
         $people = [
             ['Priya Raghavan', '9876543210', 'priya@srividya.example', [
-                [MemberType::Staff, $trust, $chennai],
-                [MemberType::Staff, $trust, $madurai],
+                [MemberType::Staff, $trust, $chennai, ['school_admin']],
+                [MemberType::Staff, $trust, $madurai, ['class_teacher']],
             ]],
-            ['Ramesh Kumar', '9123456780', null, [[MemberType::Guardian, $trust, $chennai]]],
-            ['Lakshmi Narayanan', '9444455555', 'lakshmi@srividya.example', [[MemberType::Organization, $trust, null]]],
-            ['Arun Prakash', '9988776655', 'arun@bharathi.example', [[MemberType::Staff, $society, $coimbatore]]],
-            ['Meena Iyer', null, 'meena@vidyamesh.example', [[MemberType::Platform, null, null]]],
+            ['Divya Krishnan', '9840011111', 'divya@srividya.example', [[MemberType::Staff, $trust, $chennai, ['class_teacher']]]],
+            ['Karthik Subramanian', '9840012345', 'karthik@srividya.example', [[MemberType::Staff, $trust, $chennai, ['accountant']]]],
+            ['Ramesh Kumar', '9123456780', null, [[MemberType::Guardian, $trust, $chennai, []]]],
+            ['Lakshmi Narayanan', '9444455555', 'lakshmi@srividya.example', [[MemberType::Organization, $trust, null, ['group_admin']]]],
+            ['Arun Prakash', '9988776655', 'arun@bharathi.example', [[MemberType::Staff, $society, $coimbatore, ['principal']]]],
+            ['Meena Iyer', null, 'meena@vidyamesh.example', [[MemberType::Platform, null, null, ['super_admin']]]],
         ];
 
         foreach ($people as [$name, $mobile, $email, $grants]) {
             $user = $users->create($name, $mobile, $email, self::PASSWORD);
 
-            foreach ($grants as [$type, $organization, $school]) {
-                $users->grant($user, $type, $organization, $school);
+            foreach ($grants as [$type, $organization, $school, $roles]) {
+                $roleAssigner->handle($users->grant($user, $type, $organization, $school), $roles);
             }
         }
 

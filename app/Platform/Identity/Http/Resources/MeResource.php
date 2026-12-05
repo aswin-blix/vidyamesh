@@ -2,6 +2,7 @@
 
 namespace App\Platform\Identity\Http\Resources;
 
+use App\Platform\Identity\Enums\MemberType;
 use App\Platform\Identity\Models\Membership;
 use App\Platform\Identity\Models\User;
 use App\Platform\Identity\Store\UserDirectory;
@@ -11,15 +12,22 @@ use Illuminate\Support\Collection;
 
 /**
  * Everything the screen needs about the signed-in person: who they are, where
- * they may go, and where they are now. Permissions are added in M4.
+ * they may go, where they are now, and what they may do there.
  *
  * @property User $resource
  */
 class MeResource extends JsonResource
 {
-    /** @param Collection<int, Membership> $memberships */
-    public function __construct(User $user, private readonly Collection $memberships, private readonly ?Membership $active)
-    {
+    /**
+     * @param  Collection<int, Membership>  $memberships
+     * @param  array{permissions: list<string>, two_factor: bool}  $access  what the active membership allows here
+     */
+    public function __construct(
+        User $user,
+        private readonly Collection $memberships,
+        private readonly ?Membership $active,
+        private readonly array $access = ['permissions' => [], 'two_factor' => false],
+    ) {
         parent::__construct($user);
     }
 
@@ -37,6 +45,9 @@ class MeResource extends JsonResource
             'two_factor_enabled' => $this->resource->hasTwoFactor(),
             'has_password' => $this->resource->password !== null,
             'active_membership' => $this->active?->ulid,
+            // What the screen may show here. Hiding a button is a convenience; the server still decides.
+            'permissions' => $this->access['permissions'],
+            'two_factor_required' => $this->active?->member_type === MemberType::Platform || $this->access['two_factor'],
             'memberships' => $this->memberships->map(fn (Membership $m) => [
                 'id' => $m->ulid,
                 'type' => $m->member_type->value,

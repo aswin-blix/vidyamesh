@@ -2,6 +2,8 @@
 
 namespace App\Platform\Identity\Http\Middleware;
 
+use App\Platform\Access\ActiveMembership;
+use App\Platform\Access\PermissionResolver;
 use App\Platform\Identity\Enums\MemberType;
 use App\Platform\Identity\Models\Membership;
 use App\Platform\Identity\Models\User;
@@ -27,7 +29,8 @@ use Symfony\Component\HttpFoundation\Response;
  *   accepted only if the person has a membership in it. Without the header
  *   there is no tenant context, and only personal routes work.
  * - Staff sessions end after two hours without use; parents' after 30 days.
- * - The platform console needs two-step sign-in turned on.
+ * - The platform console needs two-step sign-in turned on, and so does any role
+ *   a school has marked as requiring it.
  *
  * Routes that must work before a school is chosen, or before two-step sign-in
  * is set up, say so with `member:personal` or `member:setup`.
@@ -42,6 +45,8 @@ class EnsureMembership
         private readonly Tenancy $tenancy,
         private readonly UserDirectory $users,
         private readonly DeviceRegistry $devices,
+        private readonly ActiveMembership $active,
+        private readonly PermissionResolver $permissions,
     ) {}
 
     public function handle(Request $request, Closure $next, string ...$options): Response
@@ -80,12 +85,19 @@ class EnsureMembership
             $base = $previous ?? $context;
             $this->tenancy->begin($base->withUser($user->id));
             $request->attributes->set('vidyamesh.membership', $membership);
+            $this->active->set($membership);
         }
 
         try {
+            // A school may require two-step sign-in for chosen roles.
+            if ($context !== null && ! $setup && ! $user->hasTwoFactor() && $this->permissions->requiresTwoFactor()) {
+                abort(403, __('auth.two_factor_required_by_role'));
+            }
+
             return $next($request);
         } finally {
             if ($context !== null) {
+                $this->active->set(null);
                 $this->tenancy->restore($previous);
             }
         }

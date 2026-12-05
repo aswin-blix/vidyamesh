@@ -4,7 +4,7 @@
         <p class="text-body-secondary small">{{ $t('account.twoFactor.help') }}</p>
 
         <div v-if="required && !enabled && step === 'idle'" class="alert alert-warning" role="alert">
-            {{ $t('account.twoFactor.required') }}
+            {{ $t('account.twoFactor.requiredHere') }}
         </div>
         <div v-if="error" class="alert alert-danger" role="alert">{{ error }}</div>
 
@@ -91,7 +91,7 @@ export default {
             return this.me.has_password;
         },
         required() {
-            return this.me.memberships.some((m) => m.type === 'platform');
+            return this.me.two_factor_required;
         },
         groupedSecret() {
             return (this.setup?.secret || '').match(/.{1,4}/g)?.join(' ') || '';

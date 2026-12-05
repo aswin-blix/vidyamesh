@@ -1,5 +1,9 @@
 <?php
 
+use App\Platform\Access\Http\Controllers\MemberController;
+use App\Platform\Access\Http\Controllers\PermissionController;
+use App\Platform\Access\Http\Controllers\RoleController;
+use App\Platform\Access\Models\Role;
 use App\Platform\Identity\Http\Controllers\DeviceController;
 use App\Platform\Identity\Http\Controllers\LoginController;
 use App\Platform\Identity\Http\Controllers\MeController;
@@ -59,4 +63,16 @@ Route::middleware('tenant')->group(function () {
     });
 
     Route::middleware(['auth:sanctum', 'member:personal,setup'])->get('/me', [MeController::class, 'show'])->name('me');
+
+    // Roles and who holds them (school and organization addresses).
+    Route::middleware(['auth:sanctum', 'member'])->prefix('access')->name('access.')->group(function () {
+        Route::get('/permissions', [PermissionController::class, 'index'])->middleware('can:access.role.view')->name('permissions');
+        Route::get('/roles', [RoleController::class, 'index'])->can('viewAny', Role::class)->name('roles.index');
+        Route::post('/roles', [RoleController::class, 'store'])->can('create', Role::class)->name('roles.store');
+        Route::get('/roles/{role}', [RoleController::class, 'show'])->can('view', 'role')->name('roles.show');
+        Route::put('/roles/{role}', [RoleController::class, 'update'])->can('update', 'role')->name('roles.update');
+        Route::delete('/roles/{role}', [RoleController::class, 'destroy'])->can('delete', 'role')->name('roles.destroy');
+        Route::get('/members', [MemberController::class, 'index'])->middleware('can:access.role.view')->name('members.index');
+        Route::put('/members/{membership}/roles', [MemberController::class, 'updateRoles'])->middleware('can:access.role.manage')->name('members.roles');
+    });
 });

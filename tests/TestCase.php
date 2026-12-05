@@ -2,6 +2,7 @@
 
 namespace Tests;
 
+use App\Platform\Console\Actions\SyncAccessCatalog;
 use App\Platform\Identity\Contracts\IdentityNotifier;
 use App\Platform\Tenancy\Database\TenantSchema;
 use App\Platform\Tenancy\Enums\TableKind;
@@ -103,5 +104,8 @@ abstract class TestCase extends BaseTestCase
 
         $owner->statement("TRUNCATE {$tables} RESTART IDENTITY CASCADE");
         $owner->statement("INSERT INTO access_scopes (level, created_at, updated_at) VALUES ('platform', now(), now())");
+
+        // The permission catalogue and the platform's default roles, as `access:sync` leaves them after a deploy.
+        app(SyncAccessCatalog::class)->handle();
     }
 }

@@ -18,6 +18,8 @@ import client from './client';
  * @property {string} locale
  * @property {boolean} two_factor_enabled
  * @property {string|null} active_membership
+ * @property {string[]} permissions what the active membership allows here
+ * @property {boolean} two_factor_required
  * @property {Membership[]} memberships
  */
 
