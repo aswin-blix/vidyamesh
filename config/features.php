@@ -25,6 +25,10 @@ return [
     // public verification page work without it.
     'documents' => (bool) env('FEATURE_DOCUMENTS', false),
 
+    // Settings → Modules, where a school switches its modules on and off (decision 80). Arrives
+    // with the first optional module; until then there is nothing to switch, and the list would be empty.
+    'modules' => (bool) env('FEATURE_MODULES', false),
+
     // The academic year switcher. Arrives with academic years.
     'academic_year' => (bool) env('FEATURE_ACADEMIC_YEAR', false),
 

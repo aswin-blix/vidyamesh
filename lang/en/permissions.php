@@ -22,6 +22,8 @@ return [
     'sequences.series.edit' => 'Change the format of number series and move them forward',
     'approvals.workflow.view' => 'See who approves what, and above which amounts',
     'approvals.workflow.edit' => 'Change who approves what, and above which amounts',
+    'school.module.view' => 'See which modules the school uses',
+    'school.module.manage' => 'Switch the school\'s modules on and off',
     'school.profile.view' => 'See the school\'s profile and branding',
     'school.profile.edit' => 'Change the school\'s profile, logo, letterhead, signature, stamp and colour',
     'school.legal_entity.view' => 'See the legal entities and their bank accounts (numbers masked)',

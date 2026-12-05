@@ -2,6 +2,8 @@
 
 use App\Platform\Identity\Http\Middleware\EnsureMembership;
 use App\Platform\Identity\Http\Middleware\NotWhileImpersonating;
+use App\Platform\Modules\Exceptions\ModuleOff;
+use App\Platform\Modules\Http\Middleware\EnsureModule;
 use App\Platform\System\Http\Middleware\AssignRequestId;
 use App\Platform\Tenancy\Http\Middleware\ResolveTenant;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
@@ -35,6 +37,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // so that a bound record is looked up inside the right school.
         $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: ResolveTenant::class);
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: EnsureMembership::class);
+        // A module's routes are refused while it is off; the school is known only after `member` (decision 80).
+        $middleware->appendToPriorityList(after: EnsureMembership::class, append: EnsureModule::class);
 
         // The web app answers unauthenticated requests with JSON, never a redirect.
         $middleware->redirectGuestsTo(fn () => null);
@@ -45,4 +49,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // Something of a module that is off here was asked for (decision 80).
+        $exceptions->render(fn (ModuleOff $e) => response()->json(['message' => __('modules.off'), 'code' => 'module_off', 'module' => $e->module], 403));
     })->create();

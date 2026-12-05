@@ -7,6 +7,7 @@ use App\Platform\Access\Models\Role;
 use App\Platform\Identity\Enums\MembershipStatus;
 use App\Platform\Identity\Enums\MemberType;
 use App\Platform\Identity\Models\Membership;
+use App\Platform\Modules\Modules;
 use App\Platform\Tenancy\Enums\ScopeLevel;
 use App\Platform\Tenancy\Tenancy;
 
@@ -20,6 +21,8 @@ use App\Platform\Tenancy\Tenancy;
  * Runs on the tenant connection, so row-level security still decides which
  * roles can be seen. Worked out once per request (decision 47). During a support
  * session, permissions declared `'impersonation' => false` are left out (decision 76).
+ * The permissions of a module that is off here are left out too (decision 80), which closes
+ * its routes, policies, menu entries and buttons together.
  */
 final class PermissionResolver
 {
@@ -30,6 +33,7 @@ final class PermissionResolver
         private readonly Tenancy $tenancy,
         private readonly ActiveMembership $active,
         private readonly PermissionRegistry $registry,
+        private readonly Modules $modules,
     ) {}
 
     public function has(string $permission): bool
@@ -78,6 +82,12 @@ final class PermissionResolver
         if ($context->isImpersonated()) {
             $resolved['permissions'] = array_values(array_diff($resolved['permissions'], $this->registry->blockedWhileImpersonating()));
         }
+
+        $switched = $this->registry->switched();
+        $resolved['permissions'] = array_values(array_filter(
+            $resolved['permissions'],
+            fn (string $name) => ! isset($switched[$name]) || $this->modules->enabled($switched[$name]),
+        ));
 
         return $resolved;
     }

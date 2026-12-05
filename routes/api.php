@@ -1,7 +1,5 @@
 <?php
 
-use App\Modules\SchoolSetup\Http\Controllers\LegalEntityController;
-use App\Modules\SchoolSetup\Http\Controllers\SchoolProfileController;
 use App\Platform\Access\Http\Controllers\MemberController;
 use App\Platform\Access\Http\Controllers\PermissionController;
 use App\Platform\Access\Http\Controllers\RoleController;
@@ -38,6 +36,7 @@ use App\Platform\Messaging\Http\Controllers\NotificationController;
 use App\Platform\Messaging\Http\Controllers\PreferenceController;
 use App\Platform\Messaging\Http\Controllers\RealtimeController;
 use App\Platform\Messaging\Http\Controllers\WalletController;
+use App\Platform\Modules\Http\Controllers\ModuleController;
 use App\Platform\Plans\Http\Controllers\OwnSubscriptionController;
 use App\Platform\Sequences\Http\Controllers\NumberSeriesController;
 use App\Platform\System\Http\Controllers\HealthController;
@@ -47,7 +46,8 @@ use Illuminate\Support\Facades\Route;
 
 /*
 | Every route here is served under /api/v1.
-| Module routes are loaded from app/Modules/<Module>/routes.php as modules are built.
+| A business module's routes are in app/Modules/<Module>/routes.php, loaded by its provider
+| under `module:<key>`, never here (decision 80). The architecture test refuses one here.
 |
 | Middleware:
 |   tenant           the workspace comes from the request host
@@ -146,36 +146,23 @@ Route::middleware('tenant')->group(function () {
         Route::post('/{approval}/cancel', [ApprovalController::class, 'cancel'])->name('cancel');
     });
 
+    // Which modules this school uses (decision 80).
+    Route::middleware(['auth:sanctum', 'member'])->prefix('school/modules')->name('modules.')->group(function () {
+        Route::get('/', [ModuleController::class, 'index'])->middleware('can:school.module.view')->name('index');
+        Route::middleware('can:school.module.manage')->group(function () {
+            Route::get('/{key}/review', [ModuleController::class, 'review'])->name('review');
+            Route::post('/{key}/on', [ModuleController::class, 'switchOn'])->name('on');
+            Route::post('/{key}/off', [ModuleController::class, 'switchOff'])->name('off');
+        });
+    });
+
     // Who approves what in this school.
     Route::middleware(['auth:sanctum', 'member'])->prefix('approval-workflows')->name('approval-workflows.')->group(function () {
         Route::get('/', [WorkflowController::class, 'index'])->middleware('can:approvals.workflow.view')->name('index');
         Route::put('/{key}', [WorkflowController::class, 'update'])->middleware('can:approvals.workflow.edit')->name('update');
     });
 
-    // The school's own profile and branding (decision 78).
-    Route::middleware(['auth:sanctum', 'member'])->prefix('school')->name('school.')->group(function () {
-        Route::get('/profile', [SchoolProfileController::class, 'show'])->middleware('can:school.profile.view')->name('profile.show');
-        Route::middleware('can:school.profile.edit')->group(function () {
-            Route::put('/profile', [SchoolProfileController::class, 'update'])->name('profile.update');
-            Route::put('/branding', [SchoolProfileController::class, 'branding'])->name('branding.update');
-        });
-    });
-
-    // The organization's legal entities and bank accounts (decision 79), at any of its addresses.
-    Route::middleware(['auth:sanctum', 'member'])->name('legal-entities.')->group(function () {
-        Route::get('/legal-entities', [LegalEntityController::class, 'index'])->middleware('can:school.legal_entity.view')->name('index');
-        Route::middleware('can:school.legal_entity.manage')->group(function () {
-            Route::post('/legal-entities', [LegalEntityController::class, 'store'])->name('store');
-            Route::put('/legal-entities/{entity}', [LegalEntityController::class, 'update'])->name('update');
-        });
-        Route::middleware(['can:school.bank_account.manage', 'throttle:10,1'])->group(function () {
-            Route::post('/legal-entities/{entity}/bank-accounts', [LegalEntityController::class, 'storeAccount'])->name('bank-accounts.store');
-            Route::put('/bank-accounts/{account}', [LegalEntityController::class, 'updateAccount'])->name('bank-accounts.update');
-        });
-    });
-
     // Custom fields per entity. Forms read them with the entity's own view permission.
-
     Route::middleware(['auth:sanctum', 'member'])->prefix('custom-fields')->name('custom-fields.')->group(function () {
         Route::get('/', [CustomFieldController::class, 'entities'])->middleware('can:custom_fields.field.view')->name('entities');
         Route::get('/{entity}', [CustomFieldController::class, 'index'])->name('index');

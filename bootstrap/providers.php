@@ -10,6 +10,7 @@ use App\Platform\Documents\DocumentsServiceProvider;
 use App\Platform\Files\FilesServiceProvider;
 use App\Platform\Identity\IdentityServiceProvider;
 use App\Platform\Messaging\MessagingServiceProvider;
+use App\Platform\Modules\ModulesServiceProvider;
 use App\Platform\Plans\PlansServiceProvider;
 use App\Platform\Sequences\SequencesServiceProvider;
 use App\Platform\Tenancy\TenancyServiceProvider;
@@ -28,6 +29,7 @@ return [
     MessagingServiceProvider::class,
     DocumentsServiceProvider::class,
     PlansServiceProvider::class,
+    ModulesServiceProvider::class,
     ConsoleServiceProvider::class,
     // Business modules (decision 78).
     SchoolSetupServiceProvider::class,
