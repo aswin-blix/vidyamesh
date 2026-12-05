@@ -24,9 +24,9 @@ return [
     'group_admin' => ['level' => 'organization', 'name' => 'Group Admin', 'description' => 'Runs the organization: schools, shared settings, users and roles.', 'permissions' => ['access.role.view', 'access.role.manage', 'audit.log.view']],
 
     // School leadership
-    'principal' => ['level' => 'school', 'name' => 'Principal', 'description' => 'Leads the school; final approver for most workflows.', 'permissions' => ['access.role.view', 'access.role.manage', 'audit.log.view', 'sequences.series.view', 'sequences.series.edit']],
-    'vice_principal' => ['level' => 'school', 'name' => 'Vice Principal', 'description' => 'Supports the principal across the school.', 'permissions' => ['access.role.view', 'sequences.series.view']],
-    'school_admin' => ['level' => 'school', 'name' => 'School Admin', 'description' => 'Sets up and runs the school office: settings, people, users and roles.', 'permissions' => ['access.role.view', 'access.role.manage', 'audit.log.view', 'sequences.series.view', 'sequences.series.edit']],
+    'principal' => ['level' => 'school', 'name' => 'Principal', 'description' => 'Leads the school; final approver for most workflows.', 'permissions' => ['access.role.view', 'access.role.manage', 'audit.log.view', 'sequences.series.view', 'sequences.series.edit', 'approvals.workflow.view', 'approvals.workflow.edit']],
+    'vice_principal' => ['level' => 'school', 'name' => 'Vice Principal', 'description' => 'Supports the principal across the school.', 'permissions' => ['access.role.view', 'sequences.series.view', 'approvals.workflow.view']],
+    'school_admin' => ['level' => 'school', 'name' => 'School Admin', 'description' => 'Sets up and runs the school office: settings, people, users and roles.', 'permissions' => ['access.role.view', 'access.role.manage', 'audit.log.view', 'sequences.series.view', 'sequences.series.edit', 'approvals.workflow.view', 'approvals.workflow.edit']],
     'academic_coordinator' => ['level' => 'school', 'name' => 'Academic Coordinator', 'description' => 'Academics for the class groups assigned to them.', 'permissions' => []],
 
     // Academic

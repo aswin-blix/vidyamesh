@@ -116,7 +116,7 @@ it('gives roles to members, and the new permissions apply at once', function () 
         ->assertJsonPath('data.name', 'Divya Krishnan')
         ->assertJsonCount(2, 'data.roles');
 
-    $this->signIn(self::HOST_CHENNAI, '9840011111')->get('/api/v1/me')->assertJsonPath('data.permissions', ['access.role.view', 'sequences.series.view']);
+    $this->signIn(self::HOST_CHENNAI, '9840011111')->get('/api/v1/me')->assertJsonPath('data.permissions', ['access.role.view', 'approvals.workflow.view', 'sequences.series.view']);
 });
 
 it('lists the staff of this school with their roles', function () {
@@ -169,7 +169,7 @@ it('never leaves a school without someone who can manage roles', function () {
     $browser->put('/api/v1/access/roles/'.chennaiRole('school_admin')->ulid, ['name' => 'School Admin', 'permissions' => ['access.role.view']])
         ->assertStatus(422)->assertJsonValidationErrors(['permissions' => __('access.last_manager')]);
 
-    expect(chennaiRole('school_admin')->permissionNames())->toBe(['access.role.manage', 'access.role.view', 'audit.log.view', 'sequences.series.edit', 'sequences.series.view']);
+    expect(chennaiRole('school_admin')->permissionNames())->toBe(['access.role.manage', 'access.role.view', 'approvals.workflow.edit', 'approvals.workflow.view', 'audit.log.view', 'sequences.series.edit', 'sequences.series.view']);
 
     // With a second manager, the first may step down.
     $teacher = $this->makeUser('Divya Krishnan', '9840011111');

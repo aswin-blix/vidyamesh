@@ -1,6 +1,7 @@
 <?php
 
 use App\Platform\Access\AccessServiceProvider;
+use App\Platform\Approvals\ApprovalsServiceProvider;
 use App\Platform\Audit\AuditServiceProvider;
 use App\Platform\Files\FilesServiceProvider;
 use App\Platform\Identity\IdentityServiceProvider;
@@ -16,4 +17,5 @@ return [
     AuditServiceProvider::class,
     SequencesServiceProvider::class,
     FilesServiceProvider::class,
+    ApprovalsServiceProvider::class,
 ];

@@ -123,6 +123,9 @@ import { formatDateTime, todayIso } from '@/utils/format';
 const KNOWN_EVENTS = [
     'role.created', 'role.updated', 'role.deleted', 'member.roles_changed',
     'number_series.updated', 'number_series.advanced',
+    'approval.requested', 'approval.approved', 'approval.rejected', 'approval.cancelled', 'approval.expired', 'approval.escalated',
+    'approval_workflow.updated', 'approval_delegation.created', 'approval_delegation.deleted',
+    'file.infected',
 ];
 const HIDDEN = '[hidden]';
 

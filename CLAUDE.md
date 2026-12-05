@@ -71,6 +71,13 @@ Tests run on the PostgreSQL database `vidyamesh_test`, never SQLite, with the re
 - Until a file is scanned clean, only its uploader can open it. Never store a file another way, and never build a path yourself.
 - Tests use the real SeaweedFS bucket `vidyamesh-test`; `docker compose up -d --wait` must be running.
 
+## Approvals in practice
+
+- A module declares a workflow in its provider: `Approvals::define(new WorkflowDefinition(key, label, HandlerClass::class, [new StepDefinition('accountant'), new StepDefinition('principal', minAmount: '10000.00')], minAmount))`. Steps name role templates; each school can change them under `approvals.workflow.edit`.
+- The subject model implements `ApprovalSubject` (`approvalFingerprint()`: the fields that must not change while it waits). Ask with `app(Approvals::class)->request($key, $subject, $title, $payload, $amount)`; amounts are decimal strings.
+- Do the real work only in the handler's `approved()` / `rejected()`, never before. If no step applies, the request is approved at once and the handler runs.
+- Turn on the `approvals` flag in `config/features.php` with the first workflow, and add a browser journey for it.
+
 ## Permissions in practice
 
 - A module declares its permissions in `app/Modules/<Module>/permissions.php` (name `module.resource.action`, levels, sensitive) with labels in `lang/en/permissions.php`, then adds them to `app/Platform/Access/role_templates.php` from `docs/architecture/08`. Run `php artisan access:sync`.

@@ -136,7 +136,7 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 - [x] Audit log _(decision 57)_
 - [x] File storage service (private bucket, signed URLs, virus-scan hook) _(SeaweedFS locally, ClamAV on servers; tenant paths, so the storage half of Phase 1a M2's moved item is done; decisions 58–60)_
 - [x] Number sequences _(API now, screen with the first module that declares a series; decisions 55, 56)_
-- [ ] Approval workflow engine and "My Approvals" inbox
+- [x] Approval workflow engine and "My Approvals" inbox _(engine, API and screen built and tested; the `approvals` flag stays off until the first module defines a workflow; decision 63)_
 - [ ] Custom fields
 
 ### M2 – Messaging and documents

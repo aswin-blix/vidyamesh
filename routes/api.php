@@ -4,6 +4,9 @@ use App\Platform\Access\Http\Controllers\MemberController;
 use App\Platform\Access\Http\Controllers\PermissionController;
 use App\Platform\Access\Http\Controllers\RoleController;
 use App\Platform\Access\Models\Role;
+use App\Platform\Approvals\Http\Controllers\ApprovalController;
+use App\Platform\Approvals\Http\Controllers\DelegationController;
+use App\Platform\Approvals\Http\Controllers\WorkflowController;
 use App\Platform\Audit\Http\Controllers\AuditLogController;
 use App\Platform\Files\Http\Controllers\FileController;
 use App\Platform\Identity\Http\Controllers\DeviceController;
@@ -90,6 +93,25 @@ Route::middleware('tenant')->group(function () {
         Route::get('/', [NumberSeriesController::class, 'index'])->middleware('can:sequences.series.view')->name('index');
         Route::put('/{key}', [NumberSeriesController::class, 'update'])->middleware('can:sequences.series.edit')->name('update');
         Route::put('/{key}/periods/{period}', [NumberSeriesController::class, 'advance'])->middleware('can:sequences.series.edit')->name('advance');
+    });
+
+    // "My Approvals": deciding needs no permission of its own; each step names who decides.
+    Route::middleware(['auth:sanctum', 'member'])->prefix('approvals')->name('approvals.')->group(function () {
+        Route::get('/', [ApprovalController::class, 'index'])->name('index');
+        Route::get('/delegations', [DelegationController::class, 'index'])->name('delegations.index');
+        Route::get('/delegations/candidates', [DelegationController::class, 'candidates'])->name('delegations.candidates');
+        Route::post('/delegations', [DelegationController::class, 'store'])->name('delegations.store');
+        Route::delete('/delegations/{delegation}', [DelegationController::class, 'destroy'])->name('delegations.destroy');
+        Route::get('/{approval}', [ApprovalController::class, 'show'])->name('show');
+        Route::post('/{approval}/approve', [ApprovalController::class, 'approve'])->name('approve');
+        Route::post('/{approval}/reject', [ApprovalController::class, 'reject'])->name('reject');
+        Route::post('/{approval}/cancel', [ApprovalController::class, 'cancel'])->name('cancel');
+    });
+
+    // Who approves what in this school.
+    Route::middleware(['auth:sanctum', 'member'])->prefix('approval-workflows')->name('approval-workflows.')->group(function () {
+        Route::get('/', [WorkflowController::class, 'index'])->middleware('can:approvals.workflow.view')->name('index');
+        Route::put('/{key}', [WorkflowController::class, 'update'])->middleware('can:approvals.workflow.edit')->name('update');
     });
 
     // Files. Who may upload is set by each file category; who may read, by the record the file belongs to.

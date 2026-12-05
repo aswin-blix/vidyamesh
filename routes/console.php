@@ -1,5 +1,6 @@
 <?php
 
+use App\Platform\Approvals\Approvals;
 use App\Platform\Console\Actions\SyncAccessCatalog;
 use App\Platform\Files\FileStorage;
 use App\Platform\Tenancy\Database\Partitions;
@@ -59,5 +60,15 @@ Artisan::command('files:prune', function (SchoolFanOut $schools, FileStorage $st
     $this->info("Unfinished uploads removed: {$removed}.");
 })->purpose('Remove uploads that were started more than a day ago and never confirmed');
 
+Artisan::command('approvals:escalate', function (SchoolFanOut $schools, Approvals $approvals) {
+    $escalated = 0;
+    $schools->eachActiveSchool(function () use ($approvals, &$escalated) {
+        $escalated += $approvals->escalateOverdue(CarbonImmutable::now('UTC'));
+    });
+
+    $this->info("Approval requests escalated: {$escalated}.");
+})->purpose('Hand approval steps that waited too long to their escalation role');
+
 Schedule::command('partitions:ensure')->dailyAt('01:00');
+Schedule::command('approvals:escalate')->hourly();
 Schedule::command('files:prune')->dailyAt('02:00');

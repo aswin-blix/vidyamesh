@@ -71,7 +71,7 @@ it('gives every new school, organization, and the platform its own copy of the d
         ->and(rolesIn(scopeOf('platform')))->toBe($keys(ScopeLevel::Platform));
 
     $principal = Role::on('platform')->where('template_key', 'principal')->where('school_id', $this->chennai->id)->firstOrFail();
-    expect($principal->permissionNames())->toBe(['access.role.manage', 'access.role.view', 'audit.log.view', 'sequences.series.edit', 'sequences.series.view']);
+    expect($principal->permissionNames())->toBe(['access.role.manage', 'access.role.view', 'approvals.workflow.edit', 'approvals.workflow.view', 'audit.log.view', 'sequences.series.edit', 'sequences.series.view']);
 });
 
 it('brings an unedited copy up to date when its template changes, and leaves an edited one alone', function () {
@@ -90,7 +90,7 @@ it('brings an unedited copy up to date when its template changes, and leaves an 
     $result = app(SyncAccessCatalog::class)->handle();
 
     expect($result['roles_updated'])->toBe(1)
-        ->and($copy($this->chennai->id)->permissionNames())->toBe(['access.role.view', 'sequences.series.view'])
+        ->and($copy($this->chennai->id)->permissionNames())->toBe(['access.role.view', 'approvals.workflow.view', 'sequences.series.view'])
         ->and($copy($this->madurai->id)->permissionNames())->toBe([]);
 });
 
