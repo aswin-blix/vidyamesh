@@ -94,12 +94,13 @@ Delivered in three review batches, because the later documents depend on decisio
 - [x] Sentry and health check endpoint _(Sentry is installed and stays off until a DSN is set)_
 
 ### M2 – Tenancy core
-- [ ] `organizations`, `schools`, `domains`, `access_scopes` tables
-- [ ] Tenant context, host resolution, database session settings
-- [ ] `tenantTable()` migration helper that adds columns, indexes, and RLS policies
-- [ ] Database roles (`owner`, `app`, `platform`)
-- [ ] Job, scheduler, cache, storage, and broadcast tenant handling
-- [ ] Isolation test suite and architecture tests (run in CI)
+- [x] `organizations`, `schools`, `domains`, `access_scopes` tables
+- [x] Tenant context, host resolution, database session settings
+- [x] `tenantTable()` migration helper that adds columns, indexes, and RLS policies
+- [x] Database roles (`owner`, `app`, `platform`)
+- [x] Job, scheduler, and cache tenant handling
+- [ ] Storage and broadcast tenant handling _(moved: built with the file storage service and Reverb in Phase 1b, and with users in M3; there is nothing to scope before then)_
+- [x] Isolation test suite and architecture tests (run in CI) _(per-model API tests and the `X-School` header test arrive with users in M3 and the first module)_
 
 ### M3 – Identity and login
 - [ ] Global `users`, memberships, devices and sessions

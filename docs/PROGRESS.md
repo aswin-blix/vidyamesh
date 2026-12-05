@@ -3,29 +3,34 @@
 _Last updated: 05/12/2026_
 
 ## Current phase
-**Phase 1a – Foundation.** Milestone M1 (repository and delivery pipeline) is done locally, except the server deploy, which waits for the hosting decision. Next is M2, the tenancy core.
+**Phase 1a – Foundation.** M1 (repository and pipeline) and M2 (tenancy core) are done locally. Next is M3, identity and login.
 
 ## Done
 - **Phase 0** approved on 05/12/2026, merged to `main`, tagged `phase-0-approved`.
-- **Phase 1a M1** on branch `phase-1a/foundation`:
-  - One Laravel 13 project at the repository root with the Vue 3 app in `resources/js` (decision 30)
-  - Local services in Docker: PostgreSQL 16, Redis 7, Gotenberg, Mailpit
-  - Health endpoint `GET /api/v1/health` (database and Redis), and a status page in English, Tamil, and Hindi
-  - Pint, Larastan (level 8), Pest with first architecture rules, ESLint, bundle-size budget
-  - GitHub Actions workflow for all of the above
-  - Sentry installed, off until a DSN is set
+- **Phase 1a M1:** one Laravel 13 project with the Vue 3 app in `resources/js`; local services in Docker; health endpoint and status page; Pint, Larastan, Pest, ESLint, bundle-size budget; CI workflow; Sentry installed (off).
+- **Phase 1a M2 – tenancy core:**
+  - Three database roles and one connection each: `tenant` (cannot bypass row-level security), `platform` (console only), `owner` (migrations only)
+  - `organizations`, `schools`, `domains`, `access_scopes` tables
+  - `TenantSchema::tenantTable()` and `platformTable()`; forced row-level security on every tenant table
+  - Tenant context from the request host; `BelongsToSchool` and `BelongsToOrganization` traits
+  - Organization lifecycle: pending and deleted are hidden, suspended is read-only
+  - Context carried into queued jobs; scheduled fan-out per school; tenant-prefixed cache
+  - Platform Console actions to create organizations and schools
+  - `GET /api/v1/workspace`: the school's name and branding for the sign-in page
 
 ## Test results (05/12/2026, local)
-- Pest: 8 passed (22 assertions). Pint: passed. Larastan: no errors.
-- ESLint: no errors. Build: passed. Initial JavaScript 55.8 KB gzip (budget 250 KB).
-- `composer audit` and `npm audit`: no known vulnerabilities.
-- Status page opened in a browser and switched to Tamil.
+- Pest: 60 passed (227 assertions), of which 52 are isolation and architecture tests. Pint: passed. Larastan level 8: no errors. ESLint: no errors.
+- Checked by hand on the running server: two schools each answer on their own address, the admin address opens platform scope, an unknown address gives 404.
+
+## What building M2 found
+- Row-level security alone allowed organization scope to save a row pairing its own organization with another organization's school. Fixed with a composite foreign key on every school-scoped table; a test covers it.
+- Failed jobs were configured to be stored in SQLite, a leftover of the framework default. Fixed.
+- A job dispatched as the return value of a closure is sent after the context has ended, and then refuses to run. Documented in `CLAUDE.md`.
 
 ## Next
-1. M2 – Tenancy core: `organizations`, `schools`, `domains`, `access_scopes`; tenant context; `tenantTable()` helper with RLS; database roles; isolation tests
-2. M3 – Identity and login
-3. M4 – Roles and permissions
-4. M5 – App shell and component library
+1. M3 – Identity and login: users, memberships, password and OTP login, 2FA, the membership check on each request, `X-School` for mobile, cross-domain handoff
+2. M4 – Roles and permissions
+3. M5 – App shell and component library
 
 ## Waiting on the product owner
 - Hosting provider (decided after the system runs locally; decision 28). Until then there is no deployed server, deploy pipeline, or backup drill.
@@ -35,10 +40,14 @@ _Last updated: 05/12/2026_
 - Deferred: accounting basis, messaging provider, pricing and plan limits.
 
 ## Known gaps
+- Until M3 there are no users: a request is tied to a school by its address only, and nothing checks who is asking. No tenant data is exposed beyond the school's public name and branding.
+- Storage paths and WebSocket channels are not tenant-scoped yet; neither exists until Phase 1b.
+- The per-model API isolation tests need a real module; today two test-only tables stand in for one.
+- Locally the owner role is a PostgreSQL superuser (the Docker default). Production should use a non-superuser owner; this is to be set in the hosting scripts.
+- If the database connection drops and reconnects in the middle of a request, the tenant settings are lost and the rest of that request sees no rows. It fails closed, but it is not handled gracefully.
 - The CI workflow has not run on GitHub yet.
 - No frontend unit tests yet; there is no frontend logic worth testing until M5.
-- Larastan does not analyse the `config/` folder (framework-generated files).
-- `config/auth.php` still names `App\Models\User`, which does not exist until M3 builds identity.
-- Tamil and Hindi text on the status page is unreviewed.
+- Larastan does not analyse the `config/` folder; `config/auth.php` still names a `User` model that arrives in M3.
+- Tamil and Hindi text is unreviewed.
 - No local S3-compatible store yet (needed in Phase 1b).
 - Gaps carried from Phase 0: Mermaid diagrams unrendered; compliance register and accounting rules unreviewed; estimates unverified.

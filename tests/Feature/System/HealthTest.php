@@ -11,8 +11,8 @@ it('reports ok when the database and Redis respond', function () {
 });
 
 it('reports degraded with status 503 when the database is unreachable', function () {
-    config(['database.connections.pgsql.port' => 1]);
-    DB::purge('pgsql');
+    config(['database.connections.tenant.port' => 1]);
+    DB::purge('tenant');
 
     $this->getJson('/api/v1/health')
         ->assertStatus(503)

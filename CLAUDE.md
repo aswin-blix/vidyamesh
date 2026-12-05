@@ -36,7 +36,17 @@ One Laravel project at the repository root; the Vue app is in `resources/js` (de
 - Frontend checks: `npm run lint`, `npm run build && npm run size`
 - Fix code style: `vendor/bin/pint`
 
-Tests run on the PostgreSQL database `vidyamesh_test`, never SQLite.
+Tests run on the PostgreSQL database `vidyamesh_test`, never SQLite, with the real database roles.
+
+## Tenancy in practice
+
+- A tenant model: `class Student extends Model implements TenantOwnedModel { use BelongsToSchool; use HasPublicId; }` (or `BelongsToOrganization`).
+- A tenant table: `TenantSchema::tenantTable('students', fn (Blueprint $t) => ...)`. A platform table: `TenantSchema::platformTable(...)`. Never `Schema::create`.
+- Never set `organization_id` or `school_id` yourself; the context fills them.
+- Dispatch jobs as a statement inside the context (`Job::dispatch(...);`), never as the return value of a closure.
+- Tenant cache: `TenantCache`, not the `Cache` facade.
+- Cross-tenant reads are only for `app/Platform/Console` actions, through the `platform` connection.
+- Migrations run as the owner role automatically; application code runs as a role that cannot bypass row-level security.
 
 ## Keeping documents current
 

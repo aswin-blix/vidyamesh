@@ -2,6 +2,13 @@
 
 Phase 0 deliverable 3. How Vidyamesh keeps each organization's data separate, how it knows which school a request belongs to, and how that is proven.
 
+> **Built and tested on 05/12/2026 (Phase 1a M2).** Differences from the text below, found while building:
+> - **Composite foreign key added.** Row-level security alone let organization scope write a row pairing its own organization with another organization's school. Every school-scoped table now has a foreign key `(organization_id, school_id) → schools (organization_id, id)`, so the database refuses the pair.
+> - **Jobs** get their context from the queue payload hook and job events, not a per-job middleware (decision 33).
+> - **Host lookup and scheduled fan-out** read through the platform connection (decision 32).
+> - **A dispatch must happen inside the context**, not be returned out of it: Laravel sends a pending dispatch when the object is destroyed.
+> - **`users` and `memberships` policies** (5.4), the `X-School` header, storage paths, and WebSocket channels are built with M3 and Phase 1b.
+
 ## 1. Model
 
 - **Organization** is the tenant: the customer, the billing unit, and the outer boundary of data.

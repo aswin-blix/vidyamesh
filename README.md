@@ -17,6 +17,8 @@ composer setup                  # installs packages, creates .env, migrates, bui
 php artisan serve               # http://localhost:8000
 ```
 
+Each school has its own address. Locally these are `{school}.vidyamesh.localhost:8000`, and the console is `admin.vidyamesh.localhost:8000`; browsers send every `*.localhost` name to your own machine, so nothing needs to be set up.
+
 While changing the web app, run `npm run dev` in a second terminal so pages reload as you edit.
 
 | Service | Local address |
@@ -24,7 +26,7 @@ While changing the web app, run `npm run dev` in a second terminal so pages relo
 | App and API | http://localhost:8000 (API under `/api/v1`) |
 | Health check | http://localhost:8000/api/v1/health |
 | Mailpit (sent email) | http://localhost:58025 |
-| PostgreSQL | `localhost:55432`, user `vidyamesh_owner`, password `secret` |
+| PostgreSQL | `localhost:55432`, password `secret`. Users: `vidyamesh_app` (the application), `vidyamesh_platform` (console), `vidyamesh_owner` (migrations) |
 | Redis | `localhost:56379` |
 | Gotenberg (PDF) | http://localhost:53000 |
 

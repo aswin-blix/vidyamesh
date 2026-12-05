@@ -1,0 +1,99 @@
+<?php
+
+/*
+| Calls that could get around tenant isolation are allowed only in a short,
+| named list of files. Adding a file to a list needs an entry in docs/DECISIONS.md.
+*/
+
+/**
+ * @param  list<string>  $allowed  path prefixes, relative to the project root
+ * @return list<string> "file:line" of each use outside the allowed paths
+ */
+function usesOutside(string $directory, string $pattern, array $allowed): array
+{
+    $root = dirname(__DIR__, 2);
+    $found = [];
+
+    $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator("{$root}/{$directory}", FilesystemIterator::SKIP_DOTS));
+
+    foreach ($files as $file) {
+        if ($file->getExtension() !== 'php') {
+            continue;
+        }
+
+        $relative = substr($file->getPathname(), strlen($root) + 1);
+
+        foreach ($allowed as $prefix) {
+            if (str_starts_with($relative, $prefix)) {
+                continue 2;
+            }
+        }
+
+        foreach (file($file->getPathname()) ?: [] as $number => $line) {
+            if (preg_match($pattern, $line) === 1) {
+                $found[] = $relative.':'.($number + 1);
+            }
+        }
+    }
+
+    return $found;
+}
+
+it('never removes the tenant scope from a query', function () {
+    expect(usesOutside('app', '/withoutGlobalScopes?\(/', []))->toBe([]);
+});
+
+it('uses the cross-tenant platform connection only in the console and the two named classes', function () {
+    $pattern = '/(->on|::on|connection|setConnection)\(\s*[\'"]platform[\'"]/';
+
+    expect(usesOutside('app', $pattern, [
+        'app/Platform/Console/',
+        'app/Platform/Tenancy/DomainResolver.php',
+        'app/Platform/Tenancy/Queue/SchoolFanOut.php',
+    ]))->toBe([]);
+});
+
+it('never uses the owner connection in application code', function () {
+    expect(usesOutside('app', '/(->on|::on|connection|setConnection)\(\s*[\'"]owner[\'"]/', []))->toBe([]);
+});
+
+it('writes raw SQL only in the tenancy database layer', function () {
+    $pattern = '/DB::(table|select|selectOne|statement|unprepared|raw|insert|update|delete)\(|(where|select|orderBy|having|groupBy|from)Raw\(/';
+
+    expect(usesOutside('app', $pattern, [
+        'app/Platform/Tenancy/Database/',
+    ]))->toBe([]);
+});
+
+it('keeps business modules away from the shared cache', function () {
+    // Modules use TenantCache, which prefixes every key with the organization and school.
+    if (! is_dir(dirname(__DIR__, 2).'/app/Modules')) {
+        expect(true)->toBeTrue();
+
+        return;
+    }
+
+    expect(usesOutside('app/Modules', '/Cache::|[^a-zA-Z_>]cache\(/', []))->toBe([]);
+});
+
+it('creates tables only through the tenancy schema helper', function () {
+    // The framework's queue tables, and the two tables that are their own tenant boundary.
+    expect(usesOutside('database/migrations', '/Schema::create\(/', [
+        'database/migrations/0001_01_01_000001_platform_create_jobs_tables.php',
+        'database/migrations/2026_12_05_000000_tenancy_create_organizations_and_schools_tables.php',
+    ]))->toBe([]);
+});
+
+it('makes every model that uses a tenancy trait declare the tenant contract', function () {
+    $missing = [];
+
+    foreach (usesOutside('app', '/^\s*use (BelongsToSchool|BelongsToOrganization|TenantOwned);/', ['app/Platform/Tenancy/Concerns/']) as $location) {
+        $file = dirname(__DIR__, 2).'/'.explode(':', $location)[0];
+
+        if (! str_contains((string) file_get_contents($file), 'implements TenantOwnedModel')) {
+            $missing[] = $location;
+        }
+    }
+
+    expect($missing)->toBe([]);
+});

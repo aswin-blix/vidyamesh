@@ -8,3 +8,6 @@ parameters:
         - bootstrap/app.php
         - database
         - routes
+        # The probe models here are the only users of the tenancy traits until the first module exists.
+        - tests/Support
+        - tests/TestCase.php
