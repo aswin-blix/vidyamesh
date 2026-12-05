@@ -30,6 +30,12 @@ final class TenantCache
         $this->cache->put($this->key($key), $value, $seconds);
     }
 
+    /** Store only if the key is not there yet. Atomic, so two workers cannot both claim it. */
+    public function add(string $key, mixed $value, int $seconds): bool
+    {
+        return $this->cache->add($this->key($key), $value, $seconds);
+    }
+
     /**
      * @template T
      *

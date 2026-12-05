@@ -26,7 +26,8 @@
                 </button>
                 <AppBreadcrumbs class="flex-grow-1 min-w-0" />
                 <div class="ms-auto d-flex align-items-center gap-2">
-                    <!-- Search, notifications, approvals and the year switcher arrive behind feature flags (decision 52). -->
+                    <!-- Search and the year switcher arrive behind feature flags (decision 52). -->
+                    <NotificationBell v-if="session.feature('notifications')" />
                     <PlaceSwitcher :me="me" />
                     <ProfileMenu :me="me" />
                 </div>
@@ -53,6 +54,7 @@ import { trapFocus } from '@/utils/focusTrap';
 import { menuItems } from '../navigation';
 import { placeName } from '../places';
 import AppBreadcrumbs from '../shell/AppBreadcrumbs.vue';
+import NotificationBell from '../shell/NotificationBell.vue';
 import PlaceSwitcher from '../shell/PlaceSwitcher.vue';
 import ProfileMenu from '../shell/ProfileMenu.vue';
 import SideNav from '../shell/SideNav.vue';
@@ -62,7 +64,7 @@ const SMALL = window.matchMedia('(max-width: 991.98px)');
 /** The frame around every signed-in page: menu, top bar, and the page itself. */
 export default {
     name: 'AppLayout',
-    components: { AppBreadcrumbs, AppIcon, PlaceSwitcher, ProfileMenu, SideNav },
+    components: { AppBreadcrumbs, AppIcon, NotificationBell, PlaceSwitcher, ProfileMenu, SideNav },
     data() {
         return { isSmall: SMALL.matches, releaseFocus: null };
     },
@@ -71,6 +73,9 @@ export default {
         ...mapStores(useUiStore),
         ui() {
             return this.uiStore;
+        },
+        session() {
+            return useSessionStore();
         },
         items() {
             return menuItems(this.$router.getRoutes(), useSessionStore());

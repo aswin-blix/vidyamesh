@@ -21,6 +21,15 @@ Each school has its own address. Locally these are `{school}.vidyamesh.localhost
 
 While changing the web app, run `npm run dev` in a second terminal so pages reload as you edit.
 
+Messages (the bell, emails, the fake SMS and WhatsApp driver) go through the queue. Run a worker and the scheduler in two more terminals; sign-in codes come first:
+
+```sh
+php artisan queue:work --queue=critical,messaging,default
+php artisan schedule:work
+```
+
+SMS, WhatsApp and calls cost credit. To try them locally, add some to a school, for example `php artisan messaging:topup sri-vidya-chennai sms 500 --note="Local testing"`. The fake driver writes each message to the log instead of sending it; a number ending in 0000 is treated as wrong, and one ending in 1111 never reports delivery.
+
 ### Sign in with the demo data
 
 `php artisan db:seed` loads two trusts, three schools and seven people with their roles (local only). After pulling new code, run `php artisan migrate` and `php artisan access:sync` to update the database, permissions and default roles; if the files bucket is missing, `php artisan files:prepare-bucket` makes it. Every password is `Vidyamesh-Demo-2027`.

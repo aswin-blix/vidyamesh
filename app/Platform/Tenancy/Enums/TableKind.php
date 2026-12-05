@@ -7,4 +7,6 @@ enum TableKind
 {
     case Organization;
     case School;
+    /** An organization's row that may belong to one of its schools (school_id null: organization-wide). A school sees its own rows and the organization-wide ones. */
+    case OrganizationOrSchool;
 }

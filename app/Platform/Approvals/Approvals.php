@@ -7,6 +7,8 @@ use App\Platform\Approvals\Contracts\ApprovalHandler;
 use App\Platform\Approvals\Contracts\ApprovalSubject;
 use App\Platform\Approvals\Enums\Decision;
 use App\Platform\Approvals\Enums\RequestStatus;
+use App\Platform\Approvals\Events\ApprovalDecided;
+use App\Platform\Approvals\Events\ApprovalStepStarted;
 use App\Platform\Approvals\Models\ApprovalAction;
 use App\Platform\Approvals\Models\ApprovalRequest;
 use App\Platform\Approvals\Models\ApprovalStep;
@@ -19,7 +21,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use LogicException;
@@ -156,6 +157,7 @@ final class Approvals
 
             $this->finish($request, RequestStatus::Approved);
             $this->handler($request)->approved($request);
+            event(new ApprovalDecided($request, RequestStatus::Approved, $userId, $comment));
 
             return $request;
         });
@@ -320,6 +322,8 @@ final class Approvals
         $people = $step['user_id'] !== null ? [$step['user_id']] : $this->approvers->holdersOf((int) $step['role_id']);
 
         if (array_diff($people, [$request->requested_by]) !== []) {
+            event(new ApprovalStepStarted($request, $this->withStandIns($people, $request)));
+
             return;
         }
 
@@ -327,8 +331,20 @@ final class Approvals
         $request->forceFill(['escalated_to_role_id' => $principal])->save();
         $this->act($request, Decision::Escalated, null, comment: 'no_approver');
         $this->audit->record('approval.escalated', $request, new: ['step' => $request->current_step, 'reason' => 'no_approver'], label: $request->title);
-        // The School Admin is told through the messaging pipeline once it exists (decision 63).
-        Log::warning('Approval step has nobody to approve it; sent to the Principal.', ['request' => $request->ulid, 'step' => $request->current_step]);
+
+        $principals = $principal === null ? [] : $this->approvers->holdersOf($principal);
+        event(new ApprovalStepStarted($request, $this->withStandIns($principals, $request), unassignedRoleId: $step['role_id']));
+    }
+
+    /**
+     * @param  list<int>  $people
+     * @return list<int> these people and whoever stands in for them today, never the requester
+     */
+    private function withStandIns(array $people, ApprovalRequest $request): array
+    {
+        $everyone = array_unique([...$people, ...$this->approvers->delegatesFor($people)]);
+
+        return array_values(array_diff($everyone, [$request->requested_by]));
     }
 
     /** @return ?Step */
@@ -395,6 +411,7 @@ final class Approvals
         $this->audit->record("approval.{$decision->value}", $request, new: ['step' => $request->current_step, 'on_behalf_of' => $onBehalfOf], reason: $comment, label: $request->title);
         $this->finish($request, $status);
         $this->handler($request)->rejected($request);
+        event(new ApprovalDecided($request, $status, $actor, $comment));
 
         return $request;
     }

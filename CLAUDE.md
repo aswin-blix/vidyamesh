@@ -78,6 +78,14 @@ Tests run on the PostgreSQL database `vidyamesh_test`, never SQLite, with the re
 - Do the real work only in the handler's `approved()` / `rejected()`, never before. If no step applies, the request is approved at once and the handler runs.
 - Turn on the `approvals` flag in `config/features.php` with the first workflow, and add a browser journey for it.
 
+## Messaging in practice
+
+- A module declares each message in its provider: `MessageTemplates::define(new TemplateDefinition(key, MessageCategory::Service, ['name', 'amount'], [Channel::InApp, Channel::Email, …]))`, with default wording in `lang/{en,ta,hi}/message_templates.php` under the key, per channel (`{{ name }}` placeholders). Add the name under `messaging.template_names` in `lang/en/messaging.php`.
+- Send with `app(Messaging::class)->toUsers($userIds)` (or `toMembers($membershipIds)`, or `to($recipients)` for a module's own `MessageRecipient`) `->about($record)->template($key, $variables)->send();` Never call a channel driver or `Mail` from a module.
+- Transactional messages cannot be switched off; service and promotional ones can, per channel. Quiet hours hold everything but in-app unless the priority is `Emergency`.
+- SMS, WhatsApp and calls are charged to the school's credit and need the school's approved provider template; without either, the pipeline skips the channel and logs why.
+- In tests, set the time (quiet hours, IST) and use `ChannelDrivers::use()` with a recording driver to see what was handed over; read results from the `messages` table.
+
 ## Custom fields in practice
 
 - An entity that takes custom fields: the model implements `HasCustomFieldValues` (`customFieldEntity()`), uses `HasCustomFields`, and its table has a nullable jsonb `custom_fields` column. Register it in the module's provider: `CustomFields::entity(new CustomFieldEntity('student', Student::class, 'students.title', viewPermission, editPermission, sensitivePermission))`. Turn on the `custom_fields` flag with the first one.

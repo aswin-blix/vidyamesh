@@ -76,6 +76,32 @@ final class Approvers
         return $ids;
     }
 
+    /**
+     * @param  list<int>  $userIds
+     * @return list<int> people standing in for any of these people today
+     */
+    public function delegatesFor(array $userIds): array
+    {
+        if ($userIds === []) {
+            return [];
+        }
+
+        $today = $this->today();
+
+        /** @var list<int> $ids */
+        $ids = ApprovalDelegation::query()
+            ->whereIn('delegator_id', $userIds)
+            ->whereDate('starts_on', '<=', $today)
+            ->whereDate('ends_on', '>=', $today)
+            ->pluck('delegate_id')
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        return $ids;
+    }
+
     /** Today in India: delegations are by calendar day. */
     public function today(): string
     {

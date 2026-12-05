@@ -28,6 +28,9 @@ final class TenantSchema
     private const SCHOOL_RULE = 'organization_id = (SELECT app_org()) '
         ."AND (school_id = (SELECT app_school()) OR (SELECT app_scope()) = 'organization')";
 
+    private const ORGANIZATION_OR_SCHOOL_RULE = 'organization_id = (SELECT app_org()) '
+        ."AND (school_id IS NULL OR school_id = (SELECT app_school()) OR (SELECT app_scope()) = 'organization')";
+
     /**
      * Create a tenant-owned table. The callback adds the table's own columns;
      * id, ulid, organization_id and (for school tables) school_id are added first.
@@ -52,6 +55,12 @@ final class TenantSchema
                 // such as (school_id, student_id) → (school_id, id).
                 $blueprint->unique(['school_id', 'id']);
                 $blueprint->index(['organization_id', 'school_id']);
+            } elseif ($kind === TableKind::OrganizationOrSchool) {
+                $blueprint->unsignedBigInteger('school_id')->nullable();
+                $blueprint->foreign(['organization_id', 'school_id'])
+                    ->references(['organization_id', 'id'])->on('schools');
+                $blueprint->unique(['organization_id', 'id']);
+                $blueprint->index(['organization_id', 'school_id']);
             } else {
                 $blueprint->unique(['organization_id', 'id']);
             }
@@ -59,7 +68,11 @@ final class TenantSchema
             $columns($blueprint);
         });
 
-        self::enforceIsolation($table, $kind === TableKind::School ? self::SCHOOL_RULE : self::ORGANIZATION_RULE);
+        self::enforceIsolation($table, match ($kind) {
+            TableKind::School => self::SCHOOL_RULE,
+            TableKind::OrganizationOrSchool => self::ORGANIZATION_OR_SCHOOL_RULE,
+            TableKind::Organization => self::ORGANIZATION_RULE,
+        });
     }
 
     /**
@@ -87,6 +100,15 @@ final class TenantSchema
         // FORCE makes the policy apply to the table's owner too.
         DB::statement("ALTER TABLE {$table} FORCE ROW LEVEL SECURITY");
         DB::statement("CREATE POLICY {$policy} ON {$table} USING ({$rule}) WITH CHECK ({$rule})");
+    }
+
+    /**
+     * The standard school policy, for a school table that tenantTable() cannot create:
+     * a partitioned one, which needs its partition column in the primary key.
+     */
+    public static function isolateBySchool(string $table): void
+    {
+        self::enforceIsolation($table, self::SCHOOL_RULE);
     }
 
     /**

@@ -140,7 +140,7 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 - [x] Custom fields _(engine, API, settings screen and form component built and tested; the `custom_fields` flag stays off until the first module registers an entity; decision 64)_
 
 ### M2 – Messaging and documents
-- [ ] Messaging pipeline with channel adapters (in-app, email, fake SMS/WhatsApp/voice), templates, credit wallet metering
+- [x] Messaging pipeline with channel adapters (in-app, email, fake SMS/WhatsApp/voice), templates, credit wallet metering _(decisions 65, 66; push in the next item)_
 - [ ] Push notifications (FCM) and Reverb real-time channel
 - [ ] Document template engine with Gotenberg, QR verification page
 

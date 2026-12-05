@@ -162,6 +162,8 @@ const STATUS_CLASSES = {
     expired: 'text-bg-secondary',
 };
 
+const BOXES = ['waiting', 'mine', 'decided'];
+
 const emptyForm = () => ({ delegate: '', startsOn: todayIso(), endsOn: null, reason: '' });
 
 /** "My Approvals": what waits for me, what I asked for, and what I decided, across every module. */
@@ -170,7 +172,7 @@ export default {
     components: { AppDrawer, AppTabs, DataTable, DateField, EmptyState, PageHeader, SelectField, TextField },
     data() {
         return {
-            box: 'waiting',
+            box: BOXES.includes(this.$route.query.box) ? this.$route.query.box : 'waiting',
             requests: [],
             total: 0,
             page: 1,
@@ -218,6 +220,10 @@ export default {
         },
     },
     watch: {
+        // The bell links to a box; following it while already here changes the box.
+        '$route.query.box'(box) {
+            if (BOXES.includes(box)) this.box = box;
+        },
         box() {
             this.page = 1;
             this.load();

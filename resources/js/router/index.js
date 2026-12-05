@@ -29,6 +29,12 @@ const appRoutes = [
         meta: { title: 'nav.approvals', parent: 'home', nav: { icon: 'inbox', order: 20 }, feature: 'approvals' },
     },
     {
+        path: 'messages',
+        name: 'messages',
+        component: () => import('@/pages/messaging/MessagesPage.vue'),
+        meta: { title: 'nav.messages', parent: 'home', nav: { icon: 'bell', order: 60 }, permission: 'messaging.log.view' },
+    },
+    {
         path: 'settings/custom-fields',
         name: 'custom-fields',
         component: () => import('@/pages/settings/CustomFieldsPage.vue'),

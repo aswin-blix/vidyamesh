@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 final class Partitions
 {
     /** Tables partitioned by month. Each migration that creates one adds it here. */
-    public const MONTHLY = ['login_events', 'audit_logs'];
+    public const MONTHLY = ['login_events', 'audit_logs', 'messages', 'notifications'];
 
     /** Create the partition for the given month and the following months, if missing. */
     public static function ensureMonthly(string $table, CarbonInterface $from, int $monthsAhead): int

@@ -19,6 +19,10 @@
             <TwoFactorPanel />
         </div>
 
+        <div v-if="showPreferences" class="card card-body mb-4">
+            <NotificationPreferencesPanel />
+        </div>
+
         <section class="card card-body" aria-labelledby="account-devices">
             <div class="d-flex justify-content-between align-items-center gap-2">
                 <h2 id="account-devices" class="h5 mb-0">{{ $t('home.devices.title') }}</h2>
@@ -66,17 +70,22 @@ import { useSessionStore } from '@/stores/session';
 import { confirmAction } from '@/utils/confirm';
 import { formatDateTime } from '@/utils/format';
 import { notifyError, notifySuccess } from '@/utils/notify';
+import NotificationPreferencesPanel from './NotificationPreferencesPanel.vue';
 import TwoFactorPanel from './TwoFactorPanel.vue';
 
 /** The person's own account: their details, two-step sign-in, and where they are signed in. */
 export default {
     name: 'AccountPage',
-    components: { ErrorState, LoadingState, PageHeader, TwoFactorPanel },
+    components: { ErrorState, LoadingState, NotificationPreferencesPanel, PageHeader, TwoFactorPanel },
     data() {
         return { devices: [], loading: true, busy: false, error: null };
     },
     computed: {
-        ...mapState(useSessionStore, ['me']),
+        ...mapState(useSessionStore, ['me', 'activeMembership', 'feature']),
+        /** Message choices are kept per organization, so they are shown in a school or organization, not on the platform. */
+        showPreferences() {
+            return this.feature('notifications') && this.activeMembership && this.activeMembership.type !== 'platform';
+        },
     },
     created() {
         this.loadDevices();

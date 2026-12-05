@@ -14,7 +14,7 @@ it('tells the screen what the person may do in this school', function () {
     $this->signIn(self::HOST_CHENNAI, 'priya@srividya.example')
         ->get('/api/v1/me')
         ->assertOk()
-        ->assertJsonPath('data.permissions', ['access.role.manage', 'access.role.view', 'approvals.workflow.edit', 'approvals.workflow.view', 'audit.log.view', 'custom_fields.field.manage', 'custom_fields.field.view', 'sequences.series.edit', 'sequences.series.view'])
+        ->assertJsonPath('data.permissions', ['access.role.manage', 'access.role.view', 'approvals.workflow.edit', 'approvals.workflow.view', 'audit.log.view', 'custom_fields.field.manage', 'custom_fields.field.view', 'messaging.log.view', 'messaging.template.edit', 'messaging.template.view', 'messaging.wallet.view', 'sequences.series.edit', 'sequences.series.view'])
         ->assertJsonPath('data.two_factor_required', false);
 });
 

@@ -3,7 +3,7 @@
 namespace App\Platform\Identity;
 
 use App\Platform\Identity\Contracts\IdentityNotifier;
-use App\Platform\Identity\Notifications\DirectIdentityNotifier;
+use App\Platform\Identity\Notifications\ChannelIdentityNotifier;
 use App\Platform\Identity\Store\AccessToken;
 use App\Platform\Identity\Store\IdentityUserProvider;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -19,7 +19,7 @@ class IdentityServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->bind(IdentityNotifier::class, DirectIdentityNotifier::class);
+        $this->app->bind(IdentityNotifier::class, ChannelIdentityNotifier::class);
     }
 
     public function boot(): void

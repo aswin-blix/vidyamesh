@@ -7,8 +7,8 @@
 */
 
 return [
-    // The bell in the top bar. Arrives with the messaging pipeline (Phase 1b).
-    'notifications' => (bool) env('FEATURE_NOTIFICATIONS', false),
+    // The bell in the top bar and message choices on the account page (messaging pipeline, decision 65).
+    'notifications' => (bool) env('FEATURE_NOTIFICATIONS', true),
 
     // Search across the school (Ctrl+K). Arrives when there is something to search.
     'search' => (bool) env('FEATURE_SEARCH', false),

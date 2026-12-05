@@ -3,7 +3,27 @@
 _Last updated: 05/12/2026_
 
 ## Current phase
-**Phase 1b – Platform**, M1 (platform engines, part 1). M1 is complete: audit log, number sequences, file storage, approval workflow engine and "My Approvals" inbox, custom fields. Next: M2 (messaging pipeline, push and real-time, document templates with Gotenberg).
+**Phase 1b – Platform**, M2 (platform engines, part 2). M1 is complete. M2 part A, the messaging pipeline, is done. Next: part B (FCM push and Reverb real-time), then part C (document templates with Gotenberg and the QR verification page).
+
+### Phase 1b M2 so far
+- **Messaging pipeline** (decisions 65, 66): tables `message_templates`, `message_batches`, `messages` and `notifications` (both partitioned by month), `notification_preferences`, `credit_wallets` and `credit_transactions` (append-only). The last two use a new table kind, `OrganizationOrSchool`: a school sees its own rows and its trust's. Modules declare messages in code with default wording in en, ta and hi. A send makes one batch and one queued job per person, on the `messaging` queue (`critical` for urgent ones). For each person, in order:
+  - duplicate check (10 minutes)
+  - their language
+  - in-app at once
+  - quiet hours (21:00–07:00 IST unless they chose otherwise)
+  - opt-outs (never for transactional messages)
+  - the category's channels in turn until one is accepted; an emergency goes to all at once
+- SMS, WhatsApp and calls are charged to credit before the provider gets them and refunded if it refuses. The school's credit is used first, then the trust's. Without credit, or without the school's approved DLT or WhatsApp template, the channel is skipped and the reason logged. Wallet holders hear once a day when credit runs out. A wrong number moves to the next channel at once and raises `AddressReportedInvalid`; a missing delivery report does so after the channel's wait (`messaging:check-receipts`, every minute). SMS, WhatsApp and voice have only the fake driver, which is refused in production. Credit is added with `messaging:topup`, a console action on the platform connection.
+- Approvals now send messages: waiting (to approvers and their stand-ins), approved, rejected, expired (to the requester), and "nobody can approve" (to holders of `approvals.workflow.edit`). This replaces the log warning.
+- Sign-in codes and reset texts go through the SMS channel driver, but not the school pipeline and not to a wallet (decision 66). `DirectIdentityNotifier` is removed.
+- API: the bell (`/notifications`, unread count, mark read, mark all read), `/me/notification-preferences`, and under `/messaging` the log (`messaging.log.view`; numbers and emails shown in part), wallets and their history (`messaging.wallet.view`) and wording per channel and language (`messaging.template.view` / `.edit`). Wording may use only the message's own placeholders, each change is a new version, and changes are audited.
+- Screens: the **bell** in the top bar (polls every minute while the page is visible; real-time comes in part B). **Messages to you** on the account page. A **Messages** page with three tabs: sent messages, wording, credit. The `notifications` flag is now on.
+- Tests (end of part A):
+  - Pest: 280 passed (11 for the pipeline, 7 for the messaging API)
+  - Larastan, Pint and ESLint clean
+  - Translations: 499 keys in en, ta and hi
+  - Build passes; initial JavaScript 114.3 KB gzip
+  - Playwright: 14 passed (2 new: changing a message's Tamil wording; message choices and the bell)
 
 ### Phase 1b M1 so far
 - **Audit log** (decision 57): `audit_logs` partitioned by month, append-only even for the platform role. Each entry holds the person, anyone impersonating them, IP, request ID, what changed (old and new values of changed fields only; sensitive values written as `[hidden]`), and an optional reason (`AuditLogger::because()`). An `Auditable` trait for models; role changes, role deletion and changes to a member's roles are logged. API `GET /api/v1/audit-logs` (filters: person, action, record, dates in IST) under `audit.log.view`, and an **Audit log** screen with a details drawer.
@@ -105,7 +125,10 @@ _Last updated: 05/12/2026_
 - Platform roles cannot be managed on screen yet; that is the Super Admin console (Phase 1b).
 - Permissions are worked out per request, not cached (decision 47).
 - The framework's queue tables (`jobs`, `failed_jobs`) are readable by the application role across tenants; payloads hold IDs, not records.
-- No SMS is sent; codes go to the log (decision 40). Reset emails are really sent (Mailpit locally).
+- No SMS is sent: the only SMS driver is the fake one, which writes to the log (decision 65). Reset emails are really sent (Mailpit locally). Until a provider is chosen, a text-message sign-in code cannot be sent in production (the fake driver is refused there).
+- Provider delivery-report webhooks are not built; they arrive with the first real provider. Push is not sent yet (part B).
+- A paid template's approval status is set by the school itself on the wording screen, after it registers the template with the provider; nothing checks it with the provider.
+- If a message job fails after the in-app message went and is retried, the in-app message can arrive twice.
 - Two-step setup shows the key as text and an `otpauth:` link, not a QR code. A QR code needs a small library and a decision entry.
 - All Tamil and Hindi text is a machine-assisted draft that a native reader must review before schools use it.
 - `GET /me` has no school branding yet (Phase 1b); the shell shows the school's name and a letter mark.

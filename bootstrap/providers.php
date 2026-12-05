@@ -6,6 +6,7 @@ use App\Platform\Audit\AuditServiceProvider;
 use App\Platform\CustomFields\CustomFieldsServiceProvider;
 use App\Platform\Files\FilesServiceProvider;
 use App\Platform\Identity\IdentityServiceProvider;
+use App\Platform\Messaging\MessagingServiceProvider;
 use App\Platform\Sequences\SequencesServiceProvider;
 use App\Platform\Tenancy\TenancyServiceProvider;
 use App\Providers\AppServiceProvider;
@@ -20,4 +21,5 @@ return [
     FilesServiceProvider::class,
     ApprovalsServiceProvider::class,
     CustomFieldsServiceProvider::class,
+    MessagingServiceProvider::class,
 ];

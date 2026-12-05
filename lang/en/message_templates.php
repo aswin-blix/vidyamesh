@@ -1,0 +1,33 @@
+<?php
+
+// Default wording of the messages modules send (decision 65). A school can change it per channel and language.
+// Placeholders are written {{ name }}.
+return [
+    'messaging' => [
+        'no_credit' => [
+            'in_app' => ['subject' => '{{ channel }} credit has run out', 'body' => 'Messages that should have gone by {{ channel }} are going by other channels instead. Ask Vidyamesh to add credit.'],
+            'email' => ['subject' => '{{ channel }} credit has run out', 'body' => "Your school's {{ channel }} credit has run out. Messages that should have gone by {{ channel }} are going by other channels instead.\n\nAsk Vidyamesh to add credit."],
+        ],
+    ],
+    'approvals' => [
+        'waiting' => [
+            'in_app' => ['subject' => 'Waiting for your approval', 'body' => '{{ requester }} asked: {{ title }}'],
+            'email' => ['subject' => 'Waiting for your approval: {{ title }}', 'body' => "{{ requester }} asked for your approval:\n\n{{ title }}\n\nOpen My approvals in Vidyamesh to decide."],
+        ],
+        'approved' => [
+            'in_app' => ['subject' => 'Approved: {{ title }}', 'body' => 'Your request was approved and has been carried out.'],
+            'email' => ['subject' => 'Approved: {{ title }}', 'body' => "Your request was approved and has been carried out:\n\n{{ title }}"],
+        ],
+        'rejected' => [
+            'in_app' => ['subject' => 'Not approved: {{ title }}', 'body' => '{{ decided_by }}: {{ comment }}'],
+            'email' => ['subject' => 'Not approved: {{ title }}', 'body' => "Your request was not approved:\n\n{{ title }}\n\n{{ decided_by }} wrote: {{ comment }}"],
+        ],
+        'expired' => [
+            'in_app' => ['subject' => 'Closed: {{ title }}', 'body' => 'The record changed while your request waited, so nothing was done. Ask again if it is still needed.'],
+        ],
+        'no_approver' => [
+            'in_app' => ['subject' => 'Nobody can approve a step', 'body' => 'Nobody holds {{ role }}, so "{{ title }}" went to the Principal. Give the role to someone, or change the approval steps.'],
+            'email' => ['subject' => 'Nobody can approve a step', 'body' => "Nobody here holds the role {{ role }}, so this request went to the Principal:\n\n{{ title }}\n\nGive the role to someone, or change the approval steps."],
+        ],
+    ],
+];

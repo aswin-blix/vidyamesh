@@ -15,6 +15,11 @@ use App\Platform\Identity\Http\Controllers\LoginController;
 use App\Platform\Identity\Http\Controllers\MeController;
 use App\Platform\Identity\Http\Controllers\PasswordController;
 use App\Platform\Identity\Http\Controllers\TwoFactorController;
+use App\Platform\Messaging\Http\Controllers\MessageLogController;
+use App\Platform\Messaging\Http\Controllers\MessageTemplateController;
+use App\Platform\Messaging\Http\Controllers\NotificationController;
+use App\Platform\Messaging\Http\Controllers\PreferenceController;
+use App\Platform\Messaging\Http\Controllers\WalletController;
 use App\Platform\Sequences\Http\Controllers\NumberSeriesController;
 use App\Platform\System\Http\Controllers\HealthController;
 use App\Platform\Tenancy\Http\Controllers\WorkspaceController;
@@ -125,6 +130,26 @@ Route::middleware('tenant')->group(function () {
             Route::put('/{entity}/{field}', [CustomFieldController::class, 'update'])->name('update');
             Route::post('/{entity}/{field}/archive', [CustomFieldController::class, 'archive'])->name('archive');
             Route::post('/{entity}/{field}/restore', [CustomFieldController::class, 'restore'])->name('restore');
+        });
+    });
+
+    // Messaging: the person's own bell and choices, and the school's log, credit and wording.
+    Route::middleware(['auth:sanctum', 'member'])->group(function () {
+        Route::prefix('notifications')->name('notifications.')->group(function () {
+            Route::get('/', [NotificationController::class, 'index'])->name('index');
+            Route::get('/unread', [NotificationController::class, 'unread'])->name('unread');
+            Route::post('/read-all', [NotificationController::class, 'readAll'])->name('read-all');
+            Route::post('/{notification}/read', [NotificationController::class, 'read'])->name('read');
+        });
+        Route::get('/me/notification-preferences', [PreferenceController::class, 'show'])->name('preferences.show');
+        Route::put('/me/notification-preferences', [PreferenceController::class, 'update'])->name('preferences.update');
+
+        Route::prefix('messaging')->name('messaging.')->group(function () {
+            Route::get('/messages', [MessageLogController::class, 'index'])->middleware('can:messaging.log.view')->name('messages');
+            Route::get('/wallets', [WalletController::class, 'index'])->middleware('can:messaging.wallet.view')->name('wallets');
+            Route::get('/wallets/transactions', [WalletController::class, 'transactions'])->middleware('can:messaging.wallet.view')->name('transactions');
+            Route::get('/templates', [MessageTemplateController::class, 'index'])->middleware('can:messaging.template.view')->name('templates.index');
+            Route::put('/templates/{key}/{channel}/{language}', [MessageTemplateController::class, 'update'])->middleware('can:messaging.template.edit')->name('templates.update');
         });
     });
 

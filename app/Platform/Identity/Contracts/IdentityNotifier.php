@@ -5,8 +5,8 @@ namespace App\Platform\Identity\Contracts;
 use App\Platform\Identity\Models\User;
 
 /**
- * Delivers the messages sign-in depends on. The messaging pipeline takes this
- * over in Phase 1b (docs/DECISIONS.md, decision 40).
+ * Delivers the messages sign-in depends on, through the channel drivers but not the
+ * school messaging pipeline (docs/DECISIONS.md, decision 66).
  */
 interface IdentityNotifier
 {

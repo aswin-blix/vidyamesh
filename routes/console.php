@@ -2,9 +2,14 @@
 
 use App\Platform\Approvals\Approvals;
 use App\Platform\Console\Actions\SyncAccessCatalog;
+use App\Platform\Console\Actions\TopUpCredit;
 use App\Platform\Files\FileStorage;
+use App\Platform\Messaging\DeliveryReceipts;
+use App\Platform\Messaging\Enums\Channel;
 use App\Platform\Tenancy\Database\Partitions;
 use App\Platform\Tenancy\Queue\SchoolFanOut;
+use Brick\Math\Exception\MathException;
+use Brick\Money\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Filesystem\AwsS3V3Adapter;
 use Illuminate\Support\Facades\Artisan;
@@ -69,6 +74,40 @@ Artisan::command('approvals:escalate', function (SchoolFanOut $schools, Approval
     $this->info("Approval requests escalated: {$escalated}.");
 })->purpose('Hand approval steps that waited too long to their escalation role');
 
+Artisan::command('messaging:topup {school : The school\'s slug} {channel : sms, whatsapp or voice} {amount : Rupees, such as 5000.00} {--note= : Why, such as the invoice number}', function (TopUpCredit $topUp) {
+    $input = array_map(fn ($value) => is_string($value) ? $value : '', $this->arguments());
+    $note = $this->option('note');
+    $channel = Channel::tryFrom($input['channel']);
+
+    if ($channel === null || ! $channel->isPaid()) {
+        $this->error('The channel must be sms, whatsapp or voice.');
+
+        return 1;
+    }
+
+    try {
+        $entry = $topUp->handle($input['school'], $channel, Money::of($input['amount'], 'INR'), is_string($note) && $note !== '' ? $note : 'Top-up');
+    } catch (InvalidArgumentException|MathException $exception) {
+        $this->error($exception->getMessage());
+
+        return 1;
+    }
+
+    $this->info("Added ₹{$entry->amount}. The {$channel->value} balance is now ₹{$entry->balance_after}.");
+
+    return 0;
+})->purpose('Add message credit to a school\'s wallet for a paid channel');
+
+Artisan::command('messaging:check-receipts', function (SchoolFanOut $schools, DeliveryReceipts $receipts) {
+    $moved = 0;
+    $schools->eachActiveSchool(function () use ($receipts, &$moved) {
+        $moved += $receipts->expireOverdue(CarbonImmutable::now('UTC'));
+    });
+
+    $this->info("Messages with no delivery receipt moved to the next channel: {$moved}.");
+})->purpose('Treat messages still waiting for a delivery receipt past their wait as failed and try the next channel');
+
 Schedule::command('partitions:ensure')->dailyAt('01:00');
 Schedule::command('approvals:escalate')->hourly();
 Schedule::command('files:prune')->dailyAt('02:00');
+Schedule::command('messaging:check-receipts')->everyMinute()->withoutOverlapping();

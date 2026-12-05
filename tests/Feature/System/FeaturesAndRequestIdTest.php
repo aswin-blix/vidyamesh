@@ -4,7 +4,6 @@ use Illuminate\Support\Facades\Log;
 
 it('tells the screen which features are on', function () {
     $this->seedPeople();
-    config(['features.notifications' => true]);
 
     $this->signIn(self::HOST_CHENNAI, 'priya@srividya.example')
         ->get('/api/v1/me')
@@ -14,9 +13,9 @@ it('tells the screen which features are on', function () {
         ->assertJsonPath('data.features.gallery', false);
 });
 
-it('keeps every unfinished feature off by default', function () {
+it('keeps every unfinished feature off by default, and finished ones on', function () {
     expect(require base_path('config/features.php'))
-        ->notifications->toBeFalse()
+        ->notifications->toBeTrue()
         ->search->toBeFalse()
         ->approvals->toBeFalse()
         ->custom_fields->toBeFalse()
