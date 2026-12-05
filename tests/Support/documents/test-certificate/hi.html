@@ -1,0 +1,6 @@
+<h1>{{ school.name }}</h1>
+<p class="no">क्रमांक {{ document.number }} · दिनांक {{ document.date|date }}</p>
+<p>{{ student.name }}, कक्षा {{ student.class }}, से {{ fee.amount|inr }} ({{ fee.amount|words('hi') }}) प्राप्त हुए।</p>
+<p>आधार: {{ student.aadhaar|mask_aadhaar }}</p>
+{{ document.verification_url|qr(80) }}
+<p class="code">{{ document.verification_code }}</p>

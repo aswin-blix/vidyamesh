@@ -87,6 +87,15 @@ Tests run on the PostgreSQL database `vidyamesh_test`, never SQLite, with the re
 - Push goes with every in-app message, in the in-app wording; device tokens are set only through `DeviceRegistry`. Live updates use private channels named by school (`school.{school}.user.{user}`, public IDs) and authorised in `PersonalChannel`; a new channel kind needs the same check. Broadcast only IDs; screens fetch the record through the API.
 - In tests, set the time (quiet hours, IST) and use `ChannelDrivers::use()` with a recording driver to see what was handed over; read results from the `messages` table.
 
+## Documents in practice
+
+- A module declares each document in its provider: `DocumentTypes::define(new DocumentType(key, label, [new DataField('student.name', 'Student name', 'Kavya Murugan'), …], resource_path('documents/<key>'), viewPermission, issuePermission, keepFile: true, paper: new Paper('A4')))`, with default templates `{en,ta,hi}.html` (and `style.css`) in that folder. `school` and `document` are built in; don't declare them.
+- Issue inside the school's context, with the user set: `app(Documents::class)->generate($key, $subjectModel, $data, $number, $holderName, $language)`. Take the number from `Sequences::next()` in the same transaction. Never write `generated_documents` or the PDF yourself.
+- Templates are Twig in a sandbox: `{{ field }}`, `{% if %}`, `{% for %}`, `{% set %}`, and the filters `inr`, `words`, `date`, `mask_aadhaar`, `qr`, `image`. Print Aadhaar only through `mask_aadhaar`. Put `{{ document.verification_url|qr }}` on anything someone may need to check.
+- A wrong document is cancelled with a reason (`Documents::cancel`), never changed. The PDF is served through `/api/v1/documents/{id}/pdf` after the type's view permission.
+- Tests use the real Gotenberg (`docker compose up -d --wait`); bind `Tests\Support\RecordingGotenberg` to read the page that was drawn, and `PdfFonts::read()` to check which letters each embedded font drew.
+- Turn on the `documents` flag with the first module that defines a document type, and add a browser journey for issuing it.
+
 ## Custom fields in practice
 
 - An entity that takes custom fields: the model implements `HasCustomFieldValues` (`customFieldEntity()`), uses `HasCustomFields`, and its table has a nullable jsonb `custom_fields` column. Register it in the module's provider: `CustomFields::entity(new CustomFieldEntity('student', Student::class, 'students.title', viewPermission, editPermission, sensitivePermission))`. Turn on the `custom_fields` flag with the first one.

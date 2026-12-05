@@ -142,7 +142,7 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 ### M2 – Messaging and documents
 - [x] Messaging pipeline with channel adapters (in-app, email, fake SMS/WhatsApp/voice), templates, credit wallet metering _(decisions 65, 66; push in the next item)_
 - [x] Push notifications (FCM) and Reverb real-time channel _(decisions 67, 68; fake push driver until a Firebase project exists)_
-- [ ] Document template engine with Gotenberg, QR verification page
+- [x] Document template engine with Gotenberg, QR verification page _(the editor screen stays behind the `documents` flag until the first module issues a document; Tamil amounts in words wait for a native reader)_
 
 ### M3 – Super Admin
 - [ ] Platform console (`admin` host), 2FA enforced

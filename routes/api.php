@@ -9,6 +9,9 @@ use App\Platform\Approvals\Http\Controllers\DelegationController;
 use App\Platform\Approvals\Http\Controllers\WorkflowController;
 use App\Platform\Audit\Http\Controllers\AuditLogController;
 use App\Platform\CustomFields\Http\Controllers\CustomFieldController;
+use App\Platform\Documents\Http\Controllers\DocumentTemplateController;
+use App\Platform\Documents\Http\Controllers\GeneratedDocumentController;
+use App\Platform\Documents\Http\Controllers\VerificationController;
 use App\Platform\Files\Http\Controllers\FileController;
 use App\Platform\Identity\Http\Controllers\DeviceController;
 use App\Platform\Identity\Http\Controllers\LoginController;
@@ -158,6 +161,27 @@ Route::middleware('tenant')->group(function () {
             Route::put('/templates/{key}/{channel}/{language}', [MessageTemplateController::class, 'update'])->middleware('can:messaging.template.edit')->name('templates.update');
         });
     });
+
+    // Document templates of this school, and the documents it issued (decision 71).
+    Route::middleware(['auth:sanctum', 'member'])->group(function () {
+        Route::prefix('document-templates')->name('document-templates.')->group(function () {
+            Route::get('/', [DocumentTemplateController::class, 'index'])->middleware('can:documents.template.view')->name('index');
+            Route::get('/{key}/{language}', [DocumentTemplateController::class, 'show'])->middleware('can:documents.template.view')->name('show');
+            Route::middleware('can:documents.template.edit')->group(function () {
+                Route::post('/{key}/{language}/preview', [DocumentTemplateController::class, 'preview'])->middleware('throttle:document-preview')->name('preview');
+                Route::post('/{key}/{language}', [DocumentTemplateController::class, 'publish'])->name('publish');
+                Route::post('/{key}/{language}/reset', [DocumentTemplateController::class, 'reset'])->name('reset');
+            });
+        });
+        Route::prefix('documents')->name('documents.')->group(function () {
+            Route::get('/{document}', [GeneratedDocumentController::class, 'show'])->can('view', 'document')->name('show');
+            Route::get('/{document}/pdf', [GeneratedDocumentController::class, 'pdf'])->can('view', 'document')->name('pdf');
+            Route::post('/{document}/cancel', [GeneratedDocumentController::class, 'cancel'])->can('cancel', 'document')->name('cancel');
+        });
+    });
+
+    // Anyone holding a printed document can check it, without signing in.
+    Route::get('/verify/{code}', VerificationController::class)->middleware('throttle:verify')->name('documents.verify');
 
     // Files. Who may upload is set by each file category; who may read, by the record the file belongs to.
     Route::middleware(['auth:sanctum', 'member', 'throttle:uploads'])->prefix('files')->name('files.')->group(function () {

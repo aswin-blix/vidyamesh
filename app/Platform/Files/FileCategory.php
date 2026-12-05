@@ -11,6 +11,7 @@ final readonly class FileCategory
     /**
      * @param  array<string, list<string>>  $types  real content type => allowed file name extensions
      * @param  ?string  $uploadPermission  permission needed to upload; null for any member here
+     * @param  bool  $serverOnly  only the server stores files of this kind (issued documents); browsers may not upload them
      */
     public function __construct(
         public string $key,
@@ -18,6 +19,7 @@ final readonly class FileCategory
         public int $maxBytes,
         public ?string $uploadPermission = null,
         public bool $thumbnails = false,
+        public bool $serverOnly = false,
     ) {}
 
     public function allows(string $mime): bool

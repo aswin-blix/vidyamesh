@@ -9,6 +9,7 @@ return [
         'approvals' => 'Approvals',
         'custom_fields' => 'Custom fields',
         'messaging' => 'Messages',
+        'documents' => 'Documents',
     ],
     'access.role.view' => 'See roles and who holds them',
     'access.role.manage' => 'Create and change roles, and give them to people',
@@ -21,6 +22,8 @@ return [
     'custom_fields.field.manage' => 'Add, change, order and remove the extra fields on forms',
     'messaging.template.view' => 'See the wording of messages the school sends, and their provider details',
     'messaging.template.edit' => 'Change the wording of messages and record their DLT and WhatsApp approvals',
+    'documents.template.view' => 'See the layout of documents the school prints: receipts, certificates, report cards',
+    'documents.template.edit' => 'Change the layout of printed documents and go back to the default',
     'messaging.log.view' => 'See every message sent, to whom, on which channel, and what it cost',
     'messaging.wallet.view' => 'See SMS, WhatsApp and voice credit and how it was spent',
 ];

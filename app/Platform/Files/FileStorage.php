@@ -90,6 +90,72 @@ final class FileStorage
         ];
     }
 
+    /**
+     * Store a file the server made itself (an issued document's PDF). It needs no virus scan:
+     * nothing in it came from a browser as a file.
+     */
+    public function storeGenerated(FileCategory $category, string $name, string $bytes, string $mime, int $userId): StoredFile
+    {
+        $context = $this->tenancy->require();
+
+        if (! $context->isSchool() || ! $category->allows($mime) || strlen($bytes) > $category->maxBytes) {
+            throw new LogicException('This file cannot be stored in that category.');
+        }
+
+        $school = School::query()->findOrFail($context->schoolId);
+        $organization = Organization::query()->findOrFail($context->organizationId);
+        $now = CarbonImmutable::now('UTC');
+
+        $file = new StoredFile([
+            'disk' => self::DISK,
+            'path' => "org/{$organization->ulid}/school/{$school->ulid}/{$category->key}/{$now->format('Y/m')}/".strtolower((string) Str::ulid()),
+            'original_name' => $this->safeName($name),
+            'category' => $category->key,
+            'uploaded_by' => $userId,
+        ]);
+
+        if (! $this->disk()->put($file->path, $bytes, ['ContentType' => $mime])) {
+            throw new RuntimeException('The file could not be stored.');
+        }
+
+        $file->forceFill([
+            'mime' => $mime,
+            'size_bytes' => strlen($bytes),
+            'checksum' => hash('sha256', $bytes),
+            'uploaded_at' => $now,
+            'scan_status' => ScanStatus::Clean,
+            'scanned_at' => $now,
+        ])->save();
+
+        return $file;
+    }
+
+    /** The bytes of a stored file of this school's, for the server's own use (drawing a document again). */
+    public function contents(StoredFile $file): string
+    {
+        if (! $file->isUploaded() || $file->scan_status === ScanStatus::Infected) {
+            throw new LogicException('This file has nothing to read.');
+        }
+
+        return (string) $this->disk()->get($file->path);
+    }
+
+    /**
+     * A clean picture of this school's, by its public ID, as a data URI to put inside a document
+     * (decision 71). Null for anything else: another school's file, a non-picture, or one too large.
+     */
+    public function inlineImage(string $ulid): ?string
+    {
+        $file = StoredFile::query()->where('ulid', $ulid)->first();
+
+        if ($file === null || ! $file->isScannedClean() || $file->mime === null
+            || ! in_array($file->mime, ['image/jpeg', 'image/png', 'image/webp'], true) || (int) $file->size_bytes > 2_000_000) {
+            return null;
+        }
+
+        return 'data:'.$file->mime.';base64,'.base64_encode((string) $this->disk()->get($file->path));
+    }
+
     /** Check what really arrived in the bucket. A file that breaks the rules is removed. */
     public function confirm(StoredFile $file): StoredFile
     {

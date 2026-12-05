@@ -3,7 +3,7 @@
 _Last updated: 05/12/2026_
 
 ## Current phase
-**Phase 1b – Platform**, M2 (platform engines, part 2). M1 is complete. M2 parts A (messaging pipeline) and B (push and live updates) are done. Next: part C (document templates with Gotenberg and the QR verification page).
+**Phase 1b – Platform**, M2 (platform engines, part 2). M1 is complete. M2 parts A (messaging pipeline), B (push and live updates) and C (document templates and the QR verification page) are done. Next: M3 (Super Admin console).
 
 ### Phase 1b M2 so far
 - **Messaging pipeline** (decisions 65, 66): tables `message_templates`, `message_batches`, `messages` and `notifications` (both partitioned by month), `notification_preferences`, `credit_wallets` and `credit_transactions` (append-only). The last two use a new table kind, `OrganizationOrSchool`: a school sees its own rows and its trust's. Modules declare messages in code with default wording in en, ta and hi. A send makes one batch and one queued job per person, on the `messaging` queue (`critical` for urgent ones). For each person, in order:
@@ -31,6 +31,19 @@ _Last updated: 05/12/2026_
   - Larastan, Pint and ESLint clean
   - Initial JavaScript 114.6 KB gzip
   - Playwright: 14 passed, three runs in a row
+  - `composer audit` and `npm audit`: no advisories
+- **Document templates** (decisions 69–71): `twig/twig` (sandbox) and `chillerlan/php-qrcode` added; Gotenberg pinned to 8.40.0 with JavaScript off and Chromium allowed to read only its own temporary files, so a template cannot load anything from outside or from the internal network. Modules declare document types in code (`DocumentTypes::define`): the fields they provide with sample values, default templates per language, who may see and issue them, the paper, and whether the PDF is kept. Tables `document_templates` (one row per published version; the database refuses changes except which version is active) and `generated_documents` (only the file and the cancel columns can change; nothing is deleted).
+  - Templates run in Twig's sandbox: `if`, `for`, `set`, listed filters, no functions or methods, everything escaped. Filters: `inr` (₹ with Indian grouping), `words` (Indian system, English and Hindi), `date` (DD/MM/YYYY, IST), `mask_aadhaar`, `qr` (SVG inside the page) and `image` (a clean picture of this school's, inside the page).
+  - Every template also gets `school.*` and `document.*` (number, date, verification code and address). `Documents::generate()` takes the data, the number and the holder's name, fills the school's active template or the default, has Gotenberg draw it and keeps the PDF as a server-stored file (category `documents.issued`, which browsers may not upload to). Types that keep no file are drawn again from the same template version and saved data.
+  - Publishing checks the template by drawing it with the sample data; a mistake comes back with its line. Preview gives a PDF without saving anything. Going back to the default keeps the school's versions. All audited.
+  - API: `/document-templates` (list, show, preview, publish, reset; `documents.template.view` / `.edit`, Principal VE, Vice Principal V, School Admin VE per document 08), `/documents/{id}` and `/{id}/pdf` (the type's view permission) and `/{id}/cancel` (its issue permission, reason required). Public `GET /api/v1/verify/{code}` on the school's address (20 a minute per address) says genuine or cancelled with only what is printed on the paper; another school's address and the app's address know nothing of it.
+  - Screens: the public **Check a document** page at `/verify/{code}` (works now), and **Settings → Document templates** with an editor (fields with samples, filters, preview in the page, publish, history, go back to the default), behind the new `documents` flag (off) until the first module issues a document.
+  - Checked by hand: a Hindi fee certificate issued from the server and drawn by Gotenberg (conjuncts such as क्रमांक and प्राप्त, ₹ grouping, masked Aadhaar and the QR code all correct); its QR address opened the check page, which said genuine; a Tamil layout made, previewed and published in the editor; a typo refused with its line. The temporary document type and its rows were removed afterwards.
+- Tests (end of part C):
+  - Pest: 296 passed (10 for documents, with the real Gotenberg: a Hindi PDF whose Devanagari letters are checked in its embedded font, cancel and check, drawing again from a version, versions, permissions, refused uploads, inline pictures across schools). The tests found that amounts with paise failed in words; fixed.
+  - Larastan, Pint and ESLint clean; translations: 561 keys in en, ta and hi
+  - Initial JavaScript 118.6 KB gzip
+  - Playwright: 15 passed (1 new: the check page with an unknown code, and in Hindi)
   - `composer audit` and `npm audit`: no advisories
 
 ### Phase 1b M1 so far
@@ -137,7 +150,9 @@ _Last updated: 05/12/2026_
 - Provider delivery-report webhooks are not built; they arrive with the first real provider. Push has only been tested against a faked FCM; there is no Firebase project yet.
 - A paid template's approval status is set by the school itself on the wording screen, after it registers the template with the provider; nothing checks it with the provider.
 - If a message job fails after the in-app message went and is retried, the in-app message can arrive twice.
-- Two-step setup shows the key as text and an `otpauth:` link, not a QR code. A QR code needs a small library and a decision entry.
+- Two-step setup shows the key as text and an `otpauth:` link, not a QR code. The QR library is now in the project (decision 70), so this is a small change for later.
+- Documents: amounts in words are in English and Hindi only; Tamil waits for a native reader (decision 71). No default templates ship yet, because no module issues documents; each module brings its own. The school's logo is not yet a template field (the logo arrives with the setup wizard, M4). Bulk generation (a whole class's report cards) and barcodes come with the modules that need them.
+- A verification code is checked by anyone who has it, by design; it is 16 characters from 32 (80 bits), and the check is limited to 20 a minute per address.
 - All Tamil and Hindi text is a machine-assisted draft that a native reader must review before schools use it.
 - `GET /me` has no school branding yet (Phase 1b); the shell shows the school's name and a letter mark.
 - The chosen language is remembered in the browser, not saved to the person's account (`users.locale` exists but nothing writes it yet).

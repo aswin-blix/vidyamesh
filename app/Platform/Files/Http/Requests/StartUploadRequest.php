@@ -22,7 +22,12 @@ class StartUploadRequest extends FormRequest
             return true; // rules() answers with a validation error
         }
 
-        $permission = FileCategories::get($key)->uploadPermission;
+        $category = FileCategories::get($key);
+        if ($category->serverOnly) {
+            return false;
+        }
+
+        $permission = $category->uploadPermission;
 
         return $permission === null || (bool) $this->user()?->can($permission);
     }

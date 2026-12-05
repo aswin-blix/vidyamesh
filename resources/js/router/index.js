@@ -41,6 +41,19 @@ const appRoutes = [
         meta: { title: 'nav.customFields', parent: 'home', nav: { icon: 'columns', order: 90 }, permission: 'custom_fields.field.view', feature: 'custom_fields' },
     },
     {
+        path: 'settings/document-templates',
+        name: 'document-templates',
+        component: () => import('@/pages/settings/DocumentTemplatesPage.vue'),
+        meta: { title: 'nav.documentTemplates', parent: 'home', nav: { icon: 'file', order: 91 }, permission: 'documents.template.view', feature: 'documents' },
+    },
+    {
+        path: 'settings/document-templates/:key/:language',
+        name: 'document-template',
+        component: () => import('@/pages/settings/DocumentTemplateEditor.vue'),
+        props: (route) => ({ typeKey: route.params.key, language: route.params.language }),
+        meta: { title: 'documents.editorTitle', parent: 'document-templates', permission: 'documents.template.view', feature: 'documents' },
+    },
+    {
         path: 'audit-log',
         name: 'audit',
         component: () => import('@/pages/audit/AuditLogPage.vue'),
@@ -88,6 +101,13 @@ const routes = [
         path: '/auth/handoff',
         name: 'handoff',
         component: () => import('@/pages/auth/HandoffLanding.vue'),
+    },
+    {
+        // A printed document's QR code opens this, on the school's own address. No sign-in.
+        path: '/verify/:code',
+        name: 'verify-document',
+        component: () => import('@/pages/public/VerifyDocument.vue'),
+        props: true,
     },
     {
         path: '/status',

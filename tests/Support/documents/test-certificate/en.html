@@ -1,0 +1,7 @@
+<h1>{{ school.name }}</h1>
+<p class="no">No. {{ document.number }} · {{ document.date|date }}</p>
+<p>Received from {{ student.name }} of class {{ student.class }} the sum of {{ fee.amount|inr }} ({{ fee.amount|words }}).</p>
+<p>Aadhaar: {{ student.aadhaar|mask_aadhaar }}</p>
+<ul>{% for line in fee.lines %}<li>{{ line.head }}: {{ line.amount|inr }}</li>{% endfor %}</ul>
+{{ document.verification_url|qr(80) }}
+<p class="code">{{ document.verification_code }}</p>

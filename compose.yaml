@@ -33,10 +33,18 @@ services:
       timeout: 3s
       retries: 10
 
+  # PDF rendering (decision 71). Templates are written by schools, so Chromium runs without
+  # JavaScript and may load nothing but the files sent with each request.
   gotenberg:
-    image: gotenberg/gotenberg:8
+    image: gotenberg/gotenberg:8.40.0
+    command: ["gotenberg", "--chromium-disable-javascript=true", "--chromium-allow-list=^file:///tmp/.*"]
     ports:
       - "${FORWARD_GOTENBERG_PORT:-53000}:3000"
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:3000/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
   mailpit:
     image: axllent/mailpit:latest
