@@ -107,6 +107,11 @@ final class CustomFields
 
     public function maySeeSensitive(string $entity): bool
     {
+        // Sensitive fields (an Aadhaar number, for one) stay hidden from support signed in as someone (decision 76).
+        if (app(Tenancy::class)->current()?->isImpersonated() === true) {
+            return false;
+        }
+
         return app(PermissionResolver::class)->has(self::entityDefinition($entity)->sensitivePermission);
     }
 

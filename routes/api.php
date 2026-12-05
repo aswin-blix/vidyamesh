@@ -9,6 +9,7 @@ use App\Platform\Approvals\Http\Controllers\DelegationController;
 use App\Platform\Approvals\Http\Controllers\WorkflowController;
 use App\Platform\Audit\Http\Controllers\AuditLogController;
 use App\Platform\Console\Http\Controllers\DomainController;
+use App\Platform\Console\Http\Controllers\ImpersonationController;
 use App\Platform\Console\Http\Controllers\ImplementationController;
 use App\Platform\Console\Http\Controllers\OrganizationController;
 use App\Platform\Console\Http\Controllers\PlanController;
@@ -26,6 +27,7 @@ use App\Platform\Identity\Http\Controllers\DeviceController;
 use App\Platform\Identity\Http\Controllers\LoginController;
 use App\Platform\Identity\Http\Controllers\MeController;
 use App\Platform\Identity\Http\Controllers\PasswordController;
+use App\Platform\Identity\Http\Controllers\SupportSessionController;
 use App\Platform\Identity\Http\Controllers\TwoFactorController;
 use App\Platform\Messaging\Http\Controllers\MessageLogController;
 use App\Platform\Messaging\Http\Controllers\MessageTemplateController;
@@ -66,27 +68,33 @@ Route::middleware('tenant')->group(function () {
             Route::post('/otp/verify', [LoginController::class, 'verifyCode'])->name('auth.otp.verify');
             Route::post('/two-factor', [LoginController::class, 'twoFactor'])->name('auth.two-factor');
             Route::post('/handoff/redeem', [MeController::class, 'redeem'])->name('auth.handoff.redeem');
+            Route::post('/impersonation/redeem', [SupportSessionController::class, 'redeem'])->name('auth.impersonation.redeem');
             Route::post('/password/forgot', [PasswordController::class, 'forgot'])->name('auth.password.forgot');
             Route::post('/password/reset', [PasswordController::class, 'reset'])->name('auth.password.reset');
         });
 
         Route::middleware(['auth:sanctum', 'member:personal,setup'])->group(function () {
             Route::post('/logout', [LoginController::class, 'logout'])->name('auth.logout');
-            Route::post('/handoff', [MeController::class, 'handoff'])->name('auth.handoff');
             Route::put('/locale', [MeController::class, 'updateLocale'])->name('auth.locale');
-            Route::put('/password', [PasswordController::class, 'change'])->name('auth.password.change');
             Route::get('/devices', [DeviceController::class, 'index'])->name('auth.devices');
             Route::put('/devices/current/push-token', [DeviceController::class, 'pushToken'])->name('auth.devices.push-token');
-            Route::delete('/devices/others', [DeviceController::class, 'destroyOthers'])->name('auth.devices.others');
-            Route::delete('/devices/{device}', [DeviceController::class, 'destroy'])->name('auth.devices.destroy');
-            Route::post('/2fa/enable', [TwoFactorController::class, 'enable'])->name('auth.2fa.enable');
-            Route::post('/2fa/confirm', [TwoFactorController::class, 'confirm'])->name('auth.2fa.confirm');
-            Route::post('/2fa/disable', [TwoFactorController::class, 'disable'])->name('auth.2fa.disable');
-            Route::post('/2fa/recovery-codes', [TwoFactorController::class, 'regenerateRecoveryCodes'])->name('auth.2fa.recovery-codes');
+
+            // Not for support signed in as someone (decision 76).
+            Route::middleware('not-impersonating')->group(function () {
+                Route::post('/handoff', [MeController::class, 'handoff'])->name('auth.handoff');
+                Route::put('/password', [PasswordController::class, 'change'])->name('auth.password.change');
+                Route::delete('/devices/others', [DeviceController::class, 'destroyOthers'])->name('auth.devices.others');
+                Route::delete('/devices/{device}', [DeviceController::class, 'destroy'])->name('auth.devices.destroy');
+                Route::post('/2fa/enable', [TwoFactorController::class, 'enable'])->name('auth.2fa.enable');
+                Route::post('/2fa/confirm', [TwoFactorController::class, 'confirm'])->name('auth.2fa.confirm');
+                Route::post('/2fa/disable', [TwoFactorController::class, 'disable'])->name('auth.2fa.disable');
+                Route::post('/2fa/recovery-codes', [TwoFactorController::class, 'regenerateRecoveryCodes'])->name('auth.2fa.recovery-codes');
+            });
         });
 
         Route::middleware(['auth:sanctum', 'member'])->group(function () {
-            Route::post('/switch', [MeController::class, 'switch'])->name('auth.switch');
+            Route::post('/switch', [MeController::class, 'switch'])->middleware('not-impersonating')->name('auth.switch');
+            Route::post('/impersonation/exit', [SupportSessionController::class, 'exit'])->name('auth.impersonation.exit');
         });
     });
 
@@ -102,6 +110,8 @@ Route::middleware('tenant')->group(function () {
         Route::delete('/roles/{role}', [RoleController::class, 'destroy'])->can('delete', 'role')->name('roles.destroy');
         Route::get('/members', [MemberController::class, 'index'])->middleware('can:access.role.view')->name('members.index');
         Route::put('/members/{membership}/roles', [MemberController::class, 'updateRoles'])->middleware('can:access.role.manage')->name('members.roles');
+        // When Vidyamesh support signed in as someone here (decision 76).
+        Route::get('/support-sessions', [SupportSessionController::class, 'index'])->middleware('can:access.impersonation.view')->name('support-sessions');
     });
 
     // The organization's own subscription and what its plan includes (decision 73).
@@ -250,6 +260,14 @@ Route::middleware('tenant')->group(function () {
         });
         Route::put('/schools/{school}/implementation/{key}', [ImplementationController::class, 'update'])
             ->middleware('can:platform.implementation.manage')->where('key', '[a-z0-9_]+')->name('implementation.update');
+
+        // Signing in as a school user for support (decision 76).
+        Route::middleware('can:platform.impersonation.start')->group(function () {
+            Route::get('/schools/{school}/people', [ImpersonationController::class, 'people'])->name('impersonations.people');
+            Route::get('/impersonations', [ImpersonationController::class, 'index'])->name('impersonations.index');
+            Route::post('/impersonations', [ImpersonationController::class, 'store'])->middleware('throttle:impersonations')->name('impersonations.store');
+            Route::delete('/impersonations/{session}', [ImpersonationController::class, 'destroy'])->name('impersonations.destroy');
+        });
     });
 
     // The public sign-up, only on the app address (decision 74). The private link's key comes in a header.

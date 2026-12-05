@@ -55,6 +55,12 @@ final readonly class TenantContext
         return $this->scope === ScopeLevel::School;
     }
 
+    /** Vidyamesh support is signed in as the user (decision 76). */
+    public function isImpersonated(): bool
+    {
+        return $this->impersonatorId !== null;
+    }
+
     /** @return array{scope: string, organization_id: ?int, school_id: ?int, academic_year_id: ?int, user_id: ?int, impersonator_id: ?int} */
     public function toArray(): array
     {

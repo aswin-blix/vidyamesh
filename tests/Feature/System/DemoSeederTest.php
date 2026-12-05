@@ -10,7 +10,7 @@ it('loads demo people who can sign in at their own schools, and can be run twice
         ->post('/api/v1/auth/login', ['login' => '9876543210', 'password' => DemoIdentitySeeder::PASSWORD])
         ->assertOk()
         ->assertJsonCount(2, 'data.memberships')
-        ->assertJsonPath('data.permissions', ['access.role.manage', 'access.role.view', 'approvals.workflow.edit', 'approvals.workflow.view', 'audit.log.view', 'custom_fields.field.manage', 'custom_fields.field.view', 'documents.template.edit', 'documents.template.view', 'messaging.log.view', 'messaging.template.edit', 'messaging.template.view', 'messaging.wallet.view', 'sequences.series.edit', 'sequences.series.view']);
+        ->assertJsonPath('data.permissions', ['access.impersonation.view', 'access.role.manage', 'access.role.view', 'approvals.workflow.edit', 'approvals.workflow.view', 'audit.log.view', 'custom_fields.field.manage', 'custom_fields.field.view', 'documents.template.edit', 'documents.template.view', 'messaging.log.view', 'messaging.template.edit', 'messaging.template.view', 'messaging.wallet.view', 'sequences.series.edit', 'sequences.series.view']);
 
     $this->browser('sri-vidya-chennai.vidyamesh.localhost')
         ->post('/api/v1/auth/login', ['login' => 'arun@bharathi.example', 'password' => DemoIdentitySeeder::PASSWORD])

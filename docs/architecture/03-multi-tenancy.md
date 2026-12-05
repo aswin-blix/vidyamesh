@@ -38,7 +38,7 @@ A single object, `TenantContext`, holds the answer to "who is asking, and inside
 | `schoolId` | Set for school scope |
 | `academicYearId` | The year the user is working in (defaults to the school's active year). Unused until academic years exist. |
 | `userId` | The authenticated user |
-| `impersonatorId` | Set during an impersonation session (impersonation is not built yet; Super Admin console part E) |
+| `impersonatorId` | The Vidyamesh staff member during a support session (decision 76); set by the `member` middleware from the running session |
 
 It is an immutable value held by the `Tenancy` service, which is cleared at the end of every request and job, so it can never survive from one request to the next. Code reads it. Only the tenancy layer sets it: `ResolveTenant` (from the host), the `member` middleware (adds the user), the queue bridge (restores it for a job), `SchoolFanOut` (scheduled work), and `Tenancy::run()`, which puts back the previous context when its callback ends, even on failure.
 
@@ -49,7 +49,7 @@ The context is worked out on the server from things the client cannot forge.
 ### Web
 1. The request host is looked up in the `domains` table by `DomainResolver` (cached for 5 minutes; a status or domain change clears it at once): `stmarys.vidyamesh.in` → organization 12, school 31. An unknown host, an unverified custom domain, and a pending or deleted organization all answer 404 alike.
 2. The user is authenticated from the session cookie.
-3. The user must have an active membership in that school, **or** an organization-level membership in its organization, **or** a valid impersonation session (not built yet). Otherwise the answer is 403. The device behind the session must not have been signed out (decision 39), and idle limits apply.
+3. The user must have an active membership in that school, **or** an organization-level membership in its organization, **or** a running support session for that membership (decision 76), which keeps it to that one membership and ends with a 401 when its time is up or it is ended. Otherwise the answer is 403. The device behind the session must not have been signed out (decision 39), and idle limits apply.
 4. The context is set to that school. The academic year will come from the user's saved choice, validated against the school.
 
 Special hosts:

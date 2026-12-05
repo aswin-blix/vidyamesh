@@ -15,7 +15,10 @@
             <p class="small text-body-secondary mt-3 mb-0">{{ $t('account.details.help') }}</p>
         </section>
 
-        <div class="card card-body mb-4">
+        <!-- In a support session the person's sign-in settings stay theirs (decision 76). -->
+        <p v-if="me.impersonation" class="alert alert-info">{{ $t('account.supportSession') }}</p>
+
+        <div v-if="!me.impersonation" class="card card-body mb-4">
             <TwoFactorPanel />
         </div>
 
@@ -23,7 +26,7 @@
             <NotificationPreferencesPanel />
         </div>
 
-        <section class="card card-body" aria-labelledby="account-devices">
+        <section v-if="!me.impersonation" class="card card-body" aria-labelledby="account-devices">
             <div class="d-flex justify-content-between align-items-center gap-2">
                 <h2 id="account-devices" class="h5 mb-0">{{ $t('home.devices.title') }}</h2>
                 <button v-if="devices.length > 1" type="button" class="btn btn-link btn-sm" :disabled="busy" @click="signOutOthers">
@@ -88,7 +91,7 @@ export default {
         },
     },
     created() {
-        this.loadDevices();
+        if (!this.me?.impersonation) this.loadDevices();
     },
     methods: {
         formatDateTime,

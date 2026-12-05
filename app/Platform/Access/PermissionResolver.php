@@ -18,7 +18,8 @@ use App\Platform\Tenancy\Tenancy;
  * On the admin host: the platform roles.
  *
  * Runs on the tenant connection, so row-level security still decides which
- * roles can be seen. Worked out once per request (decision 47).
+ * roles can be seen. Worked out once per request (decision 47). During a support
+ * session, permissions declared `'impersonation' => false` are left out (decision 76).
  */
 final class PermissionResolver
 {
@@ -28,6 +29,7 @@ final class PermissionResolver
     public function __construct(
         private readonly Tenancy $tenancy,
         private readonly ActiveMembership $active,
+        private readonly PermissionRegistry $registry,
     ) {}
 
     public function has(string $permission): bool
@@ -64,11 +66,20 @@ final class PermissionResolver
     /** @return array{permissions: list<string>, two_factor: bool} */
     private function resolve(Membership $membership): array
     {
-        if ($this->tenancy->current() === null) {
+        $context = $this->tenancy->current();
+
+        if ($context === null) {
             return ['permissions' => [], 'two_factor' => false];
         }
 
-        return $this->memo[$membership->id] ??= $this->load($this->membershipIds($membership));
+        $resolved = $this->memo[$membership->id] ??= $this->load($this->membershipIds($membership));
+
+        // Support signed in as this person does not get what they must not do for them (decision 76).
+        if ($context->isImpersonated()) {
+            $resolved['permissions'] = array_values(array_diff($resolved['permissions'], $this->registry->blockedWhileImpersonating()));
+        }
+
+        return $resolved;
     }
 
     /**

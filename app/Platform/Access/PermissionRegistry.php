@@ -14,10 +14,13 @@ final class PermissionRegistry
 {
     private const NAME = '/^[a-z][a-z_]*\.[a-z][a-z_]*\.[a-z][a-z_]*$/';
 
-    /** @var array<string, array{module: string, sensitive: bool, levels: list<ScopeLevel>}>|null */
+    /** @var array<string, array{module: string, sensitive: bool, impersonation: bool, levels: list<ScopeLevel>}>|null */
     private ?array $permissions = null;
 
-    /** @return array<string, array{module: string, sensitive: bool, levels: list<ScopeLevel>}> */
+    /** @param  list<string>|null  $files  the permission files to read; every area's and module's when null */
+    public function __construct(private readonly ?array $files = null) {}
+
+    /** @return array<string, array{module: string, sensitive: bool, impersonation: bool, levels: list<ScopeLevel>}> */
     public function all(): array
     {
         return $this->permissions ??= $this->load();
@@ -33,9 +36,23 @@ final class PermissionRegistry
         return in_array($level, $this->all()[$name]['levels'] ?? [], true);
     }
 
+    /**
+     * Permissions Vidyamesh support does not hold while signed in as someone (decision 76).
+     *
+     * @return list<string>
+     */
+    public function blockedWhileImpersonating(): array
+    {
+        return array_keys(array_filter($this->all(), fn (array $p) => ! $p['impersonation']));
+    }
+
     /** @return list<string> */
     public function files(): array
     {
+        if ($this->files !== null) {
+            return $this->files;
+        }
+
         $root = app_path();
 
         return [
@@ -44,13 +61,13 @@ final class PermissionRegistry
         ];
     }
 
-    /** @return array<string, array{module: string, sensitive: bool, levels: list<ScopeLevel>}> */
+    /** @return array<string, array{module: string, sensitive: bool, impersonation: bool, levels: list<ScopeLevel>}> */
     private function load(): array
     {
         $permissions = [];
 
         foreach ($this->files() as $file) {
-            /** @var array<string, array{levels?: list<string>, sensitive?: bool}> $entries */
+            /** @var array<string, array{levels?: list<string>, sensitive?: bool, impersonation?: bool}> $entries */
             $entries = require $file;
 
             foreach ($entries as $name => $entry) {
@@ -71,6 +88,7 @@ final class PermissionRegistry
                 $permissions[$name] = [
                     'module' => explode('.', $name)[0],
                     'sensitive' => (bool) ($entry['sensitive'] ?? false),
+                    'impersonation' => (bool) ($entry['impersonation'] ?? true),
                     'levels' => $levels,
                 ];
             }

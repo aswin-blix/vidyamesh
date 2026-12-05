@@ -41,4 +41,14 @@ return [
         'welcome_set_password' => 'Use this link to choose your password. It is valid for :hours hours and works once.',
         'welcome_sign_in' => 'Sign in here with your existing Vidyamesh password:',
     ],
+    // Support sessions (decision 76).
+    'impersonation' => [
+        'minutes' => 'Choose 15, 30 or 60 minutes.',
+        'school_closed' => 'This school cannot be entered now.',
+        'person' => 'Choose someone who belongs to this school.',
+        'device' => 'Vidyamesh support: :name',
+        'ended' => 'The support session has ended.',
+        'not_allowed' => 'Not allowed while Vidyamesh support is signed in as this person.',
+        'none' => 'This is not a support session.',
+    ],
 ];

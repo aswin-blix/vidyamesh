@@ -3,9 +3,17 @@
 _Last updated: 05/12/2026_
 
 ## Current phase
-**Phase 1b – Platform**, M3 (Super Admin console). M1 and M2 are complete. M3 (Super Admin console, decision 72) is being built in parts A–F; parts A (organizations, schools and domains), B (plans, features, subscriptions, trial and suspension), C (sign-up, verification and approval) and D (implementation tracker) are done. Next: part E (impersonation).
+**Phase 1b – Platform**, M3 (Super Admin console). M1 and M2 are complete. M3 (Super Admin console, decision 72) is being built in parts A–F; parts A (organizations, schools and domains), B (plans, features, subscriptions, trial and suspension), C (sign-up, verification and approval), D (implementation tracker) and E (impersonation) are done. Next: part F (platform dashboard).
 
 ### Phase 1b M3 so far
+- **Part E – impersonation** (decision 76).
+  - **Start:** on an organization's page, **Sign in as** next to each school (`platform.impersonation.start`: Super Admin, Platform Support; sensitive). The drawer lists the people who can enter that school (never platform staff, never oneself), asks for a reason of at least 10 characters and 15, 30 or 60 minutes, then opens the school's address in a new tab through a single-use link that lasts 60 seconds and works only from the same IP address. At most 20 starts an hour per staff member.
+  - **During the session** the tab is signed in as the person, in that one membership. A banner says who is signed in for whom, the reason and the minutes left, with **End session**, which goes back to the console. The person sees a device named "Vidyamesh support: name" among their devices. Every audit entry made in the session names both the person and the staff member.
+  - **Refused during a session, on the server:** password and two-step sign-in changes, device sign-outs, switching school, approving and rejecting, and sensitive custom fields. A permission marked `'impersonation' => false` in a `permissions.php` is not held during a session; none exists yet, and the money, export and identifier permissions of later modules are to use it. The account page hides the person's sign-in settings.
+  - **Ending:** End session, signing out, **End now** in the console, or the time running out. The next request after that signs the tab out.
+  - **Record:** `impersonations` (school-level table, read-only for the application role, written only by `Identity/Store/Impersonations`). Start and end go to the platform audit log and the school's own. The console's **Support sessions** lists the latest 50; the school's **Support sessions** (`access.impersonation.view`: School Admin, Principal) lists its own, with who, as whom, why, when and how it ended.
+  - Not built: the mobile app cannot be impersonated (web only). There is no way yet to require a support ticket number, and the school is not sent a message when a session starts; its list and audit log are the record.
+  - Tests (end of part E): Pest 346 passed (9 new for support sessions, plus permission lists updated). Larastan, Pint and ESLint clean. Translations: 1068 keys in en, ta and hi. Initial JavaScript 143.2 KB gzip. Playwright: 20 passed (a new journey: Meena signs in as Priya at Chennai, sees the banner, finds her sign-in settings hidden, sees the session in the school's list, ends it and lands on the console's list).
 - **Part D – implementation tracker** (decision 75).
   - **The checklist is document 16, Section 2:** 52 items in sections A to H, each with its number, who does it (school, Vidyamesh, both) and whether it blocks go-live (yes, no, recommended, or one area such as fees, SMS or online payments). Declared in `app/Platform/Console/Implementation/checklist.php`.
   - **Rows per school** in `implementation_items` (school-level tenant table; the application role can read it, only the console writes it). `ProvisionSchool` creates them with every new school: sign-up approval, a school added in the console, demo data. Opening a school's tracker adds any missing rows, for schools made earlier. Approving a sign-up marks A1 to A3 done.
@@ -176,8 +184,8 @@ _Last updated: 05/12/2026_
 - With no SMS provider, sign-in codes were written to the log whenever debug mode was on, which can be left on by mistake on a server. Now only in the `local` environment.
 
 ## Next
-1. Phase 1b M3 part E: impersonation.
-2. Then part F (dashboard), then M4 (school setup). Stop for review at the end of Phase 1b.
+1. Phase 1b M3 part F: the platform dashboard.
+2. Then M4 (school setup). Stop for review at the end of Phase 1b.
 3. For the product owner: the texts of the terms of service and the Data Processing Agreement, so the sign-up can record their acceptance (checklist A4).
 4. For the product owner: SaaS billing (GST invoices, payments, proration, dunning) is in the specification (Section 7A) but in no phase of `docs/PLAN.md`; it needs a place before the first paying school.
 
@@ -215,7 +223,7 @@ Code and decisions disagree, or a planned control is missing. None is fixed yet;
 - `ArchTest` already has a rule for `App\Integrations`, which does not exist yet (planned for payments, biometric and GPS adapters).
 - Name clash ahead: the ERD's master list `document_types` (kinds of uploaded student documents, Phase 2) and the documents engine's `DocumentType`; rename one before Phase 2.
 
-- Not in Phase 1a M3 (decision 41): staff invitations (Phase 2), re-verification of dormant numbers (Phase 2), impersonation (Phase 1b M3 part E).
+- Not in Phase 1a M3 (decision 41): staff invitations (Phase 2), re-verification of dormant numbers (Phase 2). Impersonation was built in Phase 1b M3 part E (decision 76).
 - Only the platform engines' permissions exist (access, approvals, audit, custom fields, documents, messaging, sequences, platform console); the rest of the matrix arrives with each module (decision 45).
 - When a default role changes in a release, a school that edited its copy is not yet shown the difference (document 08, Section 10).
 - Platform roles cannot be managed on screen yet; Meena (Super Admin) is the only platform person, from the demo seeder. Adding platform staff comes with a later part of the Super Admin console.

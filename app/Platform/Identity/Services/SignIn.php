@@ -6,9 +6,11 @@ use App\Platform\Identity\Contracts\IdentityNotifier;
 use App\Platform\Identity\Enums\DevicePlatform;
 use App\Platform\Identity\Enums\LoginEventType;
 use App\Platform\Identity\Exceptions\SignInRefused;
+use App\Platform\Identity\Models\Impersonation;
 use App\Platform\Identity\Models\Membership;
 use App\Platform\Identity\Models\User;
 use App\Platform\Identity\Store\DeviceRegistry;
+use App\Platform\Identity\Store\Impersonations;
 use App\Platform\Identity\Store\LoginJournal;
 use App\Platform\Identity\Store\UserDirectory;
 use App\Platform\Tenancy\Enums\ScopeLevel;
@@ -35,6 +37,8 @@ final class SignIn
     public const SESSION_MEMBERSHIP = 'identity.membership_id';
 
     public const SESSION_ACTIVITY = 'identity.last_activity';
+
+    public const SESSION_IMPERSONATION = 'identity.impersonation_id';
 
     private const CHALLENGE = 'two_factor';
 
@@ -215,6 +219,36 @@ final class SignIn
         $this->journal->record(LoginEventType::Login, $user, details: ['method' => $method, 'channel' => 'web']);
 
         return ['user' => $user, 'memberships' => $memberships];
+    }
+
+    /**
+     * A browser session as the person a support session names (decision 76), in that one
+     * membership. Their last sign-in is not changed; the device carries the staff member's name.
+     */
+    public function asImpersonation(Request $request, Impersonation $session, Impersonations $sessions): User
+    {
+        $user = $this->users->find($session->user_id);
+        $staff = $this->users->find($session->impersonator_id);
+
+        if ($user === null || $staff === null || ! $user->isActive()) {
+            throw SignInRefused::invalid();
+        }
+
+        Auth::guard('web')->login($user);
+        $store = $request->session();
+        $store->regenerate();
+
+        $device = $this->devices->register($user, __('auth.impersonation.device', ['name' => $staff->name]), DevicePlatform::Web, $request->getHost(), $request->ip());
+        $sessions->attachDevice($session, $device);
+
+        $store->put(self::SESSION_DEVICE, $device->id);
+        $store->put(self::SESSION_ACTIVITY, now()->getTimestamp());
+        $store->put(self::SESSION_MEMBERSHIP, $session->membership_id);
+        $store->put(self::SESSION_IMPERSONATION, $session->id);
+
+        $this->journal->record(LoginEventType::Impersonated, $user, details: ['by' => $staff->ulid, 'session' => $session->ulid]);
+
+        return $user;
     }
 
     /** Ask for a code from the authenticator app before finishing. Platform staff must have it. */

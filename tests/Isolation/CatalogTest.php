@@ -209,8 +209,8 @@ it('never lets anyone change or remove a login event', function () {
     }
 });
 
-it('lets the application role read subscriptions, feature overrides and the go-live checklist but never change them (decisions 73, 75)', function () {
-    foreach (['subscriptions', 'feature_overrides', 'plans', 'plan_features', 'features', 'implementation_items'] as $table) {
+it('lets the application role read subscriptions, feature overrides, the go-live checklist and support sessions but never change them (decisions 73, 75, 76)', function () {
+    foreach (['subscriptions', 'feature_overrides', 'plans', 'plan_features', 'features', 'implementation_items', 'impersonations'] as $table) {
         $rights = DB::connection('owner')->selectOne(
             "select has_table_privilege('vidyamesh_app', ?, 'SELECT') as can_read, "
             ."has_table_privilege('vidyamesh_app', ?, 'INSERT') or has_table_privilege('vidyamesh_app', ?, 'UPDATE') "

@@ -6,6 +6,7 @@ import { lastMailLink, lastSignUpCode, signInWithPassword, signOut, totp } from 
 test.describe.configure({ mode: 'serial' });
 let secret = null;
 let spareRecoveryCode = null;
+let supportRecoveryCode = null;
 
 test('the super admin turns on two-step sign-in, then signs in with a recovery code', async ({ page }) => {
     await signInWithPassword(page, 'admin', 'meena@vidyamesh.example');
@@ -29,6 +30,7 @@ test('the super admin turns on two-step sign-in, then signs in with a recovery c
     const recoveryCode = (await codes.first().textContent()).trim();
     // Another for the sign-up journey below: an authenticator code cannot be used twice in a row.
     spareRecoveryCode = (await codes.nth(1).textContent()).trim();
+    supportRecoveryCode = (await codes.nth(2).textContent()).trim();
     await page.getByRole('button', { name: 'I have saved them' }).click();
     await expect(page.getByText('On', { exact: true })).toBeVisible();
 
@@ -222,4 +224,47 @@ test('a school signs up on the public form, and the super admin approves it', as
 
     await signInWithPassword(page, 'thamirabarani-tvl', 'muthulakshmi@thamirabarani.example', 'Porunai-River-2027');
     await expect(page.getByRole('heading', { name: 'Welcome, Muthulakshmi Pandian' })).toBeVisible();
+});
+
+test('support staff sign in as a school administrator for a reason and a time, and the school sees it', async ({ page }) => {
+    test.skip(supportRecoveryCode === null, 'needs the two-step sign-in from the first journey');
+    await signInWithPassword(page, 'admin', 'meena@vidyamesh.example');
+    await page.getByRole('button', { name: 'Use a recovery code instead' }).click();
+    await page.getByLabel('Recovery code').fill(supportRecoveryCode);
+    await page.getByRole('button', { name: 'Continue' }).click();
+
+    await page.getByRole('navigation').getByRole('link', { name: 'Organizations' }).click();
+    await page.getByRole('link', { name: 'Sri Vidya Educational Trust' }).click();
+    await page.getByRole('button', { name: 'Sign in as: Sri Vidya Matriculation Higher Secondary School', exact: true }).click();
+
+    const drawer = page.getByRole('dialog');
+    const person = drawer.getByLabel('Person');
+    await person.selectOption(await person.locator('option', { hasText: 'Priya Raghavan' }).getAttribute('value'));
+    await drawer.getByLabel(/^Reason/).fill('Ticket 4127: the fee report shows no classes for the principal.');
+    await drawer.getByLabel('Length').selectOption('15');
+
+    // The school's address opens in a new tab, signed in as Priya.
+    const [tab] = await Promise.all([page.context().waitForEvent('page'), drawer.getByRole('button', { name: 'Start and open' }).click()]);
+    const banner = tab.getByRole('status').filter({ hasText: 'Support session' });
+    await expect(banner).toContainText('you are signed in as Priya Raghavan for Meena Iyer.');
+    await expect(banner).toContainText('Ticket 4127');
+    await expect(banner).toContainText(/Ends in 1[45] min\./);
+
+    // Her password, two-step sign-in and devices stay hers.
+    await tab.goto(schoolUrl('sri-vidya-chennai', '/account'));
+    await expect(tab.getByText('This is a support session.')).toBeVisible();
+    await expect(tab.getByRole('button', { name: 'Turn on' })).toHaveCount(0);
+
+    // The school's own list shows who, why and until when.
+    await tab.getByRole('navigation').getByRole('link', { name: 'Support sessions' }).click();
+    const running = tab.getByRole('row').filter({ hasText: 'Ticket 4127' });
+    await expect(running).toContainText('Meena Iyer');
+    await expect(running).toContainText('Running');
+
+    // Ending it goes back to the console's list.
+    await tab.getByRole('button', { name: 'End session' }).click();
+    await expect(tab).toHaveURL(schoolUrl('admin', '/console/support-sessions'));
+    const ended = tab.getByRole('row').filter({ hasText: 'Ticket 4127' });
+    await expect(ended).toContainText('Priya Raghavan');
+    await expect(ended).toContainText('Ended by staff');
 });

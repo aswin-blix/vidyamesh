@@ -16,4 +16,6 @@ enum LoginEventType: string
     case PasswordChanged = 'password_changed';
     case PasswordResetRequested = 'password_reset_requested';
     case DeviceRevoked = 'device_revoked';
+    // Vidyamesh support signed in as this person (decision 76).
+    case Impersonated = 'impersonated';
 }

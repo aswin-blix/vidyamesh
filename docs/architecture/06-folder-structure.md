@@ -39,10 +39,11 @@ app/
 │   ├── Tenancy/                 TenantContext, ResolveTenant middleware, DomainResolver, tenancy traits,
 │   │                            TenantSchema (tenantTable, platformTable), Partitions, TenantCache,
 │   │                            queue context hook and SchoolFanOut
-│   ├── Identity/                Login, OTP, password reset, 2FA, sessions and tokens, memberships
+│   ├── Identity/                Login, OTP, password reset, 2FA, sessions and tokens, memberships,
+│   │                            support sessions on the school's address (decision 76)
 │   │   └── Store/               The only code that reads and writes users, devices, tokens and
 │   │                            login events, on the platform connection (decision 37): UserDirectory,
-│   │                            DeviceRegistry, LoginJournal
+│   │                            DeviceRegistry, LoginJournal; Impersonations (support sessions)
 │   ├── Access/                  Scopes, roles, permissions, PermissionResolver, role templates, base Policy
 │   ├── Audit/                   AuditLogger, audit subjects, the Auditable concern
 │   ├── Sequences/               Number series
@@ -59,8 +60,8 @@ app/
 │   │                            the organization's own subscription page (decision 73)
 │   ├── System/                  Health check, feature flags sent to the screen
 │   ├── Console/                 Super Admin console (decision 72): organizations, schools, domains,
-│   │   │                        plans and subscriptions, sign-ups, implementation tracker; later
-│   │   │                        impersonation. Platform connection.
+│   │   │                        plans and subscriptions, sign-ups, implementation tracker, starting
+│   │   │                        and ending support sessions (decision 76). Platform connection.
 │   │   ├── Subscriptions/       Plan editing, subscription lifecycle, feature overrides (decision 73)
 │   │   ├── SignUps/             Public sign-up, verification, documents, approval (decision 74)
 │   │   └── Implementation/      Go-live checklist per school; checklist.php mirrors document 16 (decision 75)

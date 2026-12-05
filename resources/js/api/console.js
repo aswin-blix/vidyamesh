@@ -238,3 +238,23 @@ export async function fetchSchoolImplementation(schoolId) {
 export async function updateImplementationItem(schoolId, key, { status, owner, dueOn, doneOn, notes }) {
     return (await client.put(`/platform/schools/${schoolId}/implementation/${key}`, { status, owner, due_on: dueOn, done_on: doneOn, notes })).data.data;
 }
+
+/* Support sessions: signing in as a school user (decision 76). */
+
+/** The people who can be signed in as at a school. */
+export async function fetchSchoolPeople(schoolId) {
+    return (await client.get(`/platform/schools/${schoolId}/people`)).data.data;
+}
+
+/** @returns {Promise<{url: string}>} the single-use link that opens the session on the school's address */
+export async function startImpersonation({ school, membership, reason, minutes }) {
+    return (await client.post('/platform/impersonations', { school, membership, reason, minutes })).data.data;
+}
+
+export async function fetchImpersonations() {
+    return (await client.get('/platform/impersonations')).data.data;
+}
+
+export async function endImpersonation(id) {
+    return (await client.delete(`/platform/impersonations/${id}`)).data.data;
+}

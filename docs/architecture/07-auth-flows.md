@@ -19,7 +19,7 @@ Updated 05/12/2026 to match what Phase 1a M3 built and decisions 36–42, 66 and
 | Mobile tokens | Sanctum token per device, stored in the phone's secure storage and in the database only as a hash. Valid 90 days from last use; renewed at most once a day. |
 | Devices | Every web sign-in and every app token has a `user_devices` row. Users see their devices and can sign any of them out, or all the others at once. Admin force sign-out is not built yet. |
 | 2FA | TOTP with 8 single-use recovery codes (`pragmarx/google2fa`, decision 36); the secret is encrypted at rest. Required for platform roles: the console refuses platform staff until it is set up, and they cannot turn it off. A school role can be marked `requires_two_factor`; its holders must set it up, and cannot turn it off while they hold the role. |
-| Sign-in record | Every login, failed login, lockout, OTP request (sent or refused), sign-out, switch, handoff, password change, reset request, 2FA change and device sign-out is written to `login_events` with time, IP address and device, never the password or code. Sign-ins are not copied into the audit log (decision 57). Impersonation will be recorded when it is built. |
+| Sign-in record | Every login, failed login, lockout, OTP request (sent or refused), sign-out, switch, handoff, password change, reset request, 2FA change and device sign-out is written to `login_events` with time, IP address and device, never the password or code; the start of a support session is written there as `impersonated`. Sign-ins are not copied into the audit log (decision 57); the start and end of a support session are, in both the platform and the school log. |
 
 ## 2. Staff login with password and 2FA (web)
 
@@ -150,7 +150,7 @@ A person with 2FA turned on always passes it when signing in, so the session at 
 
 ## 6. Impersonation by platform support
 
-Not built yet. It is part E of the Super Admin console (decisions 41 and 72); this section is the design.
+Built in part E of the Super Admin console (decision 76).
 
 ```mermaid
 sequenceDiagram
@@ -160,22 +160,25 @@ sequenceDiagram
     participant T as School site
     participant L as Audit log
 
-    S->>AD: Open a school user, choose "Sign in as"
-    AD->>A: POST /platform/impersonations { user, reason, minutes }
-    A->>A: Check permission, 2FA passed in this session, reason given, minutes ≤ 60
-    A->>L: Record start (who, as whom, why, until when)
-    A-->>AD: Handoff URL for the school's host
-    AD->>T: Redirect
-    T->>A: Redeem handoff
-    A-->>T: Session marked as impersonation, with expiry
-    Note over T: A fixed banner shows "Signed in as … by Vidyamesh support" and an Exit button
+    S->>AD: On an organization's page, "Sign in as" next to a school
+    AD->>A: POST /platform/impersonations { school, membership, reason, minutes }
+    A->>A: Check permission, 2FA passed, reason of 10+ characters, minutes 15, 30 or 60
+    A->>L: Record start in the platform log and the school's log
+    A-->>AD: Single-use link for the school's host, 60 seconds, bound to the IP
+    AD->>T: Open in a new tab
+    T->>A: POST /auth/impersonation/redeem
+    A-->>T: Session as the person in that membership, device "Vidyamesh support: name"
+    Note over T: A banner shows "Support session: signed in as … for …", the reason, minutes left and End session
     T->>A: Any request
+    A->>A: Session still running? Otherwise close it and sign out
     A->>L: Actions recorded with both the user and the impersonator
-    S->>T: Exit, or the time runs out
-    A->>L: Record end
+    S->>T: End session, sign out, End in the console, or the time runs out
+    A->>L: Record end in both logs
 ```
 
-During impersonation these actions are blocked: collecting or refunding money, approving anything, changing passwords or 2FA, viewing unmasked Aadhaar, and exporting personal data. School admins can see a list of all impersonation sessions in their school.
+During a session these are refused on the server: changing the password or 2FA, signing out devices, switching membership or school (the session stays in its one membership), approving or rejecting anything, and seeing sensitive custom fields (where an Aadhaar number is kept). A permission declared with `'impersonation' => false` in a module's `permissions.php` is not held during a session; modules that collect or refund money, export personal data or show unmasked identifiers declare theirs that way when they are built. The account page hides the person's sign-in settings during a session.
+
+Sessions are rows in `impersonations` (a school-level table the application role can only read), written only by `app/Platform/Identity/Store/Impersonations`. School Admin and Principal (`access.impersonation.view`) see **Support sessions**: who, as whom, why, when and how it ended. The console's **Support sessions** page lists the latest 50 across all schools, with **End now** for running ones. Web only: the mobile app cannot be impersonated.
 
 ## 7. Password reset and first login
 
@@ -245,6 +248,8 @@ All under `/api/v1`, behind `tenant`. Built in Phase 1a M3 unless marked otherwi
 | `POST /auth/2fa/enable`, `confirm`, `disable`, `recovery-codes` | 2FA management; enable, disable and new recovery codes need the password |
 | `POST /auth/reverify` | Re-verification. Not built (Phase 2, decision 41) |
 | `POST /auth/invitations/accept` | Staff first login. Not built (Phase 2, decision 41) |
-| `POST /platform/impersonations`, `DELETE /platform/impersonations/{id}` | Impersonation. Not built (Super Admin console part E, decision 72) |
+| `GET /platform/schools/{school}/people`, `GET`/`POST /platform/impersonations`, `DELETE /platform/impersonations/{id}` | Impersonation from the console (decision 76); starting is limited to 20 an hour per staff member |
+| `POST /auth/impersonation/redeem`, `POST /auth/impersonation/exit` | Opening and ending a support session on the school's address |
+| `GET /access/support-sessions` | The school's own list of support sessions |
 
-The routes that come before sign-in (login, OTP, two-factor, handoff redeem, forgot and reset) are behind `throttle:sign-in`. Signed-in routes use `auth:sanctum` then `member`; the personal ones use `member:personal,setup`, so they work on the app address before a school is chosen and on the console before 2FA is set up.
+The routes that come before sign-in (login, OTP, two-factor, handoff and support-session redeem, forgot and reset) are behind `throttle:sign-in`. Signed-in routes use `auth:sanctum` then `member`; the personal ones use `member:personal,setup`, so they work on the app address before a school is chosen and on the console before 2FA is set up. Password, 2FA, device sign-out, handoff and switch are also behind `not-impersonating`, which refuses them during a support session.

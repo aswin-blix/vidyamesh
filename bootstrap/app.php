@@ -1,6 +1,7 @@
 <?php
 
 use App\Platform\Identity\Http\Middleware\EnsureMembership;
+use App\Platform\Identity\Http\Middleware\NotWhileImpersonating;
 use App\Platform\System\Http\Middleware\AssignRequestId;
 use App\Platform\Tenancy\Http\Middleware\ResolveTenant;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
@@ -27,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'member' => EnsureMembership::class,
+            'not-impersonating' => NotWhileImpersonating::class,
         ]);
 
         // The tenant must be known before authentication and route model binding,

@@ -3,6 +3,7 @@
 namespace App\Platform\Identity\Http\Resources;
 
 use App\Platform\Identity\Enums\MemberType;
+use App\Platform\Identity\Http\Controllers\SupportSessionController;
 use App\Platform\Identity\Models\Membership;
 use App\Platform\Identity\Models\User;
 use App\Platform\Identity\Store\UserDirectory;
@@ -41,6 +42,9 @@ class MeResource extends JsonResource
     public function toArray(Request $request): array
     {
         $directory = app(UserDirectory::class);
+        $impersonation = SupportSessionController::describe($request);
+        // A support session stays in its one membership (decision 76).
+        $memberships = $impersonation === null ? $this->memberships : $this->memberships->filter(fn (Membership $m) => $m->id === $this->active?->id);
 
         return [
             'id' => $this->resource->ulid,
@@ -57,7 +61,9 @@ class MeResource extends JsonResource
             // Features still being built, or not in the plan, are off, and the screen hides them (decisions 52, 73).
             'features' => Features::all(),
             'workspace' => $this->workspace(),
-            'memberships' => $this->memberships->map(fn (Membership $m) => [
+            // Set while Vidyamesh support is signed in as this person: the banner shows it.
+            'impersonation' => $impersonation,
+            'memberships' => $memberships->map(fn (Membership $m) => [
                 'id' => $m->ulid,
                 'type' => $m->member_type->value,
                 'organization' => $m->organization === null ? null : ['id' => $m->organization->ulid, 'name' => $m->organization->name],

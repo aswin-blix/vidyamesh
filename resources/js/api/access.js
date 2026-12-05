@@ -69,3 +69,8 @@ export async function fetchMembers({ page = 1, perPage = 50, search = null, sort
 export async function setMemberRoles(membershipId, roleIds) {
     return (await client.put(`/access/members/${membershipId}/roles`, { roles: roleIds })).data.data;
 }
+
+/** When Vidyamesh support signed in as someone here, newest first (decision 76). */
+export async function fetchSupportSessions(params = {}) {
+    return (await client.get('/access/support-sessions', { params })).data;
+}

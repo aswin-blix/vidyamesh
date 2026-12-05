@@ -21,4 +21,6 @@ return [
     // Each school's go-live checklist (decision 75).
     'platform.implementation.view' => ['levels' => ['platform']],
     'platform.implementation.manage' => ['levels' => ['platform']],
+    // Signing in as a school user for support, with a reason and a time limit (decision 76).
+    'platform.impersonation.start' => ['levels' => ['platform'], 'sensitive' => true],
 ];

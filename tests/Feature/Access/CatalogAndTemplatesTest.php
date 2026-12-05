@@ -71,7 +71,7 @@ it('gives every new school, organization, and the platform its own copy of the d
         ->and(rolesIn(scopeOf('platform')))->toBe($keys(ScopeLevel::Platform));
 
     $principal = Role::on('platform')->where('template_key', 'principal')->where('school_id', $this->chennai->id)->firstOrFail();
-    expect($principal->permissionNames())->toBe(['access.role.manage', 'access.role.view', 'approvals.workflow.edit', 'approvals.workflow.view', 'audit.log.view', 'custom_fields.field.manage', 'custom_fields.field.view', 'documents.template.edit', 'documents.template.view', 'messaging.log.view', 'messaging.template.edit', 'messaging.template.view', 'messaging.wallet.view', 'sequences.series.edit', 'sequences.series.view']);
+    expect($principal->permissionNames())->toBe(['access.impersonation.view', 'access.role.manage', 'access.role.view', 'approvals.workflow.edit', 'approvals.workflow.view', 'audit.log.view', 'custom_fields.field.manage', 'custom_fields.field.view', 'documents.template.edit', 'documents.template.view', 'messaging.log.view', 'messaging.template.edit', 'messaging.template.view', 'messaging.wallet.view', 'sequences.series.edit', 'sequences.series.view']);
 });
 
 it('brings an unedited copy up to date when its template changes, and leaves an edited one alone', function () {

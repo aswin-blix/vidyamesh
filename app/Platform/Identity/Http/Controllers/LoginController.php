@@ -2,6 +2,7 @@
 
 namespace App\Platform\Identity\Http\Controllers;
 
+use App\Platform\Identity\Enums\ImpersonationEnd;
 use App\Platform\Identity\Enums\LoginEventType;
 use App\Platform\Identity\Http\Requests\DeviceFields;
 use App\Platform\Identity\Http\Requests\OtpRequest;
@@ -14,6 +15,7 @@ use App\Platform\Identity\Services\OneTimeCodes;
 use App\Platform\Identity\Services\SignIn;
 use App\Platform\Identity\Store\AccessToken;
 use App\Platform\Identity\Store\DeviceRegistry;
+use App\Platform\Identity\Store\Impersonations;
 use App\Platform\Identity\Store\LoginJournal;
 use App\Platform\Identity\Store\UserDirectory;
 use App\Platform\Tenancy\Enums\ScopeLevel;
@@ -81,6 +83,13 @@ class LoginController extends Controller
             $device = $token->user_device_id === null ? null : $devices->active($token->user_device_id, $user);
             $device === null ? $token->delete() : $devices->revoke($device);
         } else {
+            // Signing out of a support session ends it (decision 76).
+            $impersonation = $request->session()->get(SignIn::SESSION_IMPERSONATION);
+            $session = is_int($impersonation) ? app(Impersonations::class)->find($impersonation) : null;
+            if ($session !== null) {
+                app(Impersonations::class)->end($session, ImpersonationEnd::SignOut);
+            }
+
             $deviceId = $request->session()->get(SignIn::SESSION_DEVICE);
             $device = is_int($deviceId) ? $devices->active($deviceId, $user) : null;
 

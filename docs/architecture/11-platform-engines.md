@@ -434,7 +434,7 @@ A model uses the `Auditable` trait and lists the fields to track, and which are 
 - Sensitive fields (Aadhaar, medical, bank details, sensitive custom fields) are written as `[hidden]`; the entry shows that the field changed.
 - Financial, academic, permission, and personal-data models are always tracked.
 - Sign-ins and failures stay in `login_events` (global identity data, decision 37) and are not copied into the audit log.
-- Recorded today: role and permission changes, approval requests, decisions, escalations and delegations, workflow edits, infected files, and the Super Admin console's organization, school and domain changes. Exports, views of sensitive data, impersonation and settings changes are recorded when those features are built.
+- Recorded today: role and permission changes, approval requests, decisions, escalations and delegations, workflow edits, infected files, and the Super Admin console's organization, school and domain changes, and the start and end of each support session (in the platform log and the school's own; every entry made during one names the staff member as impersonator). Exports, views of sensitive data and settings changes are recorded when those features are built.
 - School admins search their own school's log by user, record, event and date (`GET /api/v1/audit-logs`, `audit.log.view`). A record's detail page shows its own history.
 
 ---

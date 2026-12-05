@@ -177,8 +177,8 @@ Likelihood and impact are Low, Medium, or High before controls. In the Phase col
 
 | Control | Phase | Proof |
 |---|---|---|
-| No platform role reads school data except through impersonation with a reason and a time limit, visible to the school | 1b, built for the first half | The console shows only organizations, schools and domains; platform scope cannot reach tenant rows through the tenant connection (row-level security test). Impersonation itself is part E of the console, open (decision 72) |
-| Impersonation cannot move money, approve, export, or see unmasked identifiers | 1b (console part E), open | Test |
+| No platform role reads school data except through impersonation with a reason and a time limit, visible to the school | 1b, built | The console shows only organizations, schools and domains; platform scope cannot reach tenant rows through the tenant connection (row-level security test). Support sessions need a reason and 15 to 60 minutes, and the school lists its own (decision 76, `ImpersonationTest`) |
+| Impersonation cannot move money, approve, export, or see unmasked identifiers | 1b, built for what exists | Test: approving, rejecting and sensitive custom fields are refused during a session, and permissions marked `'impersonation' => false` are not held (decision 76). Money, exports and unmasked identifiers do not exist yet; their modules mark their permissions so when built |
 | The cross-tenant platform connection is usable only from `app/Platform/Console`, `app/Platform/Identity/Store`, `DomainResolver` and `SchoolFanOut` (decisions 32, 37) | 1a, built | Arch test |
 | Every console change is written to the platform audit log with old and new values; an organization's status change needs a reason (decision 72) | 1b, built | Console tests |
 | Production data is never copied to local or staging; staging uses seeded data; the demo seeder refuses to run in production | 1a, built (seeder guard) | Policy; demo seeder test |

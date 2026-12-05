@@ -34,6 +34,15 @@
                 </div>
             </header>
 
+            <div v-if="me.impersonation" class="alert alert-info rounded-0 border-0 border-bottom mb-0 px-4 d-flex flex-wrap align-items-center gap-2" role="status" data-test="support-banner">
+                <span class="flex-grow-1">
+                    <strong>{{ $t('auth.impersonation.banner', { name: me.name, by: me.impersonation.by || $t('auth.impersonation.someone') }) }}</strong>
+                    {{ $t('auth.impersonation.minutesLeft', { minutes: minutesLeft }) }}
+                    <span class="d-block small">{{ $t('auth.impersonation.reason', { reason: me.impersonation.reason }) }}</span>
+                </span>
+                <button type="button" class="btn btn-sm btn-primary" :disabled="exiting" @click="exitSupport">{{ $t('auth.impersonation.exit') }}</button>
+            </div>
+
             <div v-if="me.two_factor_required && !me.two_factor_enabled" class="alert alert-warning rounded-0 border-0 border-bottom mb-0 px-4" role="status">
                 {{ $t('account.twoFactor.requiredHere') }}
                 <RouterLink :to="{ name: 'account' }" class="alert-link ms-1">{{ $t('shell.setUpNow') }}</RouterLink>
@@ -56,11 +65,14 @@
 
 <script>
 import { mapState, mapStores } from 'pinia';
+import { exitImpersonation } from '@/api/auth';
+import { errorMessage } from '@/api/client';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import { useSessionStore } from '@/stores/session';
 import { useUiStore } from '@/stores/ui';
 import { trapFocus } from '@/utils/focusTrap';
 import { formatDate } from '@/utils/format';
+import { notifyError } from '@/utils/notify';
 import { menuItems } from '../navigation';
 import { placeName } from '../places';
 import AppBreadcrumbs from '../shell/AppBreadcrumbs.vue';
@@ -76,7 +88,7 @@ export default {
     name: 'AppLayout',
     components: { AppBreadcrumbs, AppIcon, NotificationBell, PlaceSwitcher, ProfileMenu, SideNav },
     data() {
-        return { isSmall: SMALL.matches, releaseFocus: null };
+        return { isSmall: SMALL.matches, releaseFocus: null, now: Date.now(), clock: null, exiting: false };
     },
     computed: {
         ...mapState(useSessionStore, ['me', 'activeMembership']),
@@ -98,6 +110,11 @@ export default {
         graceEndsOn() {
             const subscription = this.me?.workspace?.subscription;
             return subscription?.status === 'grace' ? subscription.grace_ends_on : null;
+        },
+        /** Whole minutes left in a support session (decision 76), never below zero. */
+        minutesLeft() {
+            const until = Date.parse(this.me?.impersonation?.until ?? '');
+            return Number.isNaN(until) ? 0 : Math.max(0, Math.ceil((until - this.now) / 60000));
         },
         placeName() {
             return this.activeMembership ? placeName(this.activeMembership, this.$t) : null;
@@ -127,9 +144,11 @@ export default {
     },
     mounted() {
         SMALL.addEventListener('change', this.onResize);
+        this.clock = window.setInterval(() => { this.now = Date.now(); }, 15000);
     },
     beforeUnmount() {
         SMALL.removeEventListener('change', this.onResize);
+        window.clearInterval(this.clock);
         this.releaseFocus?.();
     },
     methods: {
@@ -150,6 +169,16 @@ export default {
             this.releaseFocus?.();
             this.releaseFocus = null;
             if (returnFocus) this.$el.querySelector('[aria-controls="vm-sidebar"]')?.focus();
+        },
+        /** Ends the support session and goes back to the console. */
+        async exitSupport() {
+            this.exiting = true;
+            try {
+                window.location.assign(await exitImpersonation());
+            } catch (error) {
+                notifyError(errorMessage(error) || this.$t('errors.generic'));
+                this.exiting = false;
+            }
         },
         skipToContent() {
             this.$refs.content.focus();

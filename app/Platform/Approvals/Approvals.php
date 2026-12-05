@@ -135,6 +135,8 @@ final class Approvals
     /** Approve the current step. The last approval runs the handler. */
     public function approve(ApprovalRequest $request, int $userId, ?string $comment = null): ApprovalRequest
     {
+        $this->refuseDuringSupportSession();
+
         return DB::transaction(function () use ($request, $userId, $comment) {
             $request = $this->lockOpen($request);
             $onBehalfOf = $this->mayAct($request, $userId);
@@ -165,6 +167,8 @@ final class Approvals
 
     public function reject(ApprovalRequest $request, int $userId, string $comment): ApprovalRequest
     {
+        $this->refuseDuringSupportSession();
+
         return DB::transaction(function () use ($request, $userId, $comment) {
             $request = $this->lockOpen($request);
             $onBehalfOf = $this->mayAct($request, $userId);
@@ -475,5 +479,13 @@ final class Approvals
         $id = Role::query()->where('school_id', $this->tenancy->require()->schoolId)->where('template_key', $templateKey)->value('id');
 
         return is_int($id) ? $id : null;
+    }
+
+    /** Support signed in as someone may not approve or reject for them (decision 76). */
+    private function refuseDuringSupportSession(): void
+    {
+        if (app(Tenancy::class)->current()?->isImpersonated() === true) {
+            abort(403, __('auth.impersonation.not_allowed'));
+        }
     }
 }

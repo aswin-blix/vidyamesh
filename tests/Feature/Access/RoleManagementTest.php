@@ -55,9 +55,10 @@ it('lists the permissions a role here can include, with what you can give', func
         ->assertOk()
         ->assertJsonPath('data.0.module', 'access')
         ->assertJsonPath('data.0.label', 'Roles and users')
-        ->assertJsonPath('data.0.permissions.1.name', 'access.role.view')
-        ->assertJsonPath('data.0.permissions.1.can_grant', true)
-        ->assertJsonPath('data.0.permissions.0.sensitive', true);
+        ->assertJsonPath('data.0.permissions.0.name', 'access.impersonation.view')
+        ->assertJsonPath('data.0.permissions.2.name', 'access.role.view')
+        ->assertJsonPath('data.0.permissions.2.can_grant', true)
+        ->assertJsonPath('data.0.permissions.1.sensitive', true);
 });
 
 it('creates, renames and deletes a school\'s own role', function () {
@@ -169,7 +170,7 @@ it('never leaves a school without someone who can manage roles', function () {
     $browser->put('/api/v1/access/roles/'.chennaiRole('school_admin')->ulid, ['name' => 'School Admin', 'permissions' => ['access.role.view']])
         ->assertStatus(422)->assertJsonValidationErrors(['permissions' => __('access.last_manager')]);
 
-    expect(chennaiRole('school_admin')->permissionNames())->toBe(['access.role.manage', 'access.role.view', 'approvals.workflow.edit', 'approvals.workflow.view', 'audit.log.view', 'custom_fields.field.manage', 'custom_fields.field.view', 'documents.template.edit', 'documents.template.view', 'messaging.log.view', 'messaging.template.edit', 'messaging.template.view', 'messaging.wallet.view', 'sequences.series.edit', 'sequences.series.view']);
+    expect(chennaiRole('school_admin')->permissionNames())->toBe(['access.impersonation.view', 'access.role.manage', 'access.role.view', 'approvals.workflow.edit', 'approvals.workflow.view', 'audit.log.view', 'custom_fields.field.manage', 'custom_fields.field.view', 'documents.template.edit', 'documents.template.view', 'messaging.log.view', 'messaging.template.edit', 'messaging.template.view', 'messaging.wallet.view', 'sequences.series.edit', 'sequences.series.view']);
 
     // With a second manager, the first may step down.
     $teacher = $this->makeUser('Divya Krishnan', '9840011111');

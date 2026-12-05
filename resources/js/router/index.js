@@ -99,6 +99,12 @@ const appRoutes = [
         meta: { title: 'console.implementation.detailTitle', parent: 'console-implementation', permission: 'platform.implementation.view' },
     },
     {
+        path: 'console/support-sessions',
+        name: 'console-support-sessions',
+        component: () => import('@/pages/console/SupportSessionsPage.vue'),
+        meta: { title: 'nav.supportSessions', parent: 'home', nav: { icon: 'user', order: 14 }, permission: 'platform.impersonation.start' },
+    },
+    {
         path: 'subscription',
         name: 'subscription',
         component: () => import('@/pages/billing/SubscriptionPage.vue'),
@@ -109,6 +115,12 @@ const appRoutes = [
         name: 'audit',
         component: () => import('@/pages/audit/AuditLogPage.vue'),
         meta: { title: 'nav.audit', parent: 'home', nav: { icon: 'history', order: 95 }, permission: 'audit.log.view' },
+    },
+    {
+        path: 'access/support-sessions',
+        name: 'support-sessions',
+        component: () => import('@/pages/access/SupportSessionsPage.vue'),
+        meta: { title: 'nav.supportSessions', parent: 'home', nav: { icon: 'user', order: 94 }, permission: 'access.impersonation.view' },
     },
     {
         path: 'account',
@@ -152,6 +164,12 @@ const routes = [
         path: '/auth/handoff',
         name: 'handoff',
         component: () => import('@/pages/auth/HandoffLanding.vue'),
+    },
+    {
+        // The console's "Sign in as" link (decision 76).
+        path: '/auth/impersonate',
+        name: 'impersonate',
+        component: () => import('@/pages/auth/ImpersonationLanding.vue'),
     },
     {
         // The public sign-up, on the app address (decision 74). No sign-in.

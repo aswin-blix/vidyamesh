@@ -43,7 +43,7 @@ These are never included in a role by implication. Each is a separate permission
 | `data.export.personal` | School Admin, Principal (every export logged with row count) |
 | `fees.allocation.override` | Accountant |
 | `access.role.manage` | School Admin, Principal; Group Admin (organization); Super Admin (platform) |
-| `access.impersonation.view` | School Admin, Principal (with impersonation, Super Admin console part E) |
+| `access.impersonation.view` | School Admin, Principal: the school's own list of support sessions (decision 76) |
 
 ## 4. Maker-checker
 
@@ -208,7 +208,7 @@ Used only on the admin host, with 2FA: the console refuses platform staff until 
 | SaaS invoices and payments | VCEX | — | VCEX | V commission |
 | Credit wallets | VCE | V | VCE | — |
 | Implementation tracker (`platform.implementation.view` / `.manage`, decision 75) | VE | VE | V | V (own referrals; nothing until referrals exist) |
-| Impersonation | C (reason, time limit) | C (reason, time limit) | — | — |
+| Impersonation (`platform.impersonation.start`, sensitive; includes ending a session, decision 76) | C (reason, time limit) | C (reason, time limit) | — | — |
 | Support tickets | VCE | VCE | V (billing) | C |
 | Master data, platform settings | VCED | V | — | — |
 | Platform audit log (`audit.log.view` at platform level) | V | — | — | — |
@@ -216,6 +216,8 @@ Used only on the admin host, with 2FA: the console refuses platform staff until 
 | School data without impersonation | — | — | — | — |
 
 No platform role can read a school's data except through an impersonation session, which the school can see in its own log.
+
+During a session some permissions are not held at all, on the server and in the screen: a module marks them `'impersonation' => false` in its `permissions.php`. Modules that collect or refund money, export personal data or show unmasked identifiers do so when they are built. Approving and rejecting, sensitive custom fields, and the person's own password, two-step sign-in, devices and school switching are refused whatever the role (decision 76).
 
 ## 10. From matrix to code
 

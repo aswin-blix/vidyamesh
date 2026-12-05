@@ -48,7 +48,7 @@ SMS, WhatsApp and calls cost credit. To try them locally, add some to a school, 
 
 No SMS provider is set up yet, so one-time codes (sign-in and sign-up) are written to `storage/logs/laravel.log`. Password reset, sign-up and welcome emails arrive in Mailpit.
 
-To try the sign-up, open `app.vidyamesh.localhost:8000/sign-up`, fill in the form, and open the link from Mailpit. Uploaded documents are checked by the queue worker. Then approve the sign-up in the console (**Sign-ups**) as Meena; the welcome email in Mailpit has the new administrator's link to choose a password. Each school's go-live checklist is under **Implementation** in the console.
+To try the sign-up, open `app.vidyamesh.localhost:8000/sign-up`, fill in the form, and open the link from Mailpit. Uploaded documents are checked by the queue worker. Then approve the sign-up in the console (**Sign-ups**) as Meena; the welcome email in Mailpit has the new administrator's link to choose a password. Each school's go-live checklist is under **Implementation** in the console. To see a school as one of its people would, use **Sign in as** next to the school on its organization's page in the console; the session opens in a new tab and shows under **Support sessions** in the console and at the school.
 
 | Service | Local address |
 |---|---|

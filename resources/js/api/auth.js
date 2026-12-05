@@ -79,6 +79,16 @@ export async function redeemHandoff(token) {
     return (await client.post('/auth/handoff/redeem', { token })).data;
 }
 
+/** Arriving from the console's "Sign in as" link (decision 76). @returns {Promise<SignInResult>} */
+export async function redeemImpersonation(token) {
+    return (await client.post('/auth/impersonation/redeem', { token })).data;
+}
+
+/** Ends the support session here. @returns {Promise<string>} the console's address to go back to */
+export async function exitImpersonation() {
+    return (await client.post('/auth/impersonation/exit')).data.url;
+}
+
 export async function forgotPassword(login) {
     return (await client.post('/auth/password/forgot', { login })).data;
 }

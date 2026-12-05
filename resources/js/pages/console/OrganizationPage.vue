@@ -43,6 +43,7 @@
                             </p>
                         </div>
                         <div v-if="canManage || canSeeImplementation" class="d-flex gap-2 align-items-start">
+                            <button v-if="canImpersonate && school.status !== 'closed'" type="button" class="btn btn-outline-primary btn-sm" :aria-label="`${$t('console.impersonation.signInAs')}: ${school.name}`" @click="startSupport(school)">{{ $t('console.impersonation.signInAs') }}</button>
                             <router-link v-if="canSeeImplementation" :to="{ name: 'console-school-implementation', params: { id: school.id } }" class="btn btn-outline-primary btn-sm" :aria-label="`${$t('console.implementation.checklist')}: ${school.name}`">{{ $t('console.implementation.checklist') }}</router-link>
                             <template v-if="canManage">
                                 <button type="button" class="btn btn-outline-primary btn-sm" :aria-label="`${$t('console.organization.editSchool')}: ${school.name}`" @click="startSchool(school)">{{ $t('console.organization.editSchool') }}</button>
@@ -119,6 +120,29 @@
             </template>
         </AppDrawer>
 
+        <AppDrawer :open="supportForm !== null" :title="supportForm ? $t('console.impersonation.drawerTitle', { school: supportForm.schoolName }) : ''" @close="supportForm = null">
+            <form v-if="supportForm" id="support-form" novalidate @submit.prevent="saveSupport">
+                <p class="small text-body-secondary">{{ $t('console.impersonation.help') }}</p>
+                <FormErrors :errors="errors" />
+                <LoadingState v-if="supportForm.people === null" :rows="2" />
+                <template v-else>
+                    <p v-if="!supportForm.people.length" class="text-body-secondary">{{ $t('console.impersonation.nobody') }}</p>
+                    <SelectField v-else v-model="supportForm.membership" :label="$t('console.impersonation.person')" :options="personOptions" :error="errors.membership" required />
+                </template>
+                <div class="mb-3">
+                    <label for="support-reason" class="form-label">{{ $t('console.organization.reason') }}<span class="text-danger" aria-hidden="true"> *</span></label>
+                    <textarea id="support-reason" v-model="supportForm.reason" class="form-control" :class="{ 'is-invalid': errors.reason }" rows="3" minlength="10" maxlength="500" required aria-describedby="support-reason-hint" />
+                    <div id="support-reason-hint" class="form-text">{{ $t('console.impersonation.reasonHint') }}</div>
+                    <div v-if="errors.reason" class="invalid-feedback">{{ errors.reason }}</div>
+                </div>
+                <SelectField v-model="supportForm.minutes" :label="$t('console.impersonation.minutes')" :options="minuteOptions" :error="errors.minutes" required />
+            </form>
+            <template #footer>
+                <button type="submit" form="support-form" class="btn btn-primary" :disabled="busy || !supportForm?.membership">{{ $t('console.impersonation.start') }}</button>
+                <button type="button" class="btn btn-outline-secondary" @click="supportForm = null">{{ $t('common.cancel') }}</button>
+            </template>
+        </AppDrawer>
+
         <AppModal :open="statusForm !== null" :title="$t('console.organization.changeStatus')" @close="statusForm = null">
             <form v-if="statusForm" id="status-form" novalidate @submit.prevent="saveStatus">
                 <FormErrors :errors="errors" />
@@ -151,7 +175,8 @@
 <script>
 import { errorMessage } from '@/api/client';
 import {
-    addDomain, addSchool, changeOrganizationStatus, fetchOrganization, makeDomainPrimary, removeDomain, updateOrganization, updateSchool, verifyDomain,
+    addDomain, addSchool, changeOrganizationStatus, fetchOrganization, fetchSchoolPeople, makeDomainPrimary, removeDomain, startImpersonation, updateOrganization, updateSchool,
+    verifyDomain,
 } from '@/api/console';
 import ErrorState from '@/components/feedback/ErrorState.vue';
 import LoadingState from '@/components/feedback/LoadingState.vue';
@@ -189,6 +214,7 @@ export default {
             slugTouched: false,
             statusForm: null,
             domainForm: null,
+            supportForm: null,
             baseDomain: BASE_DOMAIN,
         };
     },
@@ -201,6 +227,18 @@ export default {
         },
         canSeeImplementation() {
             return useSessionStore().can('platform.implementation.view');
+        },
+        canImpersonate() {
+            return useSessionStore().can('platform.impersonation.start');
+        },
+        personOptions() {
+            return (this.supportForm?.people ?? []).map((p) => ({
+                value: p.membership,
+                label: `${p.name} · ${p.roles.length ? p.roles.join(', ') : this.$t(`home.memberTypes.${p.type}`)}`,
+            }));
+        },
+        minuteOptions() {
+            return [15, 30, 60].map((m) => ({ value: m, label: this.$t('console.impersonation.minutesOption', { minutes: m }) }));
         },
         typeOptions() {
             return ['trust', 'society', 'company', 'individual'].map((t) => ({ value: t, label: this.$t(`console.types.${t}`) }));
@@ -291,6 +329,38 @@ export default {
             await this.run(async () => { verified = (await verifyDomain(domain.host)).meta.verified; });
             if (verified) notifySuccess(this.$t('console.domains.nowVerified', { host: domain.host }));
             else notifyError(this.$t('console.domains.notYet', { host: domain.host }));
+        },
+        async startSupport(school) {
+            this.errors = {};
+            this.supportForm = { school: school.id, schoolName: school.name, people: null, membership: '', reason: '', minutes: 30 };
+            try {
+                const people = await fetchSchoolPeople(school.id);
+                if (this.supportForm?.school === school.id) this.supportForm.people = people;
+            } catch (error) {
+                this.supportForm = null;
+                notifyError(errorMessage(error) || this.$t('errors.generic'));
+            }
+        },
+        /** Starts the session, then opens the school's address in a new tab with the one-time link. */
+        async saveSupport() {
+            this.busy = true;
+            this.errors = {};
+            // Opened now, while the click still counts, so the browser does not block it.
+            const tab = window.open('', '_blank');
+            // The school's page must not reach back into the console.
+            if (tab) tab.opener = null;
+            try {
+                const { school, membership, reason, minutes } = this.supportForm;
+                const session = await startImpersonation({ school, membership, reason, minutes: Number(minutes) });
+                this.supportForm = null;
+                if (tab) tab.location.href = session.url;
+                else window.location.assign(session.url);
+            } catch (error) {
+                tab?.close();
+                this.errors = fieldErrors(error, this.$t('errors.generic'));
+            } finally {
+                this.busy = false;
+            }
         },
         async primary(domain) {
             await this.run(() => makeDomainPrimary(domain.host), this.$t('console.domains.nowPrimary', { host: domain.host }));
