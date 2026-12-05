@@ -20,3 +20,16 @@ arch('Platform code never depends on business modules')
 arch('Integrations never depend on Platform or business modules')
     ->expect('App\Integrations')
     ->not->toUse(['App\Platform', 'App\Modules']);
+
+// Module switches (decision 80): a module reaches routes, listeners, the schedule and the
+// per-school fan-out only through ModuleServiceProvider, which keeps each behind its switch.
+arch('business modules never register routes, listeners or scheduled work themselves')
+    ->expect('App\Modules')
+    ->not->toUse([
+        'Illuminate\Support\Facades\Route',
+        'Illuminate\Support\Facades\Event',
+        'Illuminate\Support\Facades\Schedule',
+        'Illuminate\Support\Facades\Artisan',
+        'Illuminate\Console\Scheduling\Schedule',
+        'App\Platform\Tenancy\Queue\SchoolFanOut',
+    ]);

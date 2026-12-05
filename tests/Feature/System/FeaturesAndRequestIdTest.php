@@ -19,6 +19,7 @@ it('keeps every unfinished feature off by default, and finished ones on', functi
         ->search->toBeFalse()
         ->approvals->toBeFalse()
         ->custom_fields->toBeFalse()
+        ->modules->toBeFalse()
         ->academic_year->toBeFalse();
 });
 

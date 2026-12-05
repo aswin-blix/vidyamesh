@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Browser;
 use Tests\Support\FakeIdentityNotifier;
 use Tests\Support\IdentityFixtures;
+use Tests\Support\Modules\UseProbeModules;
 use Tests\Support\TenancyHelpers;
 
 /**
@@ -26,6 +27,7 @@ abstract class TestCase extends BaseTestCase
 {
     use IdentityFixtures;
     use TenancyHelpers;
+    use UseProbeModules;
 
     private static bool $schemaReady = false;
 
