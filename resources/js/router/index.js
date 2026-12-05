@@ -49,6 +49,13 @@ const appRoutes = [
         meta: { title: 'nav.legalEntities', parent: 'home', nav: { icon: 'bank', order: 88 }, permission: 'school.legal_entity.view' },
     },
     {
+        // The school's own choice of modules (decision 80). Off until the first optional module exists.
+        path: 'settings/modules',
+        name: 'modules',
+        component: () => import('@/pages/settings/ModulesPage.vue'),
+        meta: { title: 'nav.modules', parent: 'home', nav: { icon: 'grid', order: 87 }, permission: 'school.module.view', feature: 'modules' },
+    },
+    {
         path: 'settings/custom-fields',
         name: 'custom-fields',
         component: () => import('@/pages/settings/CustomFieldsPage.vue'),
