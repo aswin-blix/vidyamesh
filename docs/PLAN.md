@@ -35,7 +35,13 @@ This is the tracking document. `docs/SPEC.md` says *what* to build; this file sa
 | 13 | 8. HR & Payroll | 6 | Payroll run |
 | 14 | 9. Advanced | open | Differentiators |
 
-**Path to the first live school: about 27 developer-weeks** (Phases 0 to 3a). With one developer that is past the June 2027 session start. With two work streams running in parallel after Phase 1a (for example people-and-fees in one, messaging-and-mobile in the other) a June 2027 go-live is realistic; April 2027 is not. This is the main schedule risk and should be decided at the Phase 0 review.
+**Path to the first live school: about 27 developer-weeks** (Phases 0 to 3a).
+
+The team is the product owner and Claude (AI), so there is one work stream. The sizes above were estimated for a full-time developer working with AI; with this team the real pace depends on how many working sessions happen each week and how quickly each phase is reviewed, and it has not been measured yet. The plan is therefore driven by scope and order, not by a fixed date:
+
+- Phase 1a is the first real measure of pace. After it, the sizes in this table are re-estimated from what it actually took.
+- No pilot school is committed yet, so no session start date is binding. A school can also start mid-session with fee collection and attendance if it imports opening balances.
+- If a June 2027 start becomes a commitment, the scope to cut first is in Phase 3a (period-wise attendance, voice channel, iOS app), never fee correctness or tenant isolation.
 
 ---
 
@@ -53,23 +59,24 @@ Delivered in three review batches, because the later documents depend on decisio
 - [ ] **Review 0A** by the product owner
 
 ### Batch 0B – Data and permissions
-- [ ] 4. ERD (detailed for Phases 1–4a, outline for the rest)
-- [ ] 5. Module dependency diagram
-- [ ] 8. Role and permission matrix
-- [ ] 10. Fee ledger and accounting design with worked examples
-- [ ] 11. Platform engines design
-- [ ] 14. Capacity and data-volume model
-- [ ] **Review 0B**
+- [x] 4. ERD (detailed for Phases 1–3a, outline for the rest) → `architecture/04-erd.md`
+- [x] 5. Module dependency diagram → `architecture/05-module-dependencies.md`
+- [x] 8. Role and permission matrix → `architecture/08-permission-matrix.md`
+- [x] 10. Fee ledger and accounting design with worked examples → `architecture/10-fee-ledger-and-accounting.md`
+- [x] 11. Platform engines design → `architecture/11-platform-engines.md`
+- [x] 14. Capacity and data-volume model → `architecture/14-capacity-model.md`
+- [ ] **Review 0B** by the product owner
+- [ ] Accountant review of document 10, Sections 5 to 8 and 12
 
 ### Batch 0C – Workflows, integrations, and plan
-- [ ] 9. Key workflow diagrams
-- [ ] 12. Integration plan (adapters)
-- [ ] 15. Compliance register
-- [ ] 16. School onboarding checklist
-- [ ] 17. Threat model
-- [ ] 18. Detailed roadmap with sizes and risks
-- [ ] 19. Open decisions list
-- [ ] **Review 0C → tag `phase-0-approved`**
+- [x] 9. Key workflow diagrams → `architecture/09-key-workflows.md`
+- [x] 12. Integration plan (adapters) → `architecture/12-integration-plan.md`
+- [x] 15. Compliance register → `architecture/15-compliance-register.md`
+- [x] 16. School onboarding checklist → `architecture/16-school-onboarding-checklist.md`
+- [x] 17. Threat model → `architecture/17-threat-model.md`
+- [x] 18. Detailed roadmap with sizes and risks → `architecture/18-detailed-roadmap.md`
+- [x] 19. Open decisions list → `architecture/19-open-decisions.md`
+- [x] **Review of Phase 0 by the product owner → merge to `main`, tag `phase-0-approved`**
 
 **Exit criteria:** all 19 documents reviewed; open questions in document 1 answered or given a default; no feature code written.
 
@@ -83,7 +90,7 @@ Delivered in three review batches, because the later documents depend on decisio
 - [ ] Monorepo with `backend/`, `frontend/`, `infra/` as in the folder-structure document
 - [ ] Docker Compose for local development (PostgreSQL, Redis, Gotenberg, Mailpit, MinIO)
 - [ ] CI: Pint, Larastan, Pest, frontend lint, build, bundle-size budget, dependency audit
-- [ ] Lite server provisioned; deploy on merge to `main`; backup and a first restore drill
+- [ ] Lite server provisioned; deploy on merge to `main`; backup and a first restore drill _(deferred: hosting is chosen after the system runs locally, decision 28; does not block M2–M5)_
 - [ ] Sentry and health check endpoint
 
 ### M2 – Tenancy core
@@ -115,7 +122,7 @@ Delivered in three review batches, because the later documents depend on decisio
 - [ ] i18n setup (English, Hindi), API client with interceptors
 - [ ] Playwright set up with the login journey
 
-**Exit criteria:** two seeded organizations cannot see each other in any test; login, 2FA, switcher, and handoff pass end to end on the deployed server; component library documented on an internal page.
+**Exit criteria:** two seeded organizations cannot see each other in any test; login, 2FA, switcher, and handoff pass end to end locally (and on the deployed server once hosting is chosen); component library documented on an internal page.
 
 ---
 

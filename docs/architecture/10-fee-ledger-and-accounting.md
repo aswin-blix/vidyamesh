@@ -1,0 +1,359 @@
+# 10 – Fee Ledger and Accounting Design
+
+Phase 0 deliverable 10. How fees are raised, collected, and recorded in the books, with worked examples in rupees.
+
+> **Review needed.** A chartered accountant who audits school trusts must review Sections 5 to 8 before Phase 4a is built. The chart of accounts and the posting rules follow common practice but have not been reviewed by one.
+
+## 1. Two records, kept in step
+
+| Record | Answers | Detail level |
+|---|---|---|
+| **Student ledger** (`fee_demands`, `demand_adjustments`, `payments`, `payment_allocations`) | What does this student owe, for what, since when? What did each payment settle? | One row per student, fee head, and installment |
+| **Books of account** (`journal_entries`, `journal_lines`) | What are the entity's income, cash, bank, receivables, and liabilities? | Double-entry lines per account |
+
+The student ledger is the working record for the fee office. The books are the financial record for the auditor. Every change to the student ledger that has a financial effect raises an event, and the **accounting posting service** turns that event into a balanced journal entry **in the same database transaction**. They cannot drift apart, and a nightly job proves it (Section 9).
+
+## 2. Life of a fee
+
+```mermaid
+flowchart LR
+    A[Fee structure<br/>per class and year] --> B[Student fee plan<br/>assigned at enrollment]
+    B --> C[Demands<br/>one per head and installment]
+    X[Charges from other modules<br/>library fine, bus fee] --> C
+    C --> D[Adjustments<br/>concession, waiver]
+    C --> E[Payment]
+    E --> F[Allocation<br/>to demands]
+    F --> G[Receipt]
+    E --> H[Advance balance<br/>if overpaid]
+    C --> I[Late fee demand<br/>if overdue]
+    E --> J[Refund<br/>by approval]
+```
+
+## 3. Rules
+
+### 3.1 Demands
+- Assigning a fee structure to an enrollment creates all the year's demands at once, each with a **due date** and an **accrual date** (the first day of the period it covers).
+- A demand's `amount` never changes after it is raised. It is reduced only by `demand_adjustments` (concession, waiver, write-off, reversal), each with a reason and, above the school's threshold, an approval.
+- Outstanding on a demand = `amount − adjusted_amount − paid_amount`.
+- A change to a fee structure during the year creates or reverses *future* demands only. Demands with any payment against them are never recalculated.
+- Charges from other modules arrive through the charge posting API as demands with `source = charge`.
+
+### 3.2 Pro-rata for mid-year admission
+Default method: by month, counting the joining month in full. One-time heads (admission fee, caution deposit) are never pro-rated; a head is pro-rated only if `is_pro_rated` is set.
+
+### 3.3 Concessions
+- A percentage or fixed amount, on one head or on all eligible heads, valid for a period.
+- Applied when demands are raised, as an adjustment row against each demand. If granted later, it applies to unpaid demands from its start date.
+- Several concessions on one demand apply in a fixed order (fixed amounts, then percentages on the remaining amount) and can never take a demand below zero.
+
+### 3.4 Late fees
+- Modes: flat, per day, or slab, with grace days and a cap per installment.
+- A per-day late fee is *shown* as an estimate while it grows, and becomes a real demand (on the school's fine head) when the overdue installment is paid in full, or when the school runs "assess late fees".
+- Waiving a late fee is an adjustment that needs approval.
+- No late fee is charged until a school configures a rule.
+
+### 3.5 Payments and allocation
+- One payment belongs to **one legal entity**. If a parent pays heads of two entities at the counter in one visit, the cashier screen creates two payments and two receipts in one step. Online, the parent pays each entity separately unless the gateway account uses split settlement.
+- Allocation order is configurable. Default: **oldest due date first; within the same due date, lower `allocation_priority` number first.** The cashier may override the allocation if they hold that permission.
+- A **family payment** is allocated across siblings by the same rule, treating all their demands as one list. Receipts are issued per student or as one family receipt, by school setting.
+- Money left after all open demands are settled goes to the student's **advance balance**. It is applied automatically to the next demand when that demand becomes due.
+- Allocation runs inside a transaction that locks the student's (or family's) open demands in a fixed order, so two cashiers or a cashier and a webhook cannot both settle the same demand.
+
+### 3.6 Receipts
+- Numbered per legal entity, series, and financial year from `number_sequences`.
+- A receipt stores a snapshot of everything printed on it. Reprinting shows exactly what was issued, even if the student's class or the template changed later.
+- Cancelling a receipt needs approval and a reason. It reverses the allocations and posts a reversing journal entry. The number is never reused.
+
+### 3.7 Rounding
+- All amounts are in rupees and paise.
+- When a yearly amount is split into installments, each is rounded down to the rupee and the remainder is added to the last installment.
+- Percentage concessions are rounded to the nearest rupee, half up.
+
+## 4. Chart of accounts template
+
+Seeded for each legal entity and editable. Codes are suggestions.
+
+| Code | Account | Kind | System key |
+|---|---|---|---|
+| 1000 | **Assets** | group | |
+| 1110 | Cash in Hand – Fee Counter | asset | `cash` |
+| 1120 | Petty Cash | asset | `petty_cash` |
+| 1210 | Bank accounts (one per bank account) | asset | `bank:{id}` |
+| 1310 | Cheques in Hand | asset | `cheques_in_hand` |
+| 1320 | Payment Gateway Clearing (one per gateway account) | asset | `gateway_clearing:{id}` |
+| 1410 | Fees Receivable | asset | `fees_receivable` |
+| 1420 | RTE Reimbursement Receivable | asset | `rte_receivable` |
+| 1510 | Fixed Assets (group) | asset | |
+| 2000 | **Liabilities** | group | |
+| 2110 | Advance Fees from Students | liability | `advance_from_students` |
+| 2120 | Fees Received in Advance (not yet earned) | liability | `unearned_fees` |
+| 2130 | Caution / Security Deposits | liability | `caution_deposits` |
+| 2140 | Refunds Payable | liability | `refunds_payable` |
+| 2210 | Statutory dues (PF, ESI, PT, TDS) | liability | |
+| 2310 | Sundry Creditors | liability | |
+| 3000 | **Funds** | group | |
+| 3110 | General Fund | fund | `general_fund` |
+| 3120 | Corpus Fund | fund | |
+| 4000 | **Income** | group | |
+| 4110 | Tuition Fees | income | from fee head |
+| 4120 | Admission Fees | income | from fee head |
+| 4130 | Transport Fees | income | from fee head |
+| 4190 | Other Fees (one per fee head as needed) | income | from fee head |
+| 4210 | Late Fees and Fines | income | from fee head |
+| 4310 | Cheque Bounce Charges | income | `bounce_charges` |
+| 4910 | Fee Concessions and Scholarships (shown as a deduction from income) | income (contra) | `fee_concessions` |
+| 5000 | **Expenses** | group | |
+| 5110 | Salaries and Wages | expense | |
+| 5510 | Payment Gateway Charges | expense | `gateway_charges` |
+| 5520 | Bank Charges | expense | |
+| 5910 | Bad Debts Written Off | expense | `bad_debts` |
+
+Each fee head names its own income account. System keys are resolved through `account_mappings`, so an entity can rename or renumber accounts without breaking posting rules.
+
+## 5. Posting rules
+
+Rules are written in code and tested. The accounts they use come from fee heads and account mappings. Every entry is tagged with the campus as cost centre, and receivable lines carry the student as party.
+
+### 5.1 Accrual basis
+
+| Event | Debit | Credit |
+|---|---|---|
+| Demand reaches its accrual date | Fees Receivable | Income account of the fee head |
+| Demand for a refundable deposit | Fees Receivable | Caution Deposits |
+| Concession or waiver | Fee Concessions | Fees Receivable |
+| Write-off | Bad Debts Written Off | Fees Receivable |
+| Late fee assessed | Fees Receivable | Late Fees and Fines |
+| Cash or counter UPI received | Cash / Bank | Fees Receivable |
+| Cheque received | Cheques in Hand | Fees Receivable |
+| Cheque cleared | Bank | Cheques in Hand |
+| Cheque bounced | Fees Receivable | Cheques in Hand |
+| Bounce charge raised | Fees Receivable | Cheque Bounce Charges |
+| Online payment succeeds | Gateway Clearing | Fees Receivable |
+| Gateway settles to bank | Bank (net) and Gateway Charges (fee and its GST) | Gateway Clearing (gross) |
+| Payment allocated to a demand not yet accrued | (the cash side as above) | Fees Received in Advance |
+| That demand reaches its accrual date | Fees Received in Advance | Income account |
+| Overpayment with no demand to settle | (the cash side as above) | Advance Fees from Students |
+| Advance applied to a demand | Advance Fees from Students | Fees Receivable |
+| Refund approved | Income account, Caution Deposits, or Advance Fees (by refund kind) | Refunds Payable |
+| Refund paid | Refunds Payable | Bank / Cash |
+| Receipt cancelled | Reversing entry of the original | |
+| Cash deposited in bank at day end | Bank | Cash |
+
+### 5.2 Cash basis
+
+Nothing is posted when a demand is raised, adjusted, or waived. Income is recorded when money arrives.
+
+| Event | Debit | Credit |
+|---|---|---|
+| Cash or counter UPI received | Cash / Bank | Income accounts, per allocation |
+| Cheque received | Cheques in Hand | Income accounts, per allocation |
+| Cheque cleared | Bank | Cheques in Hand |
+| Cheque bounced | Income accounts | Cheques in Hand |
+| Online payment succeeds | Gateway Clearing | Income accounts, per allocation |
+| Gateway settles to bank | Bank and Gateway Charges | Gateway Clearing |
+| Money received for a refundable deposit | (the cash side) | Caution Deposits |
+| Overpayment | (the cash side) | Advance Fees from Students |
+| Advance applied to a demand | Advance Fees from Students | Income account |
+| Refund paid | Income account, Caution Deposits, or Advance Fees | Bank / Cash |
+| Receipt cancelled | Reversing entry | |
+
+Under cash basis, outstanding fees are still fully tracked in the student ledger; they simply do not appear in the balance sheet.
+
+### 5.3 Guarantees
+- One event posts once: `journal_entries` is unique on (entity, source record, event key).
+- An entry that does not balance cannot be committed (database trigger).
+- Posted entries cannot be changed or deleted by the application; corrections are reversing entries.
+- Nothing can be posted into a locked period; a late correction is dated in the current open period with a reference to the original.
+- An entity whose accounting basis is not yet chosen cannot post, so fee collection cannot start for that entity until it is set. The basis cannot change once entries exist in an open financial year.
+
+## 6. Worked example 1 – a normal quarter (accrual)
+
+**Ananya Iyer, Class 6-B, academic year 2027-28.** One legal entity.
+
+- Tuition ₹48,000 a year in four installments of ₹12,000, due 10 April, 10 July, 10 October, 10 January (priority 1).
+- Transport ₹18,000 a year in four installments of ₹4,500, same due dates (priority 2).
+- Sibling concession: 10% on tuition = ₹1,200 per installment.
+- Late fee: ₹10 a day after the due date, capped at ₹500 per installment.
+
+**Quarter 1 demands (accrual date 1 April, due 10 April)**
+
+| Demand | Amount | Concession | Net |
+|---|---|---|---|
+| Tuition Q1 | 12,000.00 | 1,200.00 | 10,800.00 |
+| Transport Q1 | 4,500.00 | — | 4,500.00 |
+| **Total** | 16,500.00 | 1,200.00 | **15,300.00** |
+
+**5 April – father pays ₹10,000 in cash.** Both demands have the same due date, so priority decides: tuition first.
+
+| Demand | Before | Allocated | After |
+|---|---|---|---|
+| Tuition Q1 | 10,800.00 | 10,000.00 | 800.00 |
+| Transport Q1 | 4,500.00 | 0.00 | 4,500.00 |
+
+Receipt R/27-28/000123 for ₹10,000. Outstanding ₹5,300.
+
+**30 April – mother pays the balance online by card.** The installment is 20 days overdue: 20 × ₹10 = ₹200 late fee, raised as a demand at payment time. She pays ₹5,500 (800 + 4,500 + 200). The school bears the gateway fee: 2% of 5,500 = ₹110.00, plus 18% GST on the fee = ₹19.80.
+
+**2 May – the gateway settles ₹5,370.20 to the bank.**
+
+**Journal**
+
+| Date | Entry | Debit | Credit |
+|---|---|---|---|
+| 01/04 | Fees Receivable (Ananya) | 16,500.00 | |
+| | Tuition Fees | | 12,000.00 |
+| | Transport Fees | | 4,500.00 |
+| 01/04 | Fee Concessions | 1,200.00 | |
+| | Fees Receivable (Ananya) | | 1,200.00 |
+| 05/04 | Cash in Hand | 10,000.00 | |
+| | Fees Receivable (Ananya) | | 10,000.00 |
+| 30/04 | Fees Receivable (Ananya) | 200.00 | |
+| | Late Fees and Fines | | 200.00 |
+| 30/04 | Payment Gateway Clearing | 5,500.00 | |
+| | Fees Receivable (Ananya) | | 5,500.00 |
+| 02/05 | Bank | 5,370.20 | |
+| | Payment Gateway Charges | 129.80 | |
+| | Payment Gateway Clearing | | 5,500.00 |
+
+**Checks:** Fees Receivable for Ananya = 16,500 − 1,200 − 10,000 + 200 − 5,500 = **0.00**, matching the student ledger. Gateway Clearing = 5,500 − 5,500 = **0.00**. Total debits 38,900.00 = total credits 38,900.00.
+
+**The same events on cash basis**
+
+| Date | Entry | Debit | Credit |
+|---|---|---|---|
+| 05/04 | Cash in Hand | 10,000.00 | |
+| | Tuition Fees | | 10,000.00 |
+| 30/04 | Payment Gateway Clearing | 5,500.00 | |
+| | Tuition Fees | | 800.00 |
+| | Transport Fees | | 4,500.00 |
+| | Late Fees and Fines | | 200.00 |
+| 02/05 | Bank | 5,370.20 | |
+| | Payment Gateway Charges | 129.80 | |
+| | Payment Gateway Clearing | | 5,500.00 |
+
+Tuition income is ₹10,800 on cash basis against ₹12,000 less ₹1,200 concession on accrual: the same net figure, shown differently.
+
+## 7. Worked example 2 – mid-year admission, overpayment, and bounce
+
+**Mohammed Farhan joins Class 8 on 16 August 2027.**
+
+**Pro-rata.** Tuition ₹48,000 for 12 months (April to March) is ₹4,000 a month. He is charged from August: 8 months = ₹32,000.
+
+| Installment | Covers | Normal | Charged |
+|---|---|---|---|
+| Q1 (April–June) | before joining | 12,000 | 0 |
+| Q2 (July–September) | August, September | 12,000 | 8,000 |
+| Q3 (October–December) | all | 12,000 | 12,000 |
+| Q4 (January–March) | all | 12,000 | 12,000 |
+| **Total** | | 48,000 | **32,000** |
+
+Admission fee ₹15,000 and caution deposit ₹5,000 are one-time and charged in full.
+
+**16 August – his father pays ₹30,000 by cheque** against dues of 8,000 + 15,000 + 5,000 = ₹28,000. ₹28,000 is allocated; ₹2,000 goes to the advance balance.
+
+| Entry (accrual) | Debit | Credit |
+|---|---|---|
+| Fees Receivable (Farhan) | 28,000.00 | |
+| Tuition Fees | | 8,000.00 |
+| Admission Fees | | 15,000.00 |
+| Caution Deposits | | 5,000.00 |
+| Cheques in Hand | 30,000.00 | |
+| Fees Receivable (Farhan) | | 28,000.00 |
+| Advance Fees from Students | | 2,000.00 |
+
+**20 August – the cheque bounces.** The allocations are reversed, the advance is removed, the receipt is marked cancelled (bounced), and a ₹500 bounce charge is raised.
+
+| Entry | Debit | Credit |
+|---|---|---|
+| Fees Receivable (Farhan) | 28,000.00 | |
+| Advance Fees from Students | 2,000.00 | |
+| Cheques in Hand | | 30,000.00 |
+| Fees Receivable (Farhan) | 500.00 | |
+| Cheque Bounce Charges | | 500.00 |
+
+He now owes ₹28,500, and the student ledger shows the same.
+
+**10 October – Q3 falls due while he holds an advance.** Had the cheque cleared, the ₹2,000 advance would be applied automatically on the due date: Dr Advance Fees from Students 2,000 / Cr Fees Receivable 2,000, leaving ₹10,000 to pay for Q3.
+
+## 8. Worked example 3 – withdrawal with deposit refund
+
+**Priya Nair withdraws on 15 November 2027.** She has paid everything due so far, holds a ₹5,000 caution deposit, and has an unpaid library fine of ₹350 (raised by the Library module through the charge posting API).
+
+- Future demands (Q4 tuition and transport) are cancelled with reversing adjustments. On accrual basis they had not reached their accrual date, so no income is reversed.
+- The school's withdrawal policy in this example refunds no tuition for the current quarter.
+- Deposit refund: 5,000 − 350 = **₹4,650**, approved by the Accountant (maker: Cashier; checker: Accountant).
+
+| Entry | Debit | Credit |
+|---|---|---|
+| Caution Deposits | 5,000.00 | |
+| Fees Receivable (Priya) – library fine settled | | 350.00 |
+| Refunds Payable | | 4,650.00 |
+| Refunds Payable | 4,650.00 | |
+| Bank | | 4,650.00 |
+
+Her ledger balance is zero and a Transfer Certificate can be issued. (TC issue is blocked while any demand is outstanding, unless an admin overrides with a reason.)
+
+## 9. Controls and nightly checks
+
+A scheduled job runs these for every legal entity and raises an alert to the platform team and the school's Accountant on any difference:
+
+1. **Trial balance:** total debits equal total credits.
+2. **Receivables (accrual):** Fees Receivable in the books equals the sum of outstanding on accrued demands, in total and per student.
+3. **Advances:** Advance Fees from Students equals the sum of student advance balances.
+4. **Deposits:** Caution Deposits equals deposits collected less refunded.
+5. **Gateway Clearing:** equals successful online payments not yet settled.
+6. **Cheques in Hand:** equals cheques received and not yet cleared or bounced.
+7. **Cash:** Cash in Hand equals open cashier sessions' expected cash plus closed-but-undeposited cash.
+8. **Cached totals:** `fee_demands.paid_amount` and `adjusted_amount` equal the sums of their child rows.
+9. **Receipt series:** no gaps and no duplicates within a series and financial year.
+
+Each check is also an automated test that runs after the seeders and after the worked examples above.
+
+## 10. Day-end closing
+
+1. The cashier opens a session at the start of the day with an opening cash figure.
+2. Every counter payment is tied to that session.
+3. At close, the system shows expected cash, cheques, and other modes. The cashier enters the counted cash by denomination.
+4. A difference must be explained and is reported to the Accountant.
+5. The bank deposit is recorded (amount, slip photo), which posts the cash-to-bank entry.
+6. A closed session cannot be reopened; corrections are made in the next session with approval.
+
+## 11. Payment gateway flow
+
+```mermaid
+sequenceDiagram
+    actor P as Parent
+    participant App as App or pay-link page
+    participant A as API
+    participant G as Gateway
+    participant Q as Queue
+
+    P->>App: Pay ₹5,500
+    App->>A: Create payment (idempotency key)
+    A->>A: Lock demands, create pending payment and gateway order
+    A->>G: Create order
+    A-->>App: Order details
+    App->>G: Parent pays in the gateway's checkout
+    G-->>App: Result (not trusted)
+    G->>A: Webhook: payment captured (signed)
+    A->>A: Verify signature, store event, ignore if already seen
+    A->>Q: Process on the critical queue
+    Q->>A: Mark success, allocate, post journal, issue receipt (one transaction)
+    Q->>P: Receipt by WhatsApp or SMS
+    Note over A,G: A job re-checks any payment still pending after 15 minutes,<br/>and a nightly job compares the day's orders with the gateway
+    G->>A: Settlement report (next working day)
+    A->>A: Match items, post settlement entry, flag mismatches
+```
+
+- The browser's "success" message is never trusted; only the signed webhook or a direct status check marks a payment successful.
+- If the money was taken but the webhook never arrived, the re-check job finds it.
+- If demands were settled another way in the meantime (for example at the counter), the online payment goes to the advance balance and the Accountant is alerted so a refund can be offered.
+
+## 12. Open points for the accountant
+
+1. Accrual or cash basis for each pilot school's entities (deferred by the product owner).
+2. Whether income should accrue on the first day of the period (as designed) or on the due date.
+3. Whether concessions are shown as a deduction from income or as an expense.
+4. Treatment of RTE students: whether a receivable from the state is raised at the notified per-child amount.
+5. Whether GST on gateway charges is ever claimable for the entity.
+6. Fund accounting needs (earmarked funds, corpus) for the first customers.
