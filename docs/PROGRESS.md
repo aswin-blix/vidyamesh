@@ -3,10 +3,11 @@
 _Last updated: 05/12/2026_
 
 ## Current phase
-**Phase 1a – Foundation: all five milestones done locally, waiting for the Phase 1a review.** M1 repository and pipeline, M2 tenancy core, M3 identity and login, M4 roles and permissions, M5 app shell and component library. Nothing of Phase 1b has been started (CLAUDE.md, rule 1).
+**Phase 1b – Platform.** Starting. Phase 1a was approved on 05/12/2026.
 
 ## Done
 - **Phase 0** approved on 05/12/2026, merged to `main`, tagged `phase-0-approved`.
+- **Phase 1a** approved on 05/12/2026, merged to `main`, tagged `phase-1a-approved`.
 - **Phase 1a M1:** one Laravel 13 project with the Vue 3 app in `resources/js`; local services in Docker; health endpoint and status page; Pint, Larastan, Pest, ESLint, bundle-size budget; CI workflow; Sentry installed (off).
 - **Phase 1a M2 – tenancy core:**
   - Three database roles and one connection each: `tenant` (cannot bypass row-level security), `platform` (console and identity store only), `owner` (migrations only)
@@ -78,8 +79,7 @@ _Last updated: 05/12/2026_
 - With no SMS provider, sign-in codes were written to the log whenever debug mode was on, which can be left on by mistake on a server. Now only in the `local` environment.
 
 ## Next
-1. **Phase 1a review by the product owner.** Then merge `phase-1a/foundation` to `main`.
-2. After approval: Phase 1b – Platform (docs/PLAN.md).
+1. Phase 1b – Platform (docs/PLAN.md), on branch `phase-1b/platform`.
 
 ## Waiting on the product owner
 - Hosting provider (decided after the system runs locally; decision 28). Until then there is no deployed server, deploy pipeline, or backup drill.
