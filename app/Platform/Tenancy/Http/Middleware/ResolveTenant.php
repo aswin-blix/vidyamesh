@@ -24,6 +24,12 @@ class ResolveTenant
 
     public function handle(Request $request, Closure $next): Response
     {
+        // The mobile app's address belongs to no school. The school is chosen after
+        // sign-in, from the person's own memberships (docs/DECISIONS.md, decision 38).
+        if (DomainResolver::normalize($request->getHost()) === $this->appHost()) {
+            return $next($request);
+        }
+
         $resolved = $this->resolver->resolve($request->getHost());
 
         // Unknown, unverified, pending, deleted, and closed all look the same from outside.
@@ -42,5 +48,10 @@ class ResolveTenant
         } finally {
             $this->tenancy->end();
         }
+    }
+
+    private function appHost(): string
+    {
+        return config('identity.app_subdomain').'.'.config('tenancy.base_domain');
     }
 }

@@ -48,6 +48,14 @@ Tests run on the PostgreSQL database `vidyamesh_test`, never SQLite, with the re
 - Cross-tenant reads are only for `app/Platform/Console` actions, through the `platform` connection.
 - Migrations run as the owner role automatically; application code runs as a role that cannot bypass row-level security.
 
+## Identity in practice
+
+- Global identity tables (`users`, `user_devices`, `personal_access_tokens`, `login_events`) are read and written only by `app/Platform/Identity/Store` (decision 37). Everything else asks `UserDirectory`.
+- Signed-in routes use `auth:sanctum` then `member`. `member:personal` allows routes about the person themselves; `member:setup` lets platform staff in before two-step sign-in is on. Inside, the tenant context carries the user ID.
+- The web app uses a session cookie on the school's own address; the mobile app uses a token on `app.{base}` plus the `X-School` header (decision 38).
+- In tests, use `$this->browser($host)` for anything with a session: it keeps a cookie jar per browser. Plain `postJson` sends no cookies.
+- Demo data: `php artisan db:seed` (local only). People and passwords are in the README.
+
 ## Keeping documents current
 
 - Tick boxes in `docs/PLAN.md` when exit criteria are met.

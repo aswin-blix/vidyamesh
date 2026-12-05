@@ -232,3 +232,12 @@ When the school changes a guardian's number, the old number loses access at once
 | `GET /auth/devices`, `DELETE /auth/devices/{id}` | Sessions and devices |
 | `POST /auth/2fa/enable`, `confirm`, `disable`, `recovery-codes` | 2FA management |
 | `POST /platform/impersonations`, `DELETE /platform/impersonations/{id}` | Impersonation |
+
+## 11. Changes during Phase 1a M3
+
+- Pending sign-ins, OTPs and tickets are stored hashed in Redis as designed. Identity rows are written through the identity store on the platform connection (decision 37), not `SECURITY DEFINER` functions.
+- Every web sign-in creates a device row; the session lives only while that row does (decision 39).
+- `POST /auth/reverify`, `POST /auth/invitations/accept` and the impersonation endpoints are not built yet (decision 41).
+- A school requiring two-step sign-in for chosen roles waits for roles in M4; the platform team is required now.
+- Added: `DELETE /auth/devices/others`, `PUT /auth/locale`, `PUT /auth/password`.
+

@@ -17,7 +17,12 @@ class WorkspaceController
 {
     public function __invoke(Tenancy $tenancy): JsonResponse
     {
-        $context = $tenancy->require();
+        $context = $tenancy->current();
+
+        // The mobile app's address: no workspace until the person chooses a school.
+        if ($context === null) {
+            return response()->json(['data' => ['scope' => 'app', 'organization' => null, 'school' => null]]);
+        }
 
         $organization = $context->scope === ScopeLevel::Platform ? null : Organization::query()->firstOrFail();
         $school = $context->scope === ScopeLevel::School ? School::query()->firstOrFail() : null;

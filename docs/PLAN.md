@@ -100,15 +100,15 @@ Delivered in three review batches, because the later documents depend on decisio
 - [x] Database roles (`owner`, `app`, `platform`)
 - [x] Job, scheduler, and cache tenant handling
 - [ ] Storage and broadcast tenant handling _(moved: built with the file storage service and Reverb in Phase 1b, and with users in M3; there is nothing to scope before then)_
-- [x] Isolation test suite and architecture tests (run in CI) _(per-model API tests and the `X-School` header test arrive with users in M3 and the first module)_
+- [x] Isolation test suite and architecture tests (run in CI) _(`X-School` header tests added in M3; per-model API tests arrive with the first module)_
 
 ### M3 – Identity and login
-- [ ] Global `users`, memberships, devices and sessions
-- [ ] Staff password login, lockout, password reset
-- [ ] OTP login with rate limits (fake SMS driver)
-- [ ] TOTP 2FA with recovery codes
-- [ ] School/role switcher and cross-domain handoff
-- [ ] Mobile token login
+- [x] Global `users`, memberships, devices and sessions
+- [x] Staff password login, lockout, password reset
+- [x] OTP login with rate limits (fake SMS driver) _(SMS written to the log; decision 40)_
+- [x] TOTP 2FA with recovery codes _(required for platform scope; per-school required roles wait for roles in M4)_
+- [x] School/role switcher and cross-domain handoff
+- [x] Mobile token login _(API with `X-School`; the app itself is Phase 3)_
 
 ### M4 – Roles and permissions
 - [ ] Permission registry and seeding from the matrix

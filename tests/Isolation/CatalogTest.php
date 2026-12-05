@@ -5,11 +5,27 @@
 | tenant table without forced row-level security, however it was created.
 */
 
+use App\Platform\Identity\Models\User;
 use Illuminate\Support\Facades\DB;
 
 // Platform tables that carry organization_id without being tenant-owned.
 // Adding a table here needs an entry in docs/DECISIONS.md.
 const PLATFORM_TABLES_WITH_ORGANIZATION = ['domains', 'access_scopes'];
+
+// Global identity tables only the platform role may use (docs/DECISIONS.md, decision 37).
+const PRIVATE_TABLES = ['user_devices', 'personal_access_tokens', 'login_events'];
+
+function appRoleCanTouch(string $table): bool
+{
+    $row = DB::connection('owner')->selectOne(
+        "select has_table_privilege('vidyamesh_app', ?, 'SELECT') or has_table_privilege('vidyamesh_app', ?, 'INSERT') "
+        ."or has_table_privilege('vidyamesh_app', ?, 'UPDATE') or has_table_privilege('vidyamesh_app', ?, 'DELETE') "
+        ."or exists (select 1 from information_schema.column_privileges where grantee = 'vidyamesh_app' and table_name = ?) as can",
+        [$table, $table, $table, $table, $table],
+    );
+
+    return (bool) $row->can;
+}
 
 it('forces row-level security with a policy on every table that has an organization_id column', function () {
     $tables = DB::connection('owner')->select(<<<'SQL'
@@ -30,6 +46,11 @@ it('forces row-level security with a policy on every table that has an organizat
             continue;
         }
 
+        // A table the application role cannot touch at all needs no policy (login_events and its partitions).
+        if (! appRoleCanTouch($table->name)) {
+            continue;
+        }
+
         expect($table->enabled)->toBeTrue("{$table->name}: row-level security is not enabled");
         expect($table->forced)->toBeTrue("{$table->name}: row-level security is not forced");
         expect($table->policies)->toBeGreaterThan(0, "{$table->name}: no policy");
@@ -40,17 +61,35 @@ it('forces row-level security with a policy on every table that has an organizat
     expect($checked)->toBeGreaterThanOrEqual(4);
 });
 
-it('makes every policy cover both reading and writing', function () {
-    $policies = DB::connection('owner')->select(
+it('covers every command the application role may run with a policy that checks reads and writes', function () {
+    $tables = collect(DB::connection('owner')->select(
         "select tablename, cmd, qual, with_check from pg_policies where schemaname = 'public'"
-    );
+    ))->groupBy('tablename');
 
-    expect($policies)->not->toBeEmpty();
+    expect($tables)->not->toBeEmpty();
 
-    foreach ($policies as $policy) {
-        expect($policy->cmd)->toBe('ALL', "{$policy->tablename}: the policy does not cover every command");
-        expect($policy->qual)->not->toBeNull("{$policy->tablename}: no USING rule");
-        expect($policy->with_check)->not->toBeNull("{$policy->tablename}: no WITH CHECK rule");
+    foreach ($tables as $table => $policies) {
+        $commands = $policies->pluck('cmd')->all();
+
+        foreach (['SELECT', 'INSERT', 'UPDATE', 'DELETE'] as $command) {
+            $granted = DB::connection('owner')->selectOne(
+                'select has_table_privilege(?, ?, ?) as ok', ['vidyamesh_app', $table, $command]
+            )->ok;
+
+            if ($granted) {
+                expect(in_array('ALL', $commands, true) || in_array($command, $commands, true))
+                    ->toBeTrue("{$table}: the application role may {$command} but no policy covers it");
+            }
+        }
+
+        foreach ($policies as $policy) {
+            if (in_array($policy->cmd, ['ALL', 'SELECT', 'UPDATE', 'DELETE'], true)) {
+                expect($policy->qual)->not->toBeNull("{$table}: a {$policy->cmd} policy has no USING rule");
+            }
+            if (in_array($policy->cmd, ['ALL', 'INSERT', 'UPDATE'], true)) {
+                expect($policy->with_check)->not->toBeNull("{$table}: a {$policy->cmd} policy has no WITH CHECK rule");
+            }
+        }
     }
 });
 
@@ -97,4 +136,45 @@ it('evaluates the tenant functions once per query, not once per row', function (
         ->pluck('QUERY PLAN')->implode("\n"));
 
     expect($plan)->toContain('InitPlan');
+});
+
+it('keeps the private identity tables, and every partition, closed to the application role', function () {
+    $partitions = collect(DB::connection('owner')->select(
+        "select c.relname from pg_class c where c.relispartition and c.relnamespace = 'public'::regnamespace"
+    ))->pluck('relname')->all();
+
+    expect($partitions)->toContain('login_events_default');
+
+    foreach ([...PRIVATE_TABLES, ...$partitions] as $table) {
+        expect(appRoleCanTouch($table))->toBeFalse("{$table}: the application role has access");
+    }
+
+    foreach ($partitions as $partition) {
+        $platform = DB::connection('owner')->selectOne(
+            "select has_table_privilege('vidyamesh_platform', ?, 'SELECT') as can", [$partition]
+        );
+        expect($platform->can)->toBeFalse("{$partition}: reachable directly, not only through its parent table");
+    }
+});
+
+it('lets the application role read only the public columns of users, and write none', function () {
+    $columns = collect(DB::connection('owner')->select(
+        "select column_name from information_schema.column_privileges where grantee = 'vidyamesh_app' and table_name = 'users' and privilege_type = 'SELECT'"
+    ))->pluck('column_name')->sort()->values()->all();
+
+    expect($columns)->toBe(collect(User::PUBLIC_COLUMNS)->sort()->values()->all());
+
+    foreach (['INSERT', 'UPDATE', 'DELETE'] as $command) {
+        $row = DB::connection('owner')->selectOne("select has_table_privilege('vidyamesh_app', 'users', ?) as can", [$command]);
+        expect($row->can)->toBeFalse("users: the application role can {$command}");
+    }
+});
+
+it('never lets anyone change or remove a login event', function () {
+    foreach (['vidyamesh_app', 'vidyamesh_platform'] as $role) {
+        foreach (['UPDATE', 'DELETE', 'TRUNCATE'] as $command) {
+            $row = DB::connection('owner')->selectOne('select has_table_privilege(?, ?, ?) as can', [$role, 'login_events', $command]);
+            expect($row->can)->toBeFalse("{$role} can {$command} login_events");
+        }
+    }
 });

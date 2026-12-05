@@ -89,6 +89,41 @@ final class TenantSchema
         DB::statement("CREATE POLICY {$policy} ON {$table} USING ({$rule}) WITH CHECK ({$rule})");
     }
 
+    /**
+     * Create a table the application role cannot touch at all: devices, tokens,
+     * login events. Only the platform role reads and writes it.
+     *
+     * @param  Closure(Blueprint): void  $columns
+     */
+    public static function privateTable(string $table, Closure $columns): void
+    {
+        Schema::create($table, $columns);
+        self::makePrivate($table);
+    }
+
+    public static function makePrivate(string $table): void
+    {
+        $app = self::role('app');
+        DB::statement("REVOKE ALL ON {$table} FROM {$app}");
+    }
+
+    /**
+     * Create a table partitioned by month on a timestamp column, with a default
+     * partition as a safety net and partitions for this month and the next two.
+     * `partitions:ensure` (scheduled monthly) keeps creating them ahead of time.
+     *
+     * The primary key must include the partition column; $columnsSql is the
+     * column and constraint list, written as SQL.
+     */
+    public static function partitionedByMonth(string $table, string $partitionColumn, string $columnsSql): void
+    {
+        DB::statement("CREATE TABLE {$table} ({$columnsSql}) PARTITION BY RANGE ({$partitionColumn})");
+        DB::statement("CREATE TABLE {$table}_default PARTITION OF {$table} DEFAULT");
+        Partitions::closeDirectAccess("{$table}_default");
+
+        Partitions::ensureMonthly($table, now()->utc(), 2);
+    }
+
     /** Make a table append-only for the application role (audit logs, journal lines). */
     public static function appendOnly(string $table): void
     {

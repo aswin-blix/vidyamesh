@@ -5,6 +5,10 @@ namespace Tests\Support;
 use App\Platform\Console\Actions\AddOrganizationHost;
 use App\Platform\Console\Actions\ProvisionOrganization;
 use App\Platform\Console\Actions\ProvisionSchool;
+use App\Platform\Identity\Enums\MemberType;
+use App\Platform\Identity\Models\Membership;
+use App\Platform\Identity\Models\User;
+use App\Platform\Identity\Store\UserDirectory;
 use App\Platform\Tenancy\Enums\OrganizationType;
 use App\Platform\Tenancy\Models\Organization;
 use App\Platform\Tenancy\Models\School;
@@ -23,6 +27,16 @@ trait TenancyHelpers
     protected function makeSchool(Organization $organization, string $slug, string $name = 'Sri Vidya Matriculation School'): School
     {
         return app(ProvisionSchool::class)->handle($organization, $name, $slug);
+    }
+
+    protected function makeUser(string $name, ?string $mobile = null, ?string $email = null, ?string $password = 'Correct-Horse-42'): User
+    {
+        return app(UserDirectory::class)->create($name, $mobile, $email, $password);
+    }
+
+    protected function grant(User $user, MemberType $type, ?Organization $organization = null, ?School $school = null): Membership
+    {
+        return app(UserDirectory::class)->grant($user, $type, $organization ?? ($school === null ? null : Organization::on('platform')->find($school->organization_id)), $school);
     }
 
     protected function addOrganizationHost(Organization $organization): void

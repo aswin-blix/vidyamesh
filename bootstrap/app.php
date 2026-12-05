@@ -1,9 +1,13 @@
 <?php
 
+use App\Platform\Identity\Http\Middleware\EnsureMembership;
+use App\Platform\Tenancy\Http\Middleware\ResolveTenant;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 use Sentry\Laravel\Integration;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -14,7 +18,20 @@ return Application::configure(basePath: dirname(__DIR__))
         apiPrefix: 'api/v1',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Session cookies and CSRF protection for the web app; tokens for the mobile app.
+        $middleware->statefulApi();
+
+        $middleware->alias([
+            'member' => EnsureMembership::class,
+        ]);
+
+        // The tenant must be known before authentication and route model binding,
+        // so that a bound record is looked up inside the right school.
+        $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: ResolveTenant::class);
+        $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: EnsureMembership::class);
+
+        // The web app answers unauthenticated requests with JSON, never a redirect.
+        $middleware->redirectGuestsTo(fn () => null);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         Integration::handles($exceptions);

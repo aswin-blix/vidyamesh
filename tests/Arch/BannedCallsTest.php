@@ -43,14 +43,20 @@ it('never removes the tenant scope from a query', function () {
     expect(usesOutside('app', '/withoutGlobalScopes?\(/', []))->toBe([]);
 });
 
-it('uses the cross-tenant platform connection only in the console and the two named classes', function () {
-    $pattern = '/(->on|::on|connection|setConnection)\(\s*[\'"]platform[\'"]/';
+// docs/DECISIONS.md, decisions 32 and 37.
+const PLATFORM_CONNECTION_ALLOWED = [
+    'app/Platform/Console/',
+    'app/Platform/Identity/Store/',
+    'app/Platform/Tenancy/DomainResolver.php',
+    'app/Platform/Tenancy/Queue/SchoolFanOut.php',
+];
 
-    expect(usesOutside('app', $pattern, [
-        'app/Platform/Console/',
-        'app/Platform/Tenancy/DomainResolver.php',
-        'app/Platform/Tenancy/Queue/SchoolFanOut.php',
-    ]))->toBe([]);
+it('uses the cross-tenant platform connection only in the console, the identity store, and two named classes', function () {
+    $call = '/(->on|::on|connection|setConnection)\(\s*[\'"]platform[\'"]/';
+    $property = '/\$connection\s*=\s*[\'"]platform[\'"]/';
+
+    expect(usesOutside('app', $call, PLATFORM_CONNECTION_ALLOWED))->toBe([]);
+    expect(usesOutside('app', $property, PLATFORM_CONNECTION_ALLOWED))->toBe([]);
 });
 
 it('never uses the owner connection in application code', function () {
@@ -77,10 +83,12 @@ it('keeps business modules away from the shared cache', function () {
 });
 
 it('creates tables only through the tenancy schema helper', function () {
-    // The framework's queue tables, and the two tables that are their own tenant boundary.
+    // The framework's queue tables, the two tables that are their own tenant boundary,
+    // and memberships, which has its own policies (docs/architecture/03, section 5.4).
     expect(usesOutside('database/migrations', '/Schema::create\(/', [
         'database/migrations/0001_01_01_000001_platform_create_jobs_tables.php',
         'database/migrations/2026_12_05_000000_tenancy_create_organizations_and_schools_tables.php',
+        'database/migrations/2026_12_05_100000_identity_create_users_and_memberships_tables.php',
     ]))->toBe([]);
 });
 

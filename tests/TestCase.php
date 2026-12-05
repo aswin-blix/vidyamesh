@@ -2,12 +2,16 @@
 
 namespace Tests;
 
+use App\Platform\Identity\Contracts\IdentityNotifier;
 use App\Platform\Tenancy\Database\TenantSchema;
 use App\Platform\Tenancy\Enums\TableKind;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Browser;
+use Tests\Support\FakeIdentityNotifier;
+use Tests\Support\IdentityFixtures;
 use Tests\Support\TenancyHelpers;
 
 /**
@@ -19,13 +23,19 @@ use Tests\Support\TenancyHelpers;
  */
 abstract class TestCase extends BaseTestCase
 {
+    use IdentityFixtures;
     use TenancyHelpers;
 
     private static bool $schemaReady = false;
 
+    public FakeIdentityNotifier $notifier;
+
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->notifier = new FakeIdentityNotifier;
+        $this->app->instance(IdentityNotifier::class, $this->notifier);
 
         if (! self::$schemaReady) {
             Artisan::call('migrate:fresh', ['--force' => true, '--database' => 'owner']);
@@ -34,6 +44,21 @@ abstract class TestCase extends BaseTestCase
         }
 
         $this->emptyTables();
+    }
+
+    /** Clears cookies, headers, and server variables a previous request set on the test client. */
+    public function resetClient(): void
+    {
+        $this->defaultCookies = [];
+        $this->unencryptedCookies = [];
+        $this->defaultHeaders = [];
+        $this->serverVariables = [];
+        $this->withCredentials = false;
+    }
+
+    protected function browser(string $host, string $ip = '127.0.0.1'): Browser
+    {
+        return new Browser($this, $host, $ip);
     }
 
     protected function tearDown(): void
