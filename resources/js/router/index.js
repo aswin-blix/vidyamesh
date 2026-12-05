@@ -23,6 +23,12 @@ const appRoutes = [
         meta: { title: 'nav.access', parent: 'home', nav: { icon: 'shield', order: 90 }, permission: 'access.role.view' },
     },
     {
+        path: 'audit-log',
+        name: 'audit',
+        component: () => import('@/pages/audit/AuditLogPage.vue'),
+        meta: { title: 'nav.audit', parent: 'home', nav: { icon: 'history', order: 95 }, permission: 'audit.log.view' },
+    },
+    {
         path: 'account',
         name: 'account',
         component: () => import('@/pages/account/AccountPage.vue'),

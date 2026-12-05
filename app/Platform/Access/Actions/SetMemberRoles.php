@@ -4,6 +4,7 @@ namespace App\Platform\Access\Actions;
 
 use App\Platform\Access\Models\Role;
 use App\Platform\Access\Models\RoleAssignment;
+use App\Platform\Audit\AuditLogger;
 use App\Platform\Identity\Models\Membership;
 use App\Platform\Identity\Models\User;
 use App\Platform\Tenancy\Models\AccessScope;
@@ -14,7 +15,10 @@ use Illuminate\Validation\ValidationException;
 /** Sets which roles of this scope a member holds. */
 final class SetMemberRoles
 {
-    public function __construct(private readonly AccessGuard $guard) {}
+    public function __construct(
+        private readonly AccessGuard $guard,
+        private readonly AuditLogger $audit,
+    ) {}
 
     /**
      * @param  Collection<int, Role>  $roles
@@ -40,7 +44,11 @@ final class SetMemberRoles
             }
         }
 
-        DB::transaction(function () use ($scope, $membership, $added, $removed, $actor): void {
+        if ($added->isEmpty() && $removed->isEmpty()) {
+            return;
+        }
+
+        DB::transaction(function () use ($scope, $membership, $held, $roles, $added, $removed, $actor): void {
             $before = $this->guard->managers($scope->id);
 
             RoleAssignment::query()
@@ -58,6 +66,15 @@ final class SetMemberRoles
             }
 
             $this->guard->keepsAManager($scope->id, $before, 'roles');
+
+            $names = fn (Collection $list): array => $list->pluck('name')->sort()->values()->all();
+            $this->audit->record(
+                event: 'member.roles_changed',
+                subject: $membership,
+                old: ['roles' => $names($held)],
+                new: ['roles' => $names($roles)],
+                label: $membership->user?->name,
+            );
         });
     }
 }

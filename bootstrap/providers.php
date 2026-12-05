@@ -1,7 +1,9 @@
 <?php
 
 use App\Platform\Access\AccessServiceProvider;
+use App\Platform\Audit\AuditServiceProvider;
 use App\Platform\Identity\IdentityServiceProvider;
+use App\Platform\Sequences\SequencesServiceProvider;
 use App\Platform\Tenancy\TenancyServiceProvider;
 use App\Providers\AppServiceProvider;
 
@@ -10,4 +12,6 @@ return [
     TenancyServiceProvider::class,
     IdentityServiceProvider::class,
     AccessServiceProvider::class,
+    AuditServiceProvider::class,
+    SequencesServiceProvider::class,
 ];

@@ -3,7 +3,12 @@
 _Last updated: 05/12/2026_
 
 ## Current phase
-**Phase 1b – Platform.** Starting. Phase 1a was approved on 05/12/2026.
+**Phase 1b – Platform**, M1 (platform engines, part 1). Done: audit log, number sequences. Next: file storage service, then approvals and custom fields.
+
+### Phase 1b M1 so far
+- **Audit log** (decision 57): `audit_logs` partitioned by month, append-only even for the platform role. Each entry holds the person, anyone impersonating them, IP, request ID, what changed (old and new values of changed fields only; sensitive values written as `[hidden]`), and an optional reason (`AuditLogger::because()`). An `Auditable` trait for models; role changes, role deletion and changes to a member's roles are logged. API `GET /api/v1/audit-logs` (filters: person, action, record, dates in IST) under `audit.log.view`, and an **Audit log** screen with a details drawer.
+- **Number sequences** (decisions 55, 56): `Sequences::next($key, entity:, period:)` takes a number under a row lock in the caller's transaction (no duplicates; a rollback gives it back). Formats per school with `{period}` and `{year}`; reset never, yearly (IST) or per period. Counters only move forward (database trigger) and are never deleted. API `GET /api/v1/number-series`, `PUT /{key}`, `PUT /{key}/periods/{period}` under `sequences.series.view` / `.edit`; changes are audited. No screen until a module declares a series.
+- Tests: Pest 225 passed; Larastan, Pint, ESLint clean; translations 265 keys in en, ta and hi; Playwright 12 passed (adds the audit-log journey and a class teacher who has no Audit log link).
 
 ## Done
 - **Phase 0** approved on 05/12/2026, merged to `main`, tagged `phase-0-approved`.

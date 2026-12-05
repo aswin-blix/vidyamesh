@@ -14,7 +14,7 @@ it('tells the screen what the person may do in this school', function () {
     $this->signIn(self::HOST_CHENNAI, 'priya@srividya.example')
         ->get('/api/v1/me')
         ->assertOk()
-        ->assertJsonPath('data.permissions', ['access.role.manage', 'access.role.view'])
+        ->assertJsonPath('data.permissions', ['access.role.manage', 'access.role.view', 'audit.log.view', 'sequences.series.edit', 'sequences.series.view'])
         ->assertJsonPath('data.two_factor_required', false);
 });
 
@@ -46,7 +46,7 @@ it('applies organization roles inside every school of the organization', functio
         return app(PermissionResolver::class)->permissions();
     });
 
-    expect($permissions)->toBe(['access.role.view']);
+    expect($permissions)->toBe(['access.role.view', 'audit.log.view']);
 });
 
 it('adds the person\'s organization roles to their school roles', function () {
@@ -60,7 +60,7 @@ it('adds the person\'s organization roles to their school roles', function () {
         return app(PermissionResolver::class)->permissions();
     });
 
-    expect($permissions)->toBe(['access.role.view']);
+    expect($permissions)->toBe(['access.role.view', 'audit.log.view']);
 });
 
 it('does not let a teacher\'s permissions follow them while they act as a parent', function () {
@@ -85,7 +85,7 @@ it('gives platform staff their platform roles on the admin address', function ()
     $challenge = $browser->post('/api/v1/auth/login', ['login' => 'meena@vidyamesh.example', 'password' => self::PASSWORD])->json('challenge');
     $browser->post('/api/v1/auth/two-factor', ['challenge' => $challenge, 'code' => $this->totp($secret)])
         ->assertOk()
-        ->assertJsonPath('data.permissions', ['access.role.manage', 'access.role.view']);
+        ->assertJsonPath('data.permissions', ['access.role.manage', 'access.role.view', 'audit.log.view']);
 });
 
 it('makes a member set up two-step sign-in when the school requires it for their role', function () {

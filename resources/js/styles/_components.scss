@@ -186,3 +186,27 @@
         box-shadow: 0 0.25rem 0.75rem rgba($vm-primary, 0.08);
     }
 }
+
+// A filter in a table's filter bar: a small label above the field.
+.vm-filter .form-label {
+    font-size: 0.8125rem;
+    margin-bottom: 0.125rem;
+}
+
+// A date filter: also no hint and no bottom margin.
+.vm-filter-date {
+    width: 11rem;
+
+    > div {
+        margin-bottom: 0 !important;
+    }
+
+    .form-label {
+        font-size: 0.8125rem;
+        margin-bottom: 0.125rem;
+    }
+
+    .form-text {
+        display: none;
+    }
+}

@@ -2,6 +2,7 @@
 
 namespace App\Platform\Access\Http\Controllers;
 
+use App\Platform\Access\Actions\DeleteRole;
 use App\Platform\Access\Actions\SaveRole;
 use App\Platform\Access\Http\Requests\SaveRoleRequest;
 use App\Platform\Access\Http\Resources\RoleResource;
@@ -50,10 +51,10 @@ class RoleController extends Controller
         return new RoleResource($save->handle($this->scope(), $role, $request->role())->loadCount('assignments'));
     }
 
-    public function destroy(Role $role): JsonResponse
+    public function destroy(Role $role, DeleteRole $delete): JsonResponse
     {
         $this->scope();
-        $role->delete();
+        $delete->handle($role);
 
         return response()->json(null, 204);
     }

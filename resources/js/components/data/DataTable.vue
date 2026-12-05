@@ -1,7 +1,7 @@
 <template>
     <div class="card">
         <div class="card-body d-flex flex-wrap align-items-center gap-2 py-2 border-bottom">
-            <div class="flex-grow-1 d-flex flex-wrap gap-2">
+            <div class="flex-grow-1 d-flex flex-wrap align-items-end gap-2">
                 <slot name="filters" />
             </div>
             <template v-if="selectable && selected.length">

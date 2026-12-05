@@ -133,9 +133,9 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 **Goal:** a school can sign up, be approved by Super Admin, and finish the setup wizard.
 
 ### M1 – Platform engines (part 1)
-- [ ] Audit log
+- [x] Audit log _(decision 57)_
 - [ ] File storage service (private bucket, signed URLs, virus-scan hook)
-- [ ] Number sequences
+- [x] Number sequences _(API now, screen with the first module that declares a series; decisions 55, 56)_
 - [ ] Approval workflow engine and "My Approvals" inbox
 - [ ] Custom fields
 

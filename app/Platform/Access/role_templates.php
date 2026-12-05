@@ -14,19 +14,19 @@
 
 return [
     // Platform (used only on the admin host, with two-step sign-in)
-    'super_admin' => ['level' => 'platform', 'name' => 'Super Admin', 'description' => 'Runs the Vidyamesh platform.', 'permissions' => ['access.role.view', 'access.role.manage']],
+    'super_admin' => ['level' => 'platform', 'name' => 'Super Admin', 'description' => 'Runs the Vidyamesh platform.', 'permissions' => ['access.role.view', 'access.role.manage', 'audit.log.view']],
     'platform_support' => ['level' => 'platform', 'name' => 'Platform Support', 'description' => 'Helps schools; reads platform records.', 'permissions' => ['access.role.view']],
     'platform_finance' => ['level' => 'platform', 'name' => 'Platform Finance', 'description' => 'Subscriptions, invoices and credit wallets.', 'permissions' => []],
     'channel_partner' => ['level' => 'platform', 'name' => 'Channel Partner', 'description' => 'Sees only the schools it brought in.', 'permissions' => []],
 
     // Organization (applies inside every school of the organization)
-    'chairman' => ['level' => 'organization', 'name' => 'Chairman / Trustee', 'description' => 'Reads every school of the organization; changes nothing.', 'permissions' => ['access.role.view']],
-    'group_admin' => ['level' => 'organization', 'name' => 'Group Admin', 'description' => 'Runs the organization: schools, shared settings, users and roles.', 'permissions' => ['access.role.view', 'access.role.manage']],
+    'chairman' => ['level' => 'organization', 'name' => 'Chairman / Trustee', 'description' => 'Reads every school of the organization; changes nothing.', 'permissions' => ['access.role.view', 'audit.log.view']],
+    'group_admin' => ['level' => 'organization', 'name' => 'Group Admin', 'description' => 'Runs the organization: schools, shared settings, users and roles.', 'permissions' => ['access.role.view', 'access.role.manage', 'audit.log.view']],
 
     // School leadership
-    'principal' => ['level' => 'school', 'name' => 'Principal', 'description' => 'Leads the school; final approver for most workflows.', 'permissions' => ['access.role.view', 'access.role.manage']],
-    'vice_principal' => ['level' => 'school', 'name' => 'Vice Principal', 'description' => 'Supports the principal across the school.', 'permissions' => ['access.role.view']],
-    'school_admin' => ['level' => 'school', 'name' => 'School Admin', 'description' => 'Sets up and runs the school office: settings, people, users and roles.', 'permissions' => ['access.role.view', 'access.role.manage']],
+    'principal' => ['level' => 'school', 'name' => 'Principal', 'description' => 'Leads the school; final approver for most workflows.', 'permissions' => ['access.role.view', 'access.role.manage', 'audit.log.view', 'sequences.series.view', 'sequences.series.edit']],
+    'vice_principal' => ['level' => 'school', 'name' => 'Vice Principal', 'description' => 'Supports the principal across the school.', 'permissions' => ['access.role.view', 'sequences.series.view']],
+    'school_admin' => ['level' => 'school', 'name' => 'School Admin', 'description' => 'Sets up and runs the school office: settings, people, users and roles.', 'permissions' => ['access.role.view', 'access.role.manage', 'audit.log.view', 'sequences.series.view', 'sequences.series.edit']],
     'academic_coordinator' => ['level' => 'school', 'name' => 'Academic Coordinator', 'description' => 'Academics for the class groups assigned to them.', 'permissions' => []],
 
     // Academic

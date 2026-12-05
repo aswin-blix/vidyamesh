@@ -4,11 +4,13 @@ use App\Platform\Access\Http\Controllers\MemberController;
 use App\Platform\Access\Http\Controllers\PermissionController;
 use App\Platform\Access\Http\Controllers\RoleController;
 use App\Platform\Access\Models\Role;
+use App\Platform\Audit\Http\Controllers\AuditLogController;
 use App\Platform\Identity\Http\Controllers\DeviceController;
 use App\Platform\Identity\Http\Controllers\LoginController;
 use App\Platform\Identity\Http\Controllers\MeController;
 use App\Platform\Identity\Http\Controllers\PasswordController;
 use App\Platform\Identity\Http\Controllers\TwoFactorController;
+use App\Platform\Sequences\Http\Controllers\NumberSeriesController;
 use App\Platform\System\Http\Controllers\HealthController;
 use App\Platform\Tenancy\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
@@ -74,5 +76,18 @@ Route::middleware('tenant')->group(function () {
         Route::delete('/roles/{role}', [RoleController::class, 'destroy'])->can('delete', 'role')->name('roles.destroy');
         Route::get('/members', [MemberController::class, 'index'])->middleware('can:access.role.view')->name('members.index');
         Route::put('/members/{membership}/roles', [MemberController::class, 'updateRoles'])->middleware('can:access.role.manage')->name('members.roles');
+    });
+
+    // The audit log of this school, organization, or the platform.
+    Route::middleware(['auth:sanctum', 'member', 'can:audit.log.view'])->prefix('audit-logs')->name('audit.')->group(function () {
+        Route::get('/', [AuditLogController::class, 'index'])->name('index');
+        Route::get('/people', [AuditLogController::class, 'people'])->name('people');
+    });
+
+    // Number series of this school: admission, receipt, TC numbers and the rest.
+    Route::middleware(['auth:sanctum', 'member'])->prefix('number-series')->name('sequences.')->group(function () {
+        Route::get('/', [NumberSeriesController::class, 'index'])->middleware('can:sequences.series.view')->name('index');
+        Route::put('/{key}', [NumberSeriesController::class, 'update'])->middleware('can:sequences.series.edit')->name('update');
+        Route::put('/{key}/periods/{period}', [NumberSeriesController::class, 'advance'])->middleware('can:sequences.series.edit')->name('advance');
     });
 });

@@ -4,6 +4,8 @@ namespace App\Platform\Access;
 
 use App\Platform\Access\Models\Role;
 use App\Platform\Access\Policies\RolePolicy;
+use App\Platform\Audit\AuditSubjects;
+use App\Platform\Identity\Models\Membership;
 use App\Platform\Identity\Models\User;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -34,5 +36,9 @@ class AccessServiceProvider extends ServiceProvider
         });
 
         Gate::policy(Role::class, RolePolicy::class);
+
+        // Records whose history the audit log can show.
+        AuditSubjects::register('role', Role::class);
+        AuditSubjects::register('membership', Membership::class);
     }
 }
