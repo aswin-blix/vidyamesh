@@ -42,9 +42,12 @@
                                 {{ $t('console.fields.affiliationNo') }}: {{ school.affiliation_no || '—' }} · {{ $t('console.fields.udise') }}: {{ school.udise_code || '—' }}
                             </p>
                         </div>
-                        <div v-if="canManage" class="d-flex gap-2 align-items-start">
-                            <button type="button" class="btn btn-outline-primary btn-sm" :aria-label="`${$t('console.organization.editSchool')}: ${school.name}`" @click="startSchool(school)">{{ $t('console.organization.editSchool') }}</button>
-                            <button type="button" class="btn btn-outline-primary btn-sm" :aria-label="`${$t('console.domains.add')}: ${school.name}`" @click="startDomain(school)">{{ $t('console.domains.add') }}</button>
+                        <div v-if="canManage || canSeeImplementation" class="d-flex gap-2 align-items-start">
+                            <router-link v-if="canSeeImplementation" :to="{ name: 'console-school-implementation', params: { id: school.id } }" class="btn btn-outline-primary btn-sm" :aria-label="`${$t('console.implementation.checklist')}: ${school.name}`">{{ $t('console.implementation.checklist') }}</router-link>
+                            <template v-if="canManage">
+                                <button type="button" class="btn btn-outline-primary btn-sm" :aria-label="`${$t('console.organization.editSchool')}: ${school.name}`" @click="startSchool(school)">{{ $t('console.organization.editSchool') }}</button>
+                                <button type="button" class="btn btn-outline-primary btn-sm" :aria-label="`${$t('console.domains.add')}: ${school.name}`" @click="startDomain(school)">{{ $t('console.domains.add') }}</button>
+                            </template>
                         </div>
                     </div>
 
@@ -195,6 +198,9 @@ export default {
         },
         canSeeSubscription() {
             return useSessionStore().can('platform.subscription.view');
+        },
+        canSeeImplementation() {
+            return useSessionStore().can('platform.implementation.view');
         },
         typeOptions() {
             return ['trust', 'society', 'company', 'individual'].map((t) => ({ value: t, label: this.$t(`console.types.${t}`) }));

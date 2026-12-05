@@ -2,6 +2,7 @@
 
 namespace App\Platform\Console\Actions;
 
+use App\Platform\Console\Implementation\ImplementationTracker;
 use App\Platform\Tenancy\DomainResolver;
 use App\Platform\Tenancy\Enums\DomainKind;
 use App\Platform\Tenancy\Enums\SchoolStatus;
@@ -14,12 +15,16 @@ use App\Platform\Tenancy\Models\School;
 use App\Platform\Tenancy\Support\SlugGuard;
 use Illuminate\Support\Facades\DB;
 
-/** Creates a school, its role scope with the default roles, and its address under the platform's domain. */
+/**
+ * Creates a school, its role scope with the default roles, its address under the platform's domain,
+ * and its implementation tracker (decision 75).
+ */
 class ProvisionSchool
 {
     public function __construct(
         private readonly DomainResolver $resolver,
         private readonly CopyRoleTemplates $roles,
+        private readonly ImplementationTracker $tracker,
     ) {}
 
     /** @param array<string, mixed> $details name_local, medium, address, and the other profile fields */
@@ -62,6 +67,8 @@ class ProvisionSchool
                 'is_primary' => true,
                 'verified_at' => now(),
             ]);
+
+            $this->tracker->start($school);
 
             return $school;
         });

@@ -145,6 +145,19 @@ final class UserDirectory
         })->values();
     }
 
+    /**
+     * Vidyamesh's own staff: everyone with an active platform membership, by name.
+     *
+     * @return Collection<int, User>
+     */
+    public function platformStaff(): Collection
+    {
+        $ids = Membership::on('platform')->where('member_type', MemberType::Platform->value)
+            ->where('status', MembershipStatus::Active->value)->pluck('user_id');
+
+        return User::on('platform')->whereIn('id', $ids)->orderBy('name')->get();
+    }
+
     public function schoolByPublicId(string $ulid): ?School
     {
         return School::on('platform')->where('ulid', $ulid)->first();

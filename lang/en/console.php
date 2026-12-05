@@ -39,4 +39,8 @@ return [
         'limit_value' => 'Enter a number, or leave it empty for no limit.',
         'value_invalid' => 'Choose on or off, or enter a number.',
     ],
+    'implementation' => [
+        'not_staff' => 'Choose someone from the Vidyamesh team.',
+        'done_future' => 'The date it was done cannot be in the future.',
+    ],
 ];

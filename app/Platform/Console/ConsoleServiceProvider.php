@@ -5,6 +5,7 @@ namespace App\Platform\Console;
 use App\Platform\Audit\AuditSubjects;
 use App\Platform\Console\Domains\DnsLookup;
 use App\Platform\Console\Domains\SystemDnsLookup;
+use App\Platform\Console\Implementation\Models\ImplementationItem;
 use App\Platform\Console\SignUps\Models\SignUp;
 use App\Platform\Plans\Models\FeatureOverride;
 use App\Platform\Plans\Models\Plan;
@@ -34,6 +35,7 @@ class ConsoleServiceProvider extends ServiceProvider
         AuditSubjects::register('subscription', Subscription::class);
         AuditSubjects::register('feature_override', FeatureOverride::class);
         AuditSubjects::register('signup', SignUp::class);
+        AuditSubjects::register('implementation_item', ImplementationItem::class);
 
         // The public sign-up (decision 74): five new ones an hour from one address, and a
         // steady pace for the steps behind the private link.

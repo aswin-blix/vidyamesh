@@ -32,6 +32,8 @@ return [
     'platform.subscription.manage' => 'Start, renew, change and cancel subscriptions, and set features differently from the plan',
     'platform.signup.view' => 'See sign-ups from schools and their documents',
     'platform.signup.approve' => 'Approve or reject sign-ups, or ask for changes',
+    'platform.implementation.view' => 'See each school\'s go-live checklist',
+    'platform.implementation.manage' => 'Update items on a school\'s go-live checklist',
     'billing.subscription.view' => 'See the organization\'s plan, what it includes, how much is used, and when it ends',
     'documents.template.view' => 'See the layout of documents the school prints: receipts, certificates, report cards',
     'documents.template.edit' => 'Change the layout of printed documents and go back to the default',

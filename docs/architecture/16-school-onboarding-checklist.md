@@ -2,7 +2,9 @@
 
 Phase 0 deliverable 16. Everything that must happen to take a school from signing up to daily use, who does it, and how long it usually takes. This list is the content of the **implementation tracker** in the Super Admin console (one row per item per school).
 
-Updated 05/12/2026 to match decisions 65, 66, 67, 71 and 72.
+Updated 05/12/2026 to match decisions 65, 66, 67, 71, 72 and 75.
+
+_Built (decision 75):_ Section 2 is the console's **Implementation** page. The items are declared in `app/Platform/Console/Implementation/checklist.php` with the numbers used here, so a change to this list is made in both places. Every school gets the rows when it is created; approving a sign-up marks A1 to A3 done. Each item has a status, the Vidyamesh person responsible, a due date, the date it was done and notes.
 
 > Lead times are typical figures from general experience of these processes in India and vary by provider and by how quickly the school supplies documents. Confirm each with the chosen provider.
 
@@ -139,7 +141,7 @@ A school can go live on in-app and push notifications alone while B3 to B6 finis
 
 ## 3. Go-live checks (automatic, shown in the tracker)
 
-The console shows each as pass or fail for the school:
+The console will show each as pass or fail for the school. None is built yet: each reads a module that does not exist yet, and is added with that module (decision 75). Until then H2 is marked by hand.
 
 - At least one legal entity with a bank account and an accounting basis
 - An active academic year with sections, and every section has a class teacher

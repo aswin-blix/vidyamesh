@@ -9,6 +9,7 @@ use App\Platform\Approvals\Http\Controllers\DelegationController;
 use App\Platform\Approvals\Http\Controllers\WorkflowController;
 use App\Platform\Audit\Http\Controllers\AuditLogController;
 use App\Platform\Console\Http\Controllers\DomainController;
+use App\Platform\Console\Http\Controllers\ImplementationController;
 use App\Platform\Console\Http\Controllers\OrganizationController;
 use App\Platform\Console\Http\Controllers\PlanController;
 use App\Platform\Console\Http\Controllers\PublicSignUpController;
@@ -241,6 +242,14 @@ Route::middleware('tenant')->group(function () {
             Route::post('/signups/{signup}/request-changes', [SignUpController::class, 'requestChanges'])->name('signups.request-changes');
             Route::post('/signups/{signup}/reject', [SignUpController::class, 'reject'])->name('signups.reject');
         });
+
+        // Each school's go-live checklist (decision 75).
+        Route::middleware('can:platform.implementation.view')->group(function () {
+            Route::get('/implementation', [ImplementationController::class, 'index'])->name('implementation.index');
+            Route::get('/schools/{school}/implementation', [ImplementationController::class, 'show'])->name('implementation.show');
+        });
+        Route::put('/schools/{school}/implementation/{key}', [ImplementationController::class, 'update'])
+            ->middleware('can:platform.implementation.manage')->where('key', '[a-z0-9_]+')->name('implementation.update');
     });
 
     // The public sign-up, only on the app address (decision 74). The private link's key comes in a header.

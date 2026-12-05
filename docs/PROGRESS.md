@@ -3,9 +3,16 @@
 _Last updated: 05/12/2026_
 
 ## Current phase
-**Phase 1b – Platform**, M3 (Super Admin console). M1 and M2 are complete. M3 (Super Admin console, decision 72) is being built in parts A–F; parts A (organizations, schools and domains), B (plans, features, subscriptions, trial and suspension) and C (sign-up, verification and approval) are done. Next: part D (implementation tracker).
+**Phase 1b – Platform**, M3 (Super Admin console). M1 and M2 are complete. M3 (Super Admin console, decision 72) is being built in parts A–F; parts A (organizations, schools and domains), B (plans, features, subscriptions, trial and suspension), C (sign-up, verification and approval) and D (implementation tracker) are done. Next: part E (impersonation).
 
 ### Phase 1b M3 so far
+- **Part D – implementation tracker** (decision 75).
+  - **The checklist is document 16, Section 2:** 52 items in sections A to H, each with its number, who does it (school, Vidyamesh, both) and whether it blocks go-live (yes, no, recommended, or one area such as fees, SMS or online payments). Declared in `app/Platform/Console/Implementation/checklist.php`.
+  - **Rows per school** in `implementation_items` (school-level tenant table; the application role can read it, only the console writes it). `ProvisionSchool` creates them with every new school: sign-up approval, a school added in the console, demo data. Opening a school's tracker adds any missing rows, for schools made earlier. Approving a sign-up marks A1 to A3 done.
+  - **Console → Implementation** (`platform.implementation.view`: Super Admin, Support, Finance; `.manage`: Super Admin, Support) lists the schools not yet live (or all open schools) with progress, items still blocking go-live, overdue items and the next due date. Each school's page shows the items by section with status, the Vidyamesh person responsible, due date (overdue in red), the date done and notes, edited one at a time in a drawer. Each organization's schools link to their checklist. Every change is audited (`implementation.updated`).
+  - **Also done:** a QR code on the two-step sign-in setup screen, next to the typed key.
+  - Not built: the automatic go-live checks (document 16, Section 3) each read a module that does not exist yet and come with it; H2 is marked by hand until then. Schools do not see their own checklist yet; channel partners see nothing until referrals exist. No reminders are sent for due or overdue items; the list's counts are the signal.
+  - Tests (end of part D): Pest 337 passed (7 new for the tracker, plus checks added to the approval test and the catalogue test). Larastan, Pint and ESLint clean. Translations: 1030 keys in en, ta and hi. Initial JavaScript 140.9 KB gzip (the checklist's labels in three languages add about 6 KB). Playwright: 19 passed, twice in a row (the sign-up journey now opens the new school's checklist, sees A1 to A3 done and updates an item).
 - **Part C – sign-up, verification and approval** (decision 74).
   - **Public form** at `app.{base}/sign-up`, in en, ta and hi: trust or society (name, type), school (name, board, affiliation or recognition number, UDISE+ code, address, PIN code), the address it wants, the contact person (name, role, mobile, email) and a plan on sale or "not decided". A hidden field catches bots; five new sign-ups an hour per IP address. A second sign-up from an email with an open one re-sends the link instead, and the reply is the same either way.
   - **Verification:** the form emails a private link (`/sign-up/{id}#key`; the key is stored hashed, sent in a header, and taken out of the address bar). Opening it proves the email. There the applicant confirms the mobile number with a six-digit text code (the sign-in code service, with sign-up codes kept apart and worded for sign-up), uploads the three documents (PDF, JPEG or PNG, 5 MB; a new file replaces the old one, which is kept), can correct the details, and sends the sign-up for review. The wished address is checked when the form is sent and again on sending for review.
@@ -17,7 +24,7 @@ _Last updated: 05/12/2026_
     - Every step is audited (the applicant's in the platform log with no person).
   - **Housekeeping:** `signups:prune` (daily 03:00) deletes sign-ups whose email was never confirmed after 7 days, and drafts never sent after 60, with their documents. Sent, approved and rejected ones are kept.
   - **Also done:** `domains:check` (hourly) re-checks custom domains added in the last 7 days, promised in part A. The notification bell no longer shows on the console, where it caused a server error on every page; the console has no in-app notifications.
-  - Not built: acceptance of the terms of service and the DPA (checklist A4) waits for their texts (open decision 21); the implementation tracker that starts at sign-up is part D; channel partner referrals; no message to staff when a sign-up arrives (the console list and its count are the signal). Server emails are in English only, like the other server messages.
+  - Not built: acceptance of the terms of service and the DPA (checklist A4) waits for their texts (open decision 21); channel partner referrals; no message to staff when a sign-up arrives (the console list and its count are the signal). Server emails are in English only, like the other server messages.
   - Tests (end of part C): Pest 330 passed (12 new for sign-ups and the domain check). Larastan, Pint and ESLint clean. Translations: 915 keys in en, ta and hi. Initial JavaScript 134.4 KB gzip. Playwright: 19 passed, three runs in a row (new journey: a school signs up on the public form, confirms its mobile, uploads its documents and sends the sign-up; the super admin approves it; the new administrator chooses a password from the welcome email and signs in). Screens checked in screenshots: the form, the page behind the link, the console list, the detail and the approve drawer.
 - **Part B – plans, features and subscriptions** (decision 73).
   - **Features are code, plans are data.** Each area declares the features it checks in a `plan_features.php` file; `access:sync` copies them into `features` and gives every plan a row with the default. Built now: limits `schools` and `storage_gb`, flags `custom_domains`, `whatsapp` and `voice`.
@@ -169,15 +176,15 @@ _Last updated: 05/12/2026_
 - With no SMS provider, sign-in codes were written to the log whenever debug mode was on, which can be left on by mistake on a server. Now only in the `local` environment.
 
 ## Next
-1. Phase 1b M3 part D: implementation tracker (the go-live checklist, started at approval).
-2. Then parts E and F (impersonation, dashboard), then M4 (school setup). Stop for review at the end of Phase 1b.
+1. Phase 1b M3 part E: impersonation.
+2. Then part F (dashboard), then M4 (school setup). Stop for review at the end of Phase 1b.
 3. For the product owner: the texts of the terms of service and the Data Processing Agreement, so the sign-up can record their acceptance (checklist A4).
 4. For the product owner: SaaS billing (GST invoices, payments, proration, dunning) is in the specification (Section 7A) but in no phase of `docs/PLAN.md`; it needs a place before the first paying school.
 
 Phase 1b is being committed straight to `main`, not to a `phase-1b/platform` branch as the branching rule in docs/PLAN.md asks. To settle at the Phase 1b review: keep it that way (and change the rule), or move the work to a branch.
 
 ## Waiting on the product owner
-- Hosting provider (decided after the system runs locally; decision 28). Until then there is no deployed server, deploy pipeline, or backup drill.
+- Hosting provider (decided after the system runs locally; decision 28). Until then there is no deployed server, deploy pipeline, or backup drill. The product owner asked about Hostinger (05/12/2026): a Hostinger KVM VPS in India with 4 vCPU and 8 GB RAM fits the Lite profile; its shared and cloud hosting cannot run PostgreSQL, the workers or Docker.
 - D-U-N-S number application (lead time for the app stores).
 - Before the phases that need them: data protection lawyer (Phase 2), chartered accountant (Phase 4a), sample files from schools, native Tamil and Hindi reviewers.
 - Deferred: accounting basis, messaging provider, pricing and plan limits.

@@ -189,6 +189,27 @@ test('a school signs up on the public form, and the super admin approves it', as
     await drawer.getByLabel('Organization\'s address').fill('thamirabarani-trust');
     await drawer.getByRole('button', { name: 'Approve' }).click();
     await expect(page.getByText(/Approved by Meena Iyer/)).toBeVisible();
+
+    // The go-live checklist started with approval; the sign-up covered its first three items (decision 75).
+    await page.getByRole('navigation').getByRole('link', { name: 'Implementation' }).click();
+    await page.getByRole('link', { name: 'Thamirabarani Public School, Tirunelveli' }).click();
+    await expect(page.getByRole('heading', { name: 'Thamirabarani Public School, Tirunelveli' })).toBeVisible();
+    await expect(page.getByText('3 of 52')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Update: B3' }).click();
+    const item = page.getByRole('dialog');
+    await item.getByLabel('Status').selectOption('waiting');
+    await item.getByLabel('Responsible at Vidyamesh').selectOption({ label: 'Meena Iyer' });
+    await item.getByLabel('Due on').fill('31/12/2099');
+    await item.getByLabel('Due on').press('Tab');
+    await item.getByLabel('Notes').fill('Sender ID submitted to the operator.');
+    await item.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Saved.')).toBeVisible();
+    const row = page.getByRole('row').filter({ hasText: 'DLT entity registration and sender ID' });
+    await expect(row).toContainText('Waiting on others');
+    await expect(row).toContainText('Meena Iyer');
+    await expect(row).toContainText('31/12/2099');
+    await expect(row).toContainText('Sender ID submitted to the operator.');
     await signOut(page);
 
     // The new administrator chooses a password from the welcome email and signs in to the new school.

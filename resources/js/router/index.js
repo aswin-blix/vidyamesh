@@ -86,6 +86,19 @@ const appRoutes = [
         meta: { title: 'console.signups.detailTitle', parent: 'console-signups', permission: 'platform.signup.view' },
     },
     {
+        path: 'console/implementation',
+        name: 'console-implementation',
+        component: () => import('@/pages/console/ImplementationPage.vue'),
+        meta: { title: 'nav.implementation', parent: 'home', nav: { icon: 'checklist', order: 13 }, permission: 'platform.implementation.view' },
+    },
+    {
+        path: 'console/implementation/:id',
+        name: 'console-school-implementation',
+        component: () => import('@/pages/console/SchoolImplementationPage.vue'),
+        props: true,
+        meta: { title: 'console.implementation.detailTitle', parent: 'console-implementation', permission: 'platform.implementation.view' },
+    },
+    {
         path: 'subscription',
         name: 'subscription',
         component: () => import('@/pages/billing/SubscriptionPage.vue'),

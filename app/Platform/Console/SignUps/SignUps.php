@@ -7,6 +7,7 @@ use App\Platform\Console\Actions\AddOrganizationHost;
 use App\Platform\Console\Actions\AssignRoles;
 use App\Platform\Console\Actions\ProvisionOrganization;
 use App\Platform\Console\Actions\ProvisionSchool;
+use App\Platform\Console\Implementation\ImplementationTracker;
 use App\Platform\Console\SignUps\Enums\DocumentKind;
 use App\Platform\Console\SignUps\Enums\SignUpStatus;
 use App\Platform\Console\SignUps\Jobs\ScanSignUpDocument;
@@ -341,6 +342,9 @@ final class SignUps
             } catch (SlugNotAllowed $e) {
                 throw ValidationException::withMessages(['school_slug' => self::slugMessage($e)]);
             }
+
+            // The sign-up was the first three items of the go-live checklist (decision 75).
+            app(ImplementationTracker::class)->markSignUpDone($school);
 
             // The contact person may already use Vidyamesh elsewhere: same email, or same mobile.
             $user = $users->findByLogin($signUp->contact_email)

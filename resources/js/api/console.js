@@ -222,3 +222,19 @@ export async function requestSignUpChanges(id, reason) {
 export async function rejectSignUp(id, reason) {
     return (await client.post(`/platform/signups/${id}/reject`, { reason })).data.data;
 }
+
+/* Each school's go-live checklist (decision 75). */
+
+/** `stage` 'setup' (not live yet, the default) or 'all'. @returns {Promise<{data: Array, meta: {total: number}}>} */
+export async function fetchImplementation(params = {}) {
+    return (await client.get('/platform/implementation', { params })).data;
+}
+
+export async function fetchSchoolImplementation(schoolId) {
+    return (await client.get(`/platform/schools/${schoolId}/implementation`)).data.data;
+}
+
+/** `owner` is a staff member's ID or null. */
+export async function updateImplementationItem(schoolId, key, { status, owner, dueOn, doneOn, notes }) {
+    return (await client.put(`/platform/schools/${schoolId}/implementation/${key}`, { status, owner, due_on: dueOn, done_on: doneOn, notes })).data.data;
+}

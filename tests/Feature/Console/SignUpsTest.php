@@ -1,6 +1,7 @@
 <?php
 
 use App\Platform\Console\Domains\DnsLookup;
+use App\Platform\Console\Implementation\Models\ImplementationItem;
 use App\Platform\Console\SignUps\Mail\SignUpChangesMail;
 use App\Platform\Console\SignUps\Mail\SignUpLinkMail;
 use App\Platform\Console\SignUps\Mail\SignUpRejectedMail;
@@ -214,6 +215,11 @@ it('takes a school from the public form to a working workspace with a trial and 
 
     $subscription = Subscription::on('platform')->where('organization_id', $organization->id)->firstOrFail();
     expect($subscription->status->value)->toBe('trial')->and($subscription->plan_id)->toBe($this->plan->id);
+
+    // The go-live checklist starts with the school; the sign-up was its first three items (decision 75).
+    $items = ImplementationItem::on('platform')->where('school_id', $school->id)->pluck('status', 'key');
+    expect($items)->toHaveCount(52)
+        ->and($items->filter(fn ($status) => $status->value === 'done')->keys()->sort()->values()->all())->toBe(['approval', 'signup_form', 'verification_documents']);
 
     // The contact person is the first administrator, with a link to choose a password.
     $user = DB::connection('owner')->table('users')->where('email', 'senthil@kaveri.example')->first();

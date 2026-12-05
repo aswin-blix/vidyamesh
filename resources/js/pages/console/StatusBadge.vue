@@ -21,9 +21,15 @@ const TONES = {
     changes_requested: 'text-bg-info',
     approved: 'text-bg-success',
     rejected: 'text-bg-secondary',
+    // Implementation tracker items (decision 75).
+    not_started: 'text-bg-light border',
+    in_progress: 'text-bg-info',
+    waiting: 'text-bg-warning',
+    done: 'text-bg-success',
+    not_needed: 'text-bg-secondary',
 };
 
-/** An organization's, school's, subscription's or sign-up's status, coloured by how much it needs attention. */
+/** An organization's, school's, subscription's, sign-up's or checklist item's status, coloured by how much it needs attention. */
 export default {
     name: 'StatusBadge',
     props: {

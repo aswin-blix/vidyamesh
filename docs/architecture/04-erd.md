@@ -88,7 +88,7 @@ erDiagram
 | `saas_payments` | O | saas_invoice_id, amount, tds_amount, mode, reference, paid_on |
 | `credit_wallets` | OS (no del.) | school_id (null for an organization-wide wallet), channel (sms, whatsapp, voice), balance (rupees, never below 0), low_balance_notified_on; unique (organization, school, channel). A paid message is charged to the school's wallet first, then the organization's (decision 65). |
 | `credit_transactions` | OS (imm.) | credit_wallet_id, kind (topup, usage, refund, adjustment), units, amount (positive for a top-up or refund, negative for usage), balance_after (never below 0), message_id, message_batch_id, note, created_by, created_at. Top-ups come from the `messaging:topup` console command until the Super Admin console has a screen. |
-| `implementation_items` | S | key (data_imported, dlt_registered, whatsapp_templates, gateway_kyc, staff_trained…), status, owner_user_id, due_on, done_on, notes |
+| `implementation_items` | S (app read-only) | key (one per item of document 16, Section 2, declared in `app/Platform/Console/Implementation/checklist.php`), status (not_started, in_progress, waiting, done, not_needed), owner_user_id (Vidyamesh staff), due_on, done_on (set when, and only when, done), notes. One row per item per school; never deleted (decision 75) |
 | `impersonations` | P (imm.) | impersonator_id, user_id, school_id, reason, started_at, expires_at, ended_at, ip |
 | `boards`, `states`, `districts`, `languages`, `document_types` | P | Master lists |
 | `settings` | S | group, key, value (jsonb); unique per school |

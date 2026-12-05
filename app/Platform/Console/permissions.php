@@ -18,4 +18,7 @@ return [
     // Sign-ups from schools, and the decision on each (decision 74).
     'platform.signup.view' => ['levels' => ['platform']],
     'platform.signup.approve' => ['levels' => ['platform'], 'sensitive' => true],
+    // Each school's go-live checklist (decision 75).
+    'platform.implementation.view' => ['levels' => ['platform']],
+    'platform.implementation.manage' => ['levels' => ['platform']],
 ];

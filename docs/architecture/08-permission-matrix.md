@@ -207,7 +207,7 @@ Used only on the admin host, with 2FA: the console refuses platform staff until 
 | Subscriptions and feature overrides (`platform.subscription.view` / `.manage`) | VCED | V | VCE | V (own referrals; nothing until referrals exist) |
 | SaaS invoices and payments | VCEX | — | VCEX | V commission |
 | Credit wallets | VCE | V | VCE | — |
-| Implementation tracker | VCE | VCE | V | V (own referrals) |
+| Implementation tracker (`platform.implementation.view` / `.manage`, decision 75) | VE | VE | V | V (own referrals; nothing until referrals exist) |
 | Impersonation | C (reason, time limit) | C (reason, time limit) | — | — |
 | Support tickets | VCE | VCE | V (billing) | C |
 | Master data, platform settings | VCED | V | — | — |
