@@ -17,7 +17,7 @@ composer setup                  # installs packages, creates .env, migrates, mak
 php artisan serve               # http://localhost:8000
 ```
 
-Each school has its own address. Locally these are `{school}.vidyamesh.localhost:8000`, and the console is `admin.vidyamesh.localhost:8000`; browsers send every `*.localhost` name to your own machine, so nothing needs to be set up.
+Each school has its own address. Locally these are `{school}.vidyamesh.localhost:8000`, the Super Admin console is `admin.vidyamesh.localhost:8000`, and the mobile app's API is `app.vidyamesh.localhost:8000` (with an `X-School` header); browsers send every `*.localhost` name to your own machine, so nothing needs to be set up.
 
 While changing the web app, run `npm run dev` in a second terminal so pages reload as you edit.
 
@@ -53,7 +53,7 @@ No SMS provider is set up yet, so one-time codes are written to `storage/logs/la
 | App and API | `http://{school}.vidyamesh.localhost:8000` (API under `/api/v1`) |
 | System status page | http://localhost:8000/status |
 | Health check | http://localhost:8000/api/v1/health |
-| Mailpit (sent email) | http://localhost:58025 |
+| Mailpit (sent email) | http://localhost:58025 (SMTP on port 51025) |
 | PostgreSQL | `localhost:55432`, password `secret`. Users: `vidyamesh_app` (the application), `vidyamesh_platform` (console), `vidyamesh_owner` (migrations) |
 | Redis | `localhost:56379` |
 | Gotenberg (PDF) | http://localhost:53000 |
@@ -69,7 +69,7 @@ composer test       # tests (Pest), on the PostgreSQL test database
 npm run lint        # ESLint
 npm run i18n:check  # English, Tamil and Hindi have the same keys
 npm run build && npm run size   # build and bundle-size budget
-npm run e2e         # browser journeys (Playwright); run `npm run build` first
+npm run build && npm run e2e   # browser journeys (Playwright)
 ```
 
 The browser tests start their own server on port 8010 with the `vidyamesh_e2e` database, which they reset each run; your development data is not touched. The first time, run `npx playwright install chromium`. If your PostgreSQL volume was created before this database existed, create it once with:
@@ -78,4 +78,4 @@ The browser tests start their own server on port 8010 with the `vidyamesh_e2e` d
 PGPASSWORD=secret psql -h 127.0.0.1 -p 55432 -U vidyamesh_owner -d vidyamesh -f infra/docker/postgres/init/03-e2e-database.sql
 ```
 
-The same checks run in GitHub Actions on every pull request.
+The same checks run on GitHub Actions (`.github/workflows/ci.yml`) on every push and pull request.

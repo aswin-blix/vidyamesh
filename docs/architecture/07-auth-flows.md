@@ -2,21 +2,24 @@
 
 Phase 0 deliverable 7. How each kind of user proves who they are, and how the system moves them between schools.
 
+Updated 05/12/2026 to match what Phase 1a M3 built and decisions 36–42, 66 and 67. Identity code is in `app/Platform/Identity`; the routes are in `routes/api.php` under `/api/v1/auth`.
+
 ## 1. Rules that apply to every flow
 
 | Topic | Rule |
 |---|---|
-| Identity | One row in `users` per person, found by mobile number or email. Roles come from memberships, not from the user row. |
-| Passwords | Hashed with Argon2id. At least 10 characters, checked against a list of common passwords. |
-| Lockout | Five wrong passwords or OTPs lock that login for 15 minutes; the user is told by message. |
-| OTP | Six digits, valid 5 minutes, single use, stored hashed in Redis, at most 5 attempts. Resend after 30 seconds. |
-| OTP limits | 5 per hour per number, 20 per hour per IP address, and a daily cap per tenant with an alert to the platform team (protects against SMS pumping fraud). |
-| No account discovery | The login screen gives the same reply whether or not the number exists. On a school's site, an OTP is sent only if that number has a membership in that school, so strangers cannot make the school pay for messages. |
-| Web sessions | HttpOnly, Secure, SameSite=Lax, host-only cookie. Idle timeout 2 hours for staff, 30 days for parents (configurable per school). |
-| Mobile tokens | Sanctum token per device, stored in the phone's secure storage, valid 90 days and renewed on use. |
-| Devices | Users see their devices and sessions and can sign any of them out. Admins can force sign-out. |
-| 2FA | TOTP with recovery codes. Required for platform roles. Schools may require it for chosen roles. |
-| Audit | Every login, failed login, OTP request, password change, 2FA change, switch, and impersonation is recorded with time, IP address, and device. |
+| Identity | One row in `users` per person, found by mobile number or email. Roles come from memberships, not from the user row (decision 44). `users`, `user_devices`, `personal_access_tokens` and `login_events` are read and written only by `app/Platform/Identity/Store`, on the platform connection (decision 37). |
+| Passwords | Hashed with Argon2id. At least 10 characters, not on a list of common passwords, and not built from the person's own mobile number, email or name (`StrongPassword`). |
+| Lockout | Five wrong passwords, OTPs or authenticator codes lock that login for 15 minutes, counted per login, not per IP address. The person is told by email, or by text message if they have no email. |
+| OTP | Six digits, valid 5 minutes, single use, stored hashed (SHA-256) in Redis, at most 5 attempts. Resend after 30 seconds. |
+| OTP limits | 5 per hour per number, 20 per hour per IP address, and a daily cap per school (or for the app address) that is reported to the error log when reached (protects against SMS pumping fraud). Indian mobile numbers only. The routes used before sign-in also share a limit of 30 requests a minute per IP address (`throttle:sign-in`). Settings are in `config/identity.php`. |
+| No account discovery | The login screen gives the same reply whether or not the number exists, and the OTP limits are applied either way. On a school's site, an OTP is sent only if that number has a membership in that school, so strangers cannot make the school pay for messages. The admin host never sends OTPs. |
+| Sign-in messages | OTPs, reset links and lockout notices go out through the channel drivers (email through the mailer, text through the SMS driver), not through the school messaging pipeline, and are not charged to a school's wallet; the platform pays (decision 66). |
+| Web sessions | HttpOnly, Secure (in production), SameSite=Lax, host-only, encrypted, in Redis. A session is valid only on the address it was started on and only while its device row is (decision 39). Idle timeout 2 hours for staff, 30 days for parents; making this a school setting waits for school settings (Phase 1b M4). |
+| Mobile tokens | Sanctum token per device, stored in the phone's secure storage and in the database only as a hash. Valid 90 days from last use; renewed at most once a day. |
+| Devices | Every web sign-in and every app token has a `user_devices` row. Users see their devices and can sign any of them out, or all the others at once. Admin force sign-out is not built yet. |
+| 2FA | TOTP with 8 single-use recovery codes (`pragmarx/google2fa`, decision 36); the secret is encrypted at rest. Required for platform roles: the console refuses platform staff until it is set up, and they cannot turn it off. A school role can be marked `requires_two_factor`; its holders must set it up, and cannot turn it off while they hold the role. |
+| Sign-in record | Every login, failed login, lockout, OTP request (sent or refused), sign-out, switch, handoff, password change, reset request, 2FA change and device sign-out is written to `login_events` with time, IP address and device, never the password or code. Sign-ins are not copied into the audit log (decision 57). Impersonation will be recorded when it is built. |
 
 ## 2. Staff login with password and 2FA (web)
 
@@ -33,25 +36,26 @@ sequenceDiagram
     B->>A: POST /api/v1/auth/login
     A->>A: Resolve school from host
     A->>R: Check lockout and rate limit
-    A->>D: Find user, verify password
+    A->>D: Find user, verify password (identity store)
     A->>D: Check active membership in this school
     alt Wrong details or no membership
         A-->>B: 422 "Details do not match" (same message for all cases)
     else 2FA enabled
-        A->>R: Store pending login (5 min)
-        A-->>B: 200 { two_factor: true }
+        A->>R: Store challenge (5 min, bound to this host and IP)
+        A-->>B: 200 { two_factor: true, challenge }
         U->>B: Enter code from authenticator app
-        B->>A: POST /api/v1/auth/two-factor
-        A->>D: Verify TOTP or recovery code
+        B->>A: POST /api/v1/auth/two-factor { challenge, code or recovery_code }
+        A->>D: Verify TOTP (each code used once) or recovery code
+        A->>D: Create device row
         A-->>B: Session cookie set
     else No 2FA
+        A->>D: Create device row
         A-->>B: Session cookie set
     end
-    B->>A: GET /api/v1/me
-    A-->>B: User, memberships, permissions, school branding, feature flags
+    A-->>B: The same picture of the person as GET /me
 ```
 
-`/me` is the single source for what the screen shows: the permission list drives the menu, route guards, and `v-can`.
+The sign-in reply and `GET /me` give the user, memberships, active membership, permissions, school branding and feature flags (from `config/features.php` until the plan and feature engine, decision 52). `/me` is the single source for what the screen shows: the permission list drives the menu, route guards, and `v-can`.
 
 ## 3. Parent login with OTP
 
@@ -61,34 +65,37 @@ sequenceDiagram
     participant C as App or browser
     participant A as API
     participant R as Redis
-    participant M as Messaging (WhatsApp, then SMS)
+    participant M as SMS channel driver
 
     P->>C: Enter mobile number
     C->>A: POST /api/v1/auth/otp/request
-    A->>R: Check limits (number, IP, tenant)
+    A->>R: Check limits (resend wait, number, IP)
     A->>A: Does this number have a membership here?
     opt Number is known
+        A->>R: Check the school's daily cap
         A->>R: Store hashed OTP (5 min, 5 attempts)
-        A->>M: Send OTP on the critical queue
+        A->>M: Send OTP (platform pays, decision 66)
     end
-    A-->>C: 200 "If this number is registered, a code has been sent"
+    A-->>C: 200 "If this number is registered, a code has been sent" { resend_after }
     P->>C: Enter the code (Android reads it automatically)
     C->>A: POST /api/v1/auth/otp/verify
     A->>R: Verify and delete OTP
-    alt Dormant or flagged number
-        A-->>C: 200 { reverify: true }  (see Section 8)
+    alt 2FA enabled
+        A-->>C: 200 { two_factor: true, challenge }  (as in Section 2)
     else
         A-->>C: Session cookie (web) or token (app)
     end
     C->>A: GET /api/v1/me
-    A-->>C: Guardian profile and linked children
+    A-->>C: Person, memberships, permissions
 ```
+
+The re-verification step for dormant or flagged numbers (Section 8) is not built yet; it comes with student records in Phase 2 (decision 41). Guardian profiles and linked children also arrive in Phase 2.
 
 A parent whose number is shared with a spouse sees all children linked to that number. A parent with no smartphone never logs in at all: alerts arrive by SMS or voice, and payments use a signed link.
 
 ## 4. Mobile app login and school selection
 
-The first mobile app is one Vidyamesh app for all schools, so there is no school host.
+The first mobile app is one Vidyamesh app for all schools (decision 27), so there is no school host. The app talks to `app.{base domain}` (decision 38); tokens are issued only there, never on a school's web address.
 
 ```mermaid
 sequenceDiagram
@@ -100,7 +107,7 @@ sequenceDiagram
     App->>A: POST /auth/otp/request (no school)
     A-->>App: Code sent if the number has any membership
     U->>App: Enter code
-    App->>A: POST /auth/otp/verify { device name, push token }
+    App->>A: POST /auth/otp/verify { device_name, platform, push_token, app_version }
     A-->>App: API token + list of memberships (school, role)
     alt One membership
         App->>App: Select it
@@ -113,11 +120,11 @@ sequenceDiagram
     Note over App,A: Every later call carries the token and X-School
 ```
 
-The token identifies the *person*, not a school. The `X-School` header only selects among that person's own memberships (document 03, Section 3). Staff may log in to the app with a password instead of an OTP if the school requires it.
+The token identifies the *person*, not a school. The `X-School` header carries the school's public ID and only selects among that person's own memberships (document 03, Section 3); an organization admin may name any school of the organization. Without the header only personal routes work (`member:personal`: `/me`, sign-out, devices, password, 2FA, locale). A school's own address ignores `X-School`. Staff may also sign in to the app with a password. The app sends a new push token with `PUT /auth/devices/current/push-token` (decision 67); tokens are set and cleared only through `DeviceRegistry`.
 
 ## 5. Switching school or role
 
-**Same host** (for example two roles in one school, or the app): the switcher calls `POST /auth/switch` with the membership. The server checks it belongs to the user, changes the active membership in the session (or the app changes its `X-School` header), and the screen reloads `/me`.
+**Same host** (for example two roles in one school): the switcher calls `POST /auth/switch` with the membership's public ID. The server checks it belongs to the user at this address, changes the active membership in the session, and returns the new `/me` picture. In the app, the app simply changes its `X-School` header.
 
 **Different host** (another school of the organization, or a custom domain):
 
@@ -129,19 +136,21 @@ sequenceDiagram
     participant S2 as Browser on school B's site
 
     U->>S1: Choose school B in the switcher
-    S1->>A: POST /auth/handoff { target membership }
+    S1->>A: POST /auth/handoff { membership }
     A->>A: Verify membership in school B
-    A->>A: Create single-use token (30 s, bound to user, school B, IP)
-    A-->>S1: Redirect URL on school B's host
-    S1->>S2: Browser follows the redirect
+    A->>A: Create single-use ticket in Redis (30 s, bound to user, membership, host B, IP)
+    A-->>S1: URL on school B's host (/auth/handoff?token=…)
+    S1->>S2: Browser follows the URL
     S2->>A: POST /auth/handoff/redeem { token }
-    A->>A: Verify and destroy the token
-    A-->>S2: Session cookie for school B's host
+    A->>A: Verify host, IP and membership; destroy the ticket
+    A-->>S2: New device row and session cookie for school B's host
 ```
 
-If 2FA is required in school B and the session at school A did not pass it, school B asks for the code before creating the session.
+A person with 2FA turned on always passes it when signing in, so the session at school A has already passed it and school B does not ask again. If school B requires 2FA for the person's role and they have not set it up, school B refuses every request except setting it up until they do.
 
 ## 6. Impersonation by platform support
+
+Not built yet. It is part E of the Super Admin console (decisions 41 and 72); this section is the design.
 
 ```mermaid
 sequenceDiagram
@@ -170,14 +179,14 @@ During impersonation these actions are blocked: collecting or refunding money, a
 
 ## 7. Password reset and first login
 
-- **Reset:** the user enters a mobile number or email; if it matches a membership on that site, a single-use link or OTP is sent (valid 30 minutes). After a reset all other sessions and tokens for that user are ended.
-- **First login for staff:** the school creates the staff member; they receive an invitation link (valid 7 days) and set their own password. Nobody at the school ever knows a staff password.
+- **Reset:** the user enters a mobile number or email on a school, organization or admin address (not the app's); if it matches a membership on that site, a single-use link is sent (by email, or by text message if there is no email), valid 30 minutes, at most 3 an hour per login. After a reset all sessions and tokens for that user are ended, and any lockout is cleared. Changing a password while signed in needs the current one and signs out every other device.
+- **First login for staff:** the school creates the staff member; they receive an invitation link (valid 7 days) and set their own password. Nobody at the school ever knows a staff password. Not built yet: invitations come with staff records in Phase 2 (decision 41). Until then people are created by the demo seeder or, for a school's first admin, by the Super Admin console.
 - **First login for parents:** no setup. The school enters the guardian's mobile number; the parent logs in with an OTP.
 - **Bulk invitation** after an import is sent in batches so it does not look like spam to the providers.
 
 ## 8. Re-verification for dormant or changed numbers
 
-Mobile numbers are reassigned by operators, so a correct OTP does not always mean the right person.
+Mobile numbers are reassigned by operators, so a correct OTP does not always mean the right person. Not built yet: it needs student records and comes with them in Phase 2 (decision 41).
 
 Triggers:
 - No successful login from this number for a configurable period (default 180 days), **or**
@@ -212,32 +221,30 @@ When the school changes a guardian's number, the old number loses access at once
 |---|---|
 | Pay-by-link | Signed URL for one demand, expiring; asks for the child's date of birth before showing the amount; shows only the first name and class |
 | Receipt or report card link | Signed URL for one document, expiring; same date-of-birth check |
-| QR verification of a certificate | Shows only whether the document is genuine, its number, date, and the student's name; nothing else |
+| QR verification of a certificate | Built: `GET /api/v1/verify/{code}` on the school's own address, 20 requests a minute per IP address. Shows only whether the document is genuine or cancelled, its type, number, date and holder's name; nothing else (decision 71) |
 | Online admission form | Open; protected by rate limits and a CAPTCHA; the applicant tracks status with an OTP to the number they applied with |
 
-## 10. API endpoints (summary for Phase 1a)
+## 10. API endpoints
+
+All under `/api/v1`, behind `tenant`. Built in Phase 1a M3 unless marked otherwise.
 
 | Endpoint | Purpose |
 |---|---|
 | `POST /auth/login` | Password login |
 | `POST /auth/two-factor` | Complete login with TOTP or recovery code |
 | `POST /auth/otp/request`, `POST /auth/otp/verify` | OTP login |
-| `POST /auth/reverify` | Re-verification |
-| `POST /auth/logout` | End this session or token |
+| `POST /auth/logout` | End this session or token (revokes its device) |
 | `GET /me` | User, memberships, permissions, branding, flags |
 | `POST /auth/switch` | Change active membership on the same host |
 | `POST /auth/handoff`, `POST /auth/handoff/redeem` | Move to another host |
 | `POST /auth/password/forgot`, `POST /auth/password/reset` | Reset |
-| `POST /auth/invitations/accept` | Staff first login |
-| `GET /auth/devices`, `DELETE /auth/devices/{id}` | Sessions and devices |
-| `POST /auth/2fa/enable`, `confirm`, `disable`, `recovery-codes` | 2FA management |
-| `POST /platform/impersonations`, `DELETE /platform/impersonations/{id}` | Impersonation |
+| `PUT /auth/password` | Change password with the current one |
+| `PUT /auth/locale` | Save the person's language |
+| `GET /auth/devices`, `DELETE /auth/devices/{id}`, `DELETE /auth/devices/others` | Sessions and devices |
+| `PUT /auth/devices/current/push-token` | The app's push token (Phase 1b M2, decision 67) |
+| `POST /auth/2fa/enable`, `confirm`, `disable`, `recovery-codes` | 2FA management; enable, disable and new recovery codes need the password |
+| `POST /auth/reverify` | Re-verification. Not built (Phase 2, decision 41) |
+| `POST /auth/invitations/accept` | Staff first login. Not built (Phase 2, decision 41) |
+| `POST /platform/impersonations`, `DELETE /platform/impersonations/{id}` | Impersonation. Not built (Super Admin console part E, decision 72) |
 
-## 11. Changes during Phase 1a M3
-
-- Pending sign-ins, OTPs and tickets are stored hashed in Redis as designed. Identity rows are written through the identity store on the platform connection (decision 37), not `SECURITY DEFINER` functions.
-- Every web sign-in creates a device row; the session lives only while that row does (decision 39).
-- `POST /auth/reverify`, `POST /auth/invitations/accept` and the impersonation endpoints are not built yet (decision 41).
-- A school requiring two-step sign-in for chosen roles waits for roles in M4; the platform team is required now.
-- Added: `DELETE /auth/devices/others`, `PUT /auth/locale`, `PUT /auth/password`.
-
+The routes that come before sign-in (login, OTP, two-factor, handoff redeem, forgot and reset) are behind `throttle:sign-in`. Signed-in routes use `auth:sanctum` then `member`; the personal ones use `member:personal,setup`, so they work on the app address before a school is chosen and on the console before 2FA is set up.

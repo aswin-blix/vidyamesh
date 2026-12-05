@@ -2,6 +2,14 @@
 
 Phase 0 deliverable 9. The five workflows that cross several modules, each with its states, who acts, and the rules that must hold.
 
+_Updated 05/12/2026: none of these workflows is built yet. The engines they rely on now exist (Phase 1b M1–M2), so the steps below name them: approvals (decision 63), number sequences (decision 55), documents and the verification page (decision 71), and the messaging pipeline (decision 65)._
+
+Common rules for every workflow here:
+- A step that says someone "approves" is a workflow in the approval engine, declared by the module (`Approvals::define`). The real work happens only in the handler's `approved()`; while a request waits, the record's key fields cannot change without the request expiring.
+- Numbers (admission, receipt, TC) come from `Sequences::next()` inside the same transaction that stores them, so a rollback gives the number back.
+- Printed documents (receipts, report cards, TCs) are issued through `Documents::generate()`, which keeps the data snapshot and template version. A wrong document is cancelled with a reason (`Documents::cancel`), never changed; its QR page then says "cancelled".
+- Parents and staff are told through the messaging pipeline, in their language, with its quiet hours and fallbacks.
+
 ---
 
 ## 1. Admission to enrollment
@@ -32,7 +40,7 @@ stateDiagram-v2
 | Application | Parent | Checks age against the class cut-off date; lists required documents for the class and category; collects the application fee as a payment |
 | Review | Admission Counselor | Verifies documents one by one |
 | Test or interaction | Admission Counselor, teachers | Schedules, records marks, builds a merit list |
-| Offer | Principal approves | Reserves a seat in the seat matrix (general and RTE counted separately); sends the offer with a pay link and an expiry date |
+| Offer | Principal approves (approval workflow) | Reserves a seat in the seat matrix (general and RTE counted separately); sends the offer with a pay link and an expiry date |
 | Admitted | Parent pays | Marks the seat taken |
 | Enrolled | One click by School Admin | Creates the student, guardians (reusing an existing guardian if the mobile matches), family link, first enrollment, admission number, fee plan with pro-rata, and parent login; nothing is typed again |
 
@@ -122,7 +130,7 @@ stateDiagram-v2
 | Remarks | Class Teacher | From the remarks bank or free text |
 | Approve and publish | Principal | A publish date can be set in advance; before it, parents see nothing |
 | Withhold | School Admin, with reason | A student's result is hidden (fee dues if the school enables it, or discipline); the parent sees "result withheld, please contact the school" |
-| Correction after publish | Exam Controller requests, Principal approves | The old report card stays on file as a superseded version; the QR code of the old one says so |
+| Correction after publish | Exam Controller requests, Principal approves | The old report card stays on file and is cancelled with the reason "superseded", so its QR page says it is no longer valid; the new version is issued as a new document |
 
 **On publish:** report card PDFs are generated in a batch before the publish time, parents are notified in their language, and the result appears in the app. The tabulation register for the class is produced at the same time.
 
@@ -181,10 +189,10 @@ stateDiagram-v2
 | Request | Reason for leaving, last date of attendance, where the student is going |
 | Clearance | Automatic checks: fee dues (Fees), books on loan (Library), transport and hostel allocations, assets held, pending exam results. Each module answers through a contract; modules not yet built answer "clear". |
 | Draft | Filled from records: names as in the admission register (including the regional-script name), date of birth in figures and words, admission date, classes studied, last class and whether promoted, attendance, conduct, subjects, state student ID (EMIS number in Tamil Nadu) |
-| Approve | Principal; the draft is frozen at this point |
-| Issue | TC number from the series; PDF from the state or board template with QR code; entry in the TC register; student status becomes "transferred"; enrollment closed with the leaving date; parent login keeps read access to past receipts and report cards |
+| Approve | Principal, through an approval workflow; the draft is frozen at this point (its fields are the request's fingerprint) |
+| Issue | TC number from the series (`Sequences::next`); PDF from the state or board template with QR code (`Documents::generate`); entry in the TC register; student status becomes "transferred"; enrollment closed with the leaving date; parent login keeps read access to past receipts and report cards |
 | Refund | A caution deposit refund is started automatically (document 10, example 3) |
-| Cancel | A TC is never deleted. A cancelled TC keeps its number, is marked cancelled in the register with the reason, and its QR page says "cancelled". |
+| Cancel | A TC is never deleted. A cancelled TC keeps its number, is marked cancelled in the register with the reason (`Documents::cancel`), and its QR page says "cancelled". |
 | Duplicate | Issued as "Duplicate" with the original number and a new issue date, on request with a fee |
 
 **State portal note (Tamil Nadu):** schools also record the transfer in the state's EMIS system. Vidyamesh does not write to EMIS; it shows the EMIS number and the fields in the order EMIS asks for them, so the office can enter them quickly. *(Confirm current EMIS process during Phase 2.)*

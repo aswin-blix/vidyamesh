@@ -2,6 +2,8 @@
 
 Phase 0 deliverable 16. Everything that must happen to take a school from signing up to daily use, who does it, and how long it usually takes. This list is the content of the **implementation tracker** in the Super Admin console (one row per item per school).
 
+Updated 05/12/2026 to match decisions 65, 66, 67, 71 and 72.
+
 > Lead times are typical figures from general experience of these processes in India and vary by provider and by how quickly the school supplies documents. Confirm each with the chosen provider.
 
 ## 1. The critical path
@@ -60,10 +62,12 @@ gantt
 | B1 | Gateway: application with entity documents, PAN, bank proof, signatory KYC; one account per legal entity that will collect online | S, with V guiding | Only online payments |
 | B2 | Gateway: keys and webhook secret entered; ₹1 test payment and refund pass | B | Only online payments |
 | B3 | DLT: entity registration; sender ID (header) | S, with V guiding | Only SMS |
-| B4 | DLT: Vidyamesh's standard templates submitted (OTP, absence, fee reminder, receipt, circular, emergency) in English and Tamil | B | Only SMS |
+| B4 | DLT: Vidyamesh's standard templates submitted (absence, fee reminder, receipt, circular, emergency) in English and Tamil, and each approved template's DLT ID entered against the school's message template | B | Only SMS |
 | B5 | WhatsApp: business verification; phone number that is not already on WhatsApp; display name | S, with V guiding | Only WhatsApp |
-| B6 | WhatsApp: standard templates submitted and approved | V | Only WhatsApp |
-| B7 | Messaging credits purchased | S | Paid channels |
+| B6 | WhatsApp: standard templates submitted and approved; approved names entered against the school's message templates | V | Only WhatsApp |
+| B7 | Messaging credits purchased and added to the school's wallet for each paid channel (by Vidyamesh with `messaging:topup` until the Super Admin console has top-ups) | S, then V | Paid channels |
+
+Sign-in codes and password-reset messages are not school messages: they go out on Vidyamesh's own templates and are paid by the platform (decision 66), so B3 to B7 do not block sign-in. A paid channel is used only with the school's approved template for that channel and language (decision 65).
 
 A school can go live on in-app and push notifications alone while B3 to B6 finish, and on counter collection alone while B1 finishes.
 
@@ -79,6 +83,7 @@ A school can go live on in-app and push notifications alone while B3 to B6 finis
 | C7 | Roles reviewed; approval thresholds set | S | Yes |
 | C8 | Custom fields the school needs | B | No |
 | C9 | Attendance mode, cut-off time, lock period | S | For attendance |
+| C10 | Custom domain, if the school wants one: added in the console, then a CNAME to `domains.{base}` or, for a bare domain, a TXT record `_vidyamesh.{host}` with the token; verified, then made primary if wanted. The platform subdomain keeps working throughout (decision 72) | B | No |
 
 ### D. Data migration
 | # | Item | Owner | Blocks go-live |
@@ -101,7 +106,7 @@ A school can go live on in-app and push notifications alone while B3 to B6 finis
 | E3 | Concessions and RTE students marked | S | Yes, for fees |
 | E4 | Late fee rule and reminder schedule (or decided: none) | S | No |
 | E5 | Demands generated; five sample students checked against the school's own calculation | B | Yes, for fees |
-| E6 | Receipt template approved by the school in print | S | Yes, for fees |
+| E6 | Receipt template approved by the school in print. Amount in words is available in English and Hindi; Tamil waits for a native speaker to check the rules (decision 71) | S | Yes, for fees |
 | E7 | Cashiers trained; a test day-end closing done | B | Yes, for fees |
 
 ### F. Documents and templates
@@ -141,7 +146,7 @@ The console shows each as pass or fail for the school:
 - Fee demands exist for at least 95% of enrolled students (if the fee module is on)
 - Trial balance balances; the fee receivable equals the student ledger
 - A receipt, a TC, and an ID card have each been generated once from the school's templates
-- At least one paid messaging channel is approved, or the school has accepted going live on app notifications only
+- At least one paid messaging channel has the school's templates approved and credit in its wallet, or the school has accepted going live on app notifications only
 - A test payment and refund have passed (if online collection is on)
 - Every staff member with a role has accepted their invitation
 
@@ -163,7 +168,8 @@ These also have lead times and belong on the Phase 1 and 3a plans.
 | Item | Typical lead time | Needed by |
 |---|---|---|
 | Company details and GSTIN for invoices | — | 1b |
-| Messaging provider account and platform-level DLT registration as a telemarketer or through the provider | 1 to 2 weeks | 3a |
+| Messaging provider account and platform-level DLT registration as a telemarketer or through the provider, with the platform's own sign-in templates (one-time code, password reset) approved (decision 66) | 1 to 2 weeks | 3a |
+| Firebase project and service account for push notifications (decision 67) | A day | 3a |
 | WhatsApp provider onboarding as a solution partner or through a provider | 1 to 3 weeks | 3a |
 | Gateway partner or platform account (for split settlement, if used) | 2 to 4 weeks | 4a |
 | Google Play developer account as an organization (needs a D-U-N-S number) | 2 to 5 weeks including the D-U-N-S number | 3a |

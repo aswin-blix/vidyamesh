@@ -2,67 +2,69 @@
 
 Phase 0 deliverable 18. `docs/PLAN.md` holds the task checklists. This document adds, for each phase, the size broken down by milestone, what it depends on, what must be arranged outside the code, and the risks specific to that phase.
 
+_Updated 05/12/2026 to match `docs/PLAN.md` and decisions 28, 30, 43, 63–72. Status as of that date: Phase 0 and Phase 1a approved; Phase 1b M1 and M2 done; M3 part A done._
+
 ## 1. How to read the sizes
 
 - Sizes are in **developer-weeks**: one week of focused, full-time work by an experienced developer using AI assistance.
 - **This team is the product owner and Claude.** Claude writes and tests code only during working sessions that the product owner starts, and every phase stops for the product owner's review. So calendar time = developer-weeks ÷ (the share of a full week actually worked) + review time. That ratio is unknown until it is measured.
-- **Phase 1a is the calibration.** At its end, the actual effort is compared with the 4 weeks estimated, and every later size in this document is scaled by that ratio.
+- **Phase 1a is the calibration.** At its end, the actual effort is compared with the 4 weeks estimated, and every later size in this document is scaled by that ratio. Phase 1a is approved (05/12/2026), but the re-estimate has not been recorded yet; the sizes below are still the Phase 0 estimates.
 - Sizes include tests, documentation, and the demo script, because the Definition of Done requires them. They do not include waiting for outside approvals or reviews.
 - Confidence: **High** = well understood, few unknowns; **Medium** = rules known in outline; **Low** = depends on information not yet available.
 
 ## 2. Summary
 
-| Phase | Size | Confidence | Running total |
-|---|---|---|---|
-| 0. Architecture | 2 | High (nearly complete) | 2 |
-| 1a. Foundation | 4 | Medium | 6 |
-| 1b. Platform | 5 | Medium | 11 |
-| 2. School Setup & People | 5 | Medium | 16 |
-| 4a. Fee Collection | 6 | Low until an accountant and a real fee structure are seen | 22 |
-| 3a. Daily Operations core | 5 | Medium | 27 |
-| **First school live** | | | **27** |
-| 3b. Daily Operations rest | 4 | Medium | 31 |
-| 4b. Accounting | 5 | Low | 36 |
-| 5. Examinations | 6 | Low until real report cards are seen | 42 |
-| **First full term covered** | | | **42** |
-| 6. Admissions CRM & Website | 5 | Medium | 47 |
-| 7. Operations (seven modules) | 9 | Medium | 56 |
-| 8. HR & Payroll | 6 | Low | 62 |
-| 9. Advanced | 12 or more | Low | 74+ |
+| Phase | Size | Confidence | Running total | Status (05/12/2026) |
+|---|---|---|---|---|
+| 0. Architecture | 2 | High | 2 | Approved, tag `phase-0-approved` |
+| 1a. Foundation | 4 | Medium | 6 | Approved, tag `phase-1a-approved`; first deploy deferred (decision 28) |
+| 1b. Platform | 5 | Medium | 11 | In progress: M1 and M2 done, M3 part A done |
+| 2. School Setup & People | 5 | Medium | 16 | Not started |
+| 4a. Fee Collection | 6 | Low until an accountant and a real fee structure are seen | 22 | Not started |
+| 3a. Daily Operations core | 5 | Medium | 27 | Not started |
+| **First school live** | | | **27** | |
+| 3b. Daily Operations rest | 4 | Medium | 31 | Not started |
+| 4b. Accounting | 5 | Low | 36 | Not started |
+| 5. Examinations | 6 | Low until real report cards are seen | 42 | Not started |
+| **First full term covered** | | | **42** | |
+| 6. Admissions CRM & Website | 5 | Medium | 47 | Not started |
+| 7. Operations (seven modules) | 9 | Medium | 56 | Not started |
+| 8. HR & Payroll | 6 | Low | 62 | Not started |
+| 9. Advanced | 12 or more | Low | 74+ | Not started |
 
 ## 3. Phase by phase
 
-### Phase 1a – Foundation (4 weeks)
+### Phase 1a – Foundation (4 weeks) – approved 05/12/2026
 
-| Milestone | Size | Notes |
-|---|---|---|
-| M1 Repository and delivery pipeline | 0.75 | Scaffolding, Docker, CI, first deploy, backup and restore drill |
-| M2 Tenancy core | 1.0 | The highest-risk item in the project; done before anything is built on it |
-| M3 Identity and login | 1.0 | Six flows from document 07 |
-| M4 Roles and permissions | 0.5 | Registry, resolver, seeding from the matrix |
-| M5 App shell and component library | 0.75 | DataTable is the largest single component |
+| Milestone | Size | Notes | Status |
+|---|---|---|---|
+| M1 Repository and delivery pipeline | 0.75 | One Laravel project with the Vue app in `resources/js` (decision 30), Docker, CI, first deploy, backup and restore drill | Done, except the server, deploy pipeline and restore drill, which wait for the hosting choice (decision 28). The CI workflow runs on GitHub; its backend job failed on the first runs only because the empty `tests/Unit` folder was not in git (fixed 05/12/2026). |
+| M2 Tenancy core | 1.0 | The highest-risk item in the project; done before anything is built on it | Done. Storage and broadcast tenant handling were built later with file storage and Reverb (Phase 1b). |
+| M3 Identity and login | 1.0 | Six flows from document 07 | Done. Staff invitations, number re-verification and impersonation moved to later milestones (decision 41). |
+| M4 Roles and permissions | 0.5 | Registry, resolver, seeding from the matrix | Done, with our own roles tables (decisions 43–47) |
+| M5 App shell and component library | 0.75 | DataTable is the largest single component | Done; Playwright journeys from here on (decision 53) |
 
-**Needs from outside:** hosting account; `vidyamesh.in` DNS moved to Cloudflare; GitHub repository; Sentry account. **Start now:** D-U-N-S number application for the app store accounts.
+**Needs from outside:** hosting account (deferred, decision 28); `vidyamesh.in` DNS moved to Cloudflare; GitHub repository (done); Sentry account (Sentry is installed and off until a DSN is set). **Start now:** D-U-N-S number application for the app store accounts.
 
-**Risks**
-- Row-level security interacts badly with some Laravel features (queue workers reusing connections, tests wrapped in transactions, the permission package's caching). *Mitigation:* a one-day spike at the start of M2 that proves sessions, jobs, and tests work with the real roles before the helper is finalised.
+**Risks** (as planned, with what happened)
+- Row-level security interacts badly with some Laravel features (queue workers reusing connections, tests wrapped in transactions, the permission package's caching). *Mitigation:* a one-day spike at the start of M2 that proves sessions, jobs, and tests work with the real roles before the helper is finalised. *Outcome:* tests empty the tables instead of wrapping each test in a transaction (decision 35); tenant context reaches jobs through the queue payload hook (decision 33); `spatie/laravel-permission` was dropped because its global cache would leak between schools (decision 43).
 - The component library grows without limit. *Mitigation:* build only what Phase 1b screens need; add components when a module first needs them.
 
-### Phase 1b – Platform (5 weeks)
+### Phase 1b – Platform (5 weeks) – in progress
 
-| Milestone | Size | Notes |
-|---|---|---|
-| M1 Engines part 1 (audit, files, sequences, approvals, custom fields) | 1.5 | Approvals is the largest |
-| M2 Messaging and documents | 1.5 | Template editor with preview; Gotenberg with Indic fonts |
-| M3 Super Admin | 1.25 | Console, plans and flags, sign-up to approval, tracker, impersonation |
-| M4 School setup wizard and import engine | 0.75 | Engine only; importers come in Phase 2 |
+| Milestone | Size | Notes | Status |
+|---|---|---|---|
+| M1 Engines part 1 (audit, files, sequences, approvals, custom fields) | 1.5 | Approvals is the largest | Done (decisions 55–64). The approvals and custom fields screens stay behind flags until the first module uses them. |
+| M2 Messaging and documents | 1.5 | Messaging pipeline and wallets, push and Reverb, template editor with preview, Gotenberg with Indic fonts | Done (decisions 65–71). The document template screen stays behind the `documents` flag until the first module issues a document. |
+| M3 Super Admin | 1.25 | Built in six parts (decision 72): **A** organizations, schools and domains; **B** plans, features and subscriptions, trial and suspension; **C** sign-up and approval; **D** implementation tracker; **E** impersonation; **F** platform dashboard | Part A done. Parts B to F not started. |
+| M4 School setup wizard and import engine | 0.75 | Setup wizard (profile, branding, legal entities and bank accounts, board, academic year), settings pages, import and export engine; importers come in Phase 2 | Not started |
 
 **Needs from outside:** company details for invoices; a decision on sample plans (placeholder is fine); Tamil translations of the interface reviewed by a native reader.
 
 **Risks**
-- Tamil and Hindi rendering in PDFs (conjuncts, line height, font fallback). *Mitigation:* a print test in week one of M2, before any template is designed.
-- The template editor becomes a product in itself. *Mitigation:* first version is an HTML and CSS editor with a field list and live preview; a visual editor is Phase 9.
-- Engines built without a real consumer turn out wrong. *Mitigation:* each engine is exercised by a Phase 1b feature (approvals by sign-up approval; documents by the SaaS invoice; messaging by invitations and OTP).
+- Tamil and Hindi rendering in PDFs (conjuncts, line height, font fallback). *Mitigation:* a print test in week one of M2, before any template is designed. *Outcome:* a Hindi certificate was drawn by Gotenberg and checked (conjuncts, ₹ grouping, QR code), and a test reads the Devanagari letters from the embedded font. A Tamil layout was previewed. Tamil amounts in words wait for a native reader (decision 71).
+- The template editor becomes a product in itself. *Mitigation:* first version is an HTML and CSS editor with a field list and live preview; a visual editor is Phase 9. *Outcome:* built that way, with Twig in a sandbox (decision 69).
+- Engines built without a real consumer turn out wrong. *Mitigation as planned:* each engine is exercised by a Phase 1b feature (approvals by sign-up approval; documents by the SaaS invoice; messaging by invitations and OTP). *What changed:* approvals run inside a school (decision 63), so sign-up approval in the console cannot use them; the first real workflow is fee concessions (Phase 4a). Sign-in codes do go through the channel drivers (decision 66), and approvals send messages. Each engine is covered by tests with test-only subjects, and its screen stays behind a flag until a real module uses it (decisions 63, 64, 71).
 
 ### Phase 2 – School Setup & People (5 weeks)
 
@@ -156,7 +158,7 @@ Two or three schools complete a term. The backlog for Phases 6 to 9 is re-ordere
 
 | Item | Owner | Needed by |
 |---|---|---|
-| Hosting, domain DNS, GitHub, Sentry | Product owner | Start of 1a |
+| Hosting (deferred until the system runs locally, decision 28), domain DNS, GitHub, Sentry | Product owner | Start of 1a; hosting before the first deploy |
 | D-U-N-S number, then Google and Apple developer accounts | Product owner | Apply in 1a; needed in 3a |
 | Company and GST details | Product owner | 1b |
 | Tamil interface review by a native reader | Product owner | 1b, then each phase |
@@ -190,8 +192,8 @@ Several of these have longer lead times than the phase they block. The list is o
 
 | When | Decision |
 |---|---|
-| End of Phase 0 | Approve the architecture; confirm defaults in document 19 |
-| End of Phase 1a | Re-estimate everything from the measured pace; confirm the hosting provider |
+| End of Phase 0 | Approve the architecture; confirm defaults in document 19 _(done 05/12/2026, decision 29)_ |
+| End of Phase 1a | Re-estimate everything from the measured pace; confirm the hosting provider _(Phase 1a approved 05/12/2026; hosting deferred until the system runs locally, decision 28; re-estimate not yet recorded)_ |
 | End of Phase 2 | Pilot school named; legal review done; go or no-go on storing real data |
 | End of Phase 4a | Accountant sign-off; parallel-run plan with the pilot school |
 | End of Phase 3a | Go-live |

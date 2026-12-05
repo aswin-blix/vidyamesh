@@ -1,6 +1,27 @@
 # 11 – Platform Engines
 
-Phase 0 deliverable 11. The shared services every module uses (SPEC Section 6). Each is built once in Phase 1b, lives under `backend/app/Platform/`, and is used through a small interface. Tables are in document 04, Section 4.
+Phase 0 deliverable 11. The shared services every module uses (SPEC Section 6). Tables are in document 04, Section 4.
+
+Updated 05/12/2026 to match what Phase 1b M1 and M2 built (decisions 55 to 71).
+
+Each engine lives in its own folder under `app/Platform/<Engine>/` (one Laravel project at the repository root, decision 30) and is used through a small class. A module declares what it needs from an engine in its own service provider (`Approvals::define`, `CustomFields::entity`, `MessageTemplates::define`, `DocumentTypes::define`, `FileCategories::define`, `Sequences::define`), and calls the engine from its Actions. Engines own their tables; no module writes them.
+
+| Engine | Section | Status |
+|---|---|---|
+| Approval workflow | 1 | Built, Phase 1b M1 (decision 63). `approvals` flag off until the first workflow |
+| Custom fields | 2 | Built, Phase 1b M1 (decision 64). `custom_fields` flag off until the first entity |
+| Document templates | 3 | Built, Phase 1b M2 (decisions 69 to 71). `documents` flag off until the first type |
+| Charge posting | 4 | Design. Built with fees (Phase 3) |
+| Accounting posting | 5 | Design. Built with accounting 4a |
+| Import and export | 6 | Design. Built in Phase 1b M4 |
+| Messaging, push and live updates | 7 | Built, Phase 1b M2 (decisions 65 to 68) |
+| Number sequences | 8 | Built, Phase 1b M1 (decisions 55, 56) |
+| Files | 9 | Built, Phase 1b M1 (decisions 58 to 60) |
+| Audit log | 10 | Built, Phase 1b M1 (decision 57) |
+| Parent service requests | 11 | Design |
+| Batch runs | 12 | Design |
+
+The per-school feature-flag engine is also still design: until Phase 1b M3 part B, unfinished features are switched off in `config/features.php` and sent to the screen in `GET /me` (decision 52).
 
 For each engine: what it is for, how a module uses it, and the rules it enforces.
 
@@ -12,27 +33,46 @@ For each engine: what it is for, how a module uses it, and the rules it enforces
 
 **How a module uses it**
 
+The module declares the workflow once, in its provider. Steps name role templates (document 08); each school starts with these steps and can change them under `approvals.workflow.edit`.
+
 ```php
-$request = Approvals::request(
-    workflow: 'fees.refund',
-    subject:  $refund,                 // the record waiting for a decision
-    action:   ApproveRefund::class,    // what to run when approved
-    payload:  ['amount' => '4650.00', 'mode' => 'neft'],
-    amount:   '4650.00',
+Approvals::define(new WorkflowDefinition(
+    key:       'fees.refund',
+    label:     'fees.refund_workflow',          // translation key
+    handler:   RefundApprovalHandler::class,    // implements ApprovalHandler
+    steps:     [
+        new StepDefinition('accountant'),
+        new StepDefinition('principal', minAmount: '10000.00', escalateAfterHours: 48, escalateTo: 'correspondent'),
+    ],
+    minAmount: '500.00',                        // below this, approved at once
+));
+```
+
+Then it asks for approval, inside the school's context with the user set:
+
+```php
+$request = app(Approvals::class)->request(
+    'fees.refund',
+    $refund,                                     // the record waiting for a decision
+    'Refund ₹4,650 to Kavya Murugan',            // title shown in the inbox
+    ['amount' => '4650.00', 'mode' => 'neft'],   // what will happen, as the approver sees it
+    '4650.00',                                   // amount as a decimal string
 );
 ```
 
-The module's record stays in a "pending approval" state. When the last step approves, the engine runs the named Action inside a transaction; on rejection it runs the Action's `rejected()` method.
+The module's record stays in a "pending approval" state. The handler named in the definition does the real work: `approved()` when the last step approves (or when no step applies), `rejected()` on rejection, cancellation by the requester, or an out-of-date record. Both run inside the transaction that records the decision; if the handler throws, the decision is not recorded. The handler is named in the definition, not passed with each request, so a queued or escalated request always knows it (decision 63).
 
 **Rules**
-- The workflow for a key is chosen by conditions (amount, class, fee head). If no step applies (below every threshold) the request is approved at once and still recorded.
+- One workflow per key per school (`approval_workflows`, `approval_steps`). Steps apply by amount: the workflow's `minAmount` and each step's own `minAmount`. Other conditions (class, fee head) are not built; the `conditions` column is reserved (decision 63). If no step applies the request is approved at once, recorded with an `auto_approved` action, and the handler runs.
+- A request keeps a copy of its steps (`approval_requests.steps`), so a workflow edited later does not change requests already waiting (decision 63).
 - The requester can never approve their own request.
-- Steps name a role or a person. If nobody holds the role, the request escalates to the Principal and the School Admin is warned.
-- An approver can delegate for a date range (for leave).
-- A step not acted on within its time limit escalates as configured, and reminds daily.
-- The payload is a snapshot. If the underlying record changed after the request was made, approval fails with "this request is out of date" and must be raised again.
-- One "My Approvals" inbox across all modules, on web and mobile, with approve and reject from the notification.
-- Every decision is an immutable row and an audit entry.
+- If nobody but the requester holds a step's role, the request goes to the Principal (`Approvals::FALLBACK_ROLE`); the move is recorded and audited, and the people who hold `approvals.workflow.edit` get the `approvals.no_approver` message.
+- An approver can name a stand-in for a range of calendar days (IST) in `approval_delegations`. A stand-in's decision is recorded with `on_behalf_of`.
+- A step not acted on within its `escalateAfterHours` is handed to its `escalateTo` role by the hourly `approvals:escalate` command. Daily reminders for waiting steps are not built yet.
+- The subject's key fields are kept as `subject_fingerprint` when the request is made. A model may say which fields matter by implementing `ApprovalSubject::approvalFingerprint()`; otherwise every column except the timestamps counts. If they differ when the last approver decides, the request closes as `expired` ("this request is out of date") and must be raised again.
+- One "My Approvals" inbox across all modules (`GET /api/v1/approvals`), with approve, reject and cancel. Deciding needs no permission of its own; the step names who decides. Approvers get `approvals.waiting` and the requester gets `approvals.approved`, `approvals.rejected` or `approvals.expired` through the messaging pipeline.
+- Every decision is an immutable `approval_actions` row and an audit entry.
+- The `approvals` flag stays off, and there is no browser journey, until the first module defines a workflow (fee concessions, Phase 3).
 
 ---
 
@@ -40,17 +80,39 @@ The module's record stays in a "pending approval" state. When the last step appr
 
 **For:** the extra fields every school wants on students, staff, guardians, enquiries, and applications.
 
+**How a module uses it**
+
+The model implements `HasCustomFieldValues` (`customFieldEntity()`), uses the `HasCustomFields` trait, and its table has a nullable jsonb `custom_fields` column. The module registers the entity in its provider:
+
+```php
+CustomFields::entity(new CustomFieldEntity(
+    key:                 'student',
+    model:               Student::class,
+    label:               'students.title',
+    viewPermission:      'students.student.view',
+    editPermission:      'students.student.edit',
+    sensitivePermission: 'students.student.view_sensitive',
+));
+```
+
+The controller fills values with `$student->fillCustomFields($request->input('custom_fields', []))`, never by assigning the column, so sensitive and archived fields the form did not show are kept. Output uses `$student->customFieldValues()`. The Vue form uses `<CustomFieldInputs>` with the definitions from `GET /api/v1/custom-fields/{entity}`, so it renders them without module code.
+
 **How it works**
-- A school admin defines a field: label (and label in the regional language), type, options, required or not, whether it shows in lists, whether it is sensitive.
-- Values are stored in the entity's `custom_fields` JSON column, keyed by the field's key.
-- A trait on the model validates values against the definitions on save. The API returns definitions with the form metadata, so the Vue form renders them without module code.
+- A school admin defines a field: label (and label in the regional language), type, options, required or not, whether it shows in lists, whether it is sensitive. Definitions are per school in `custom_field_definitions` (decision 64).
+- Values are stored in the entity's `custom_fields` jsonb column, keyed by the field's key (decision 19).
+- The trait validates values against the definitions on save.
 
 **Rules**
-- Types: text, long text, number, date, single choice, multiple choice, yes/no, file.
-- A field's key and type cannot change after data exists; the label can. Removing a field hides it and keeps the data.
-- Sensitive custom fields need the entity's sensitive-data permission to view, and are masked in audit logs.
-- Custom fields appear automatically in: forms, detail pages, the list column chooser, filters, import templates, exports, and document template merge fields.
-- A limit of 50 custom fields per entity per school keeps forms usable.
+- Types: text, long text, number, date, choice, multiple choice, yes/no, file. Numbers are kept as decimal strings, never floats (decision 64).
+- A field's key and type, and its existing choices, cannot change once any record holds a value for it; labels and new choices can. Removing a field archives it (`archived_at`) and keeps the data; there is no delete.
+- A required field is enforced when a record is created and stops a value being cleared, but does not block saving older records that never had it.
+- File values are files uploaded in the entity's own file category (`custom_fields.{entity}`, upload needs the entity's edit permission) and are attached to the record on save.
+- Sensitive values are left out for people without the entity's sensitive permission, and are written to the audit log as `[hidden]` when the model lists `custom_fields` in `auditedFields()`.
+- Definitions are managed under `custom_fields.field.manage` (Principal, School Admin); `custom_fields.field.view` reads them (Vice Principal).
+- Custom fields will appear in list columns, filters, import templates, exports, and document merge fields. Each of those engines adds this when it is built; this engine gives them the definitions and a type-aware filter scope (`whereCustomField`).
+- A limit of 50 active custom fields per entity per school keeps forms usable (`CustomFields::LIMIT`).
+- Guardians are organization-wide records; how their school-defined fields are stored is settled with guardians in Phase 2.
+- The settings screen is behind the `custom_fields` flag, off until the first module registers an entity.
 
 ---
 
@@ -60,29 +122,53 @@ The module's record stays in a "pending approval" state. When the last step appr
 
 **How a module uses it**
 
+The module declares the document type in its provider, with its data contract (each field with a sample value) and default templates `{en,ta,hi}.html` (and an optional `style.css`) in `resources/documents/<key>/`:
+
 ```php
-$doc = Documents::generate(
-    template: 'fees.receipt',
-    subject:  $receipt,
-    data:     ReceiptData::from($receipt),   // a typed data object, not the model
-    number:   $receipt->receipt_no,
-);
-// $doc->url() gives a short-lived signed URL
+DocumentTypes::define(new DocumentType(
+    key:               'fees.receipt',
+    label:             'fees.receipt_document',
+    fields:            [
+        new DataField('student.name', 'Student name', 'Kavya Murugan'),
+        new DataField('amount', 'Amount', '4650.00'),
+        // ...
+    ],
+    templateDirectory: resource_path('documents/fees.receipt'),
+    viewPermission:    'fees.receipt.view',
+    issuePermission:   'fees.receipt.issue',
+    keepFile:          true,
+    paper:             new Paper('A5', 'landscape'),
+));
 ```
 
+Then it issues a document inside the school's context, with the user set, taking the number in the same transaction:
+
+```php
+DB::transaction(function () use ($receipt) {
+    $number = app(Sequences::class)->next('fees.receipt', entity: $receipt->legal_entity_id);
+    $document = app(Documents::class)->generate('fees.receipt', $receipt, $data, $number, $holderName, 'ta');
+});
+```
+
+`school` and `document` (number, date, verification URL) are built into every template; modules do not declare them.
+
 **How it works**
-- A template is HTML and CSS with merge fields (`{{ student.full_name }}`, `{{ amount | inr }}`, `{{ amount | words }}`) and simple loops and conditions. It is rendered with a sandboxed template language, never with PHP or Blade, because schools edit it.
-- Each document type publishes a **data contract**: the list of fields available, with sample values. The editor shows these and a live preview with sample data.
-- Rendering sends the HTML to Gotenberg, which returns the PDF. Fonts for Latin and Indian scripts are built into the Gotenberg image.
-- System default templates ship for every type and board. A school copies one to customise it.
+- A template is HTML and CSS with merge fields (`{{ student.name }}`, `{{ amount|inr }}`, `{{ amount|words }}`) and simple loops and conditions. It runs in Twig's sandbox, never PHP or Blade, because schools edit it (decisions 25, 69): only the tags `if`, `for` and `set`; only listed filters; no functions; no method or property access (templates see plain arrays); autoescaping on; an unknown variable is an error. A template over 200 KB is refused.
+- The editor shows the type's data contract and a live preview drawn with the sample values (`POST /api/v1/document-templates/{key}/{language}/preview`).
+- Rendering sends the HTML to Gotenberg 8, which returns the PDF. Gotenberg runs with JavaScript off and Chromium allowed to load nothing from the network, so a template cannot reach other services; images (the school logo, files by ID) are put into the page as data (decision 71).
+- Default templates ship with each module. Without a school row the school uses the default (version 0); a school edits its own copy.
 
 **Rules**
-- Templates are versioned. Publishing a change creates a new version; documents already issued keep pointing at the version they used.
-- Every issued document stores its data snapshot, its number, and a verification code. The QR code on the document opens a public page that shows only whether it is genuine, its number, date, and the holder's name.
-- Documents that are legal records (receipts, TCs, report cards after publish, payslips) are stored as files. Others (ID card proofs, previews) are rendered on demand and cached for a short time.
-- Cancelling a document marks it cancelled; the verification page then says so. Nothing is deleted.
-- Filters provided: Indian number format, rupees in words (English and regional language), dates as DD/MM/YYYY, masked Aadhaar, image by file ID, QR and barcode.
-- Bulk generation runs as a batch with progress, and produces a single merged PDF or a ZIP.
+- Templates are versioned in `document_templates`. Saving publishes a new version; the earlier one stays unchanged for the documents that used it. A school can go back to the default.
+- Every issued document is a `generated_documents` row with its type, template version, data snapshot, number, holder's name and a 16-character verification code. Only its status fields can change; rows are never deleted. The module never writes this table or the PDF itself.
+- `{{ document.verification_url|qr }}` draws a QR code (SVG, decision 70) that opens `/verify/{code}` on the school's own address. The page shows only whether the document is genuine or cancelled, its type, number, date and holder's name.
+- Types marked `keepFile` (receipts, TCs, report cards after publish, payslips) store their PDF as a file in the `documents.issued` category. Others are drawn again from the same template version and snapshot when opened.
+- The PDF is served through `GET /api/v1/documents/{id}/pdf` after the type's view permission.
+- A wrong document is cancelled with a reason (`Documents::cancel`); the verification page then says so. Nothing is deleted or changed.
+- Filters provided: `inr` and `number_in` (Indian number format), `words` (rupees in words), `date` (DD/MM/YYYY), `mask_aadhaar`, `qr`, `image` (a file by ID). Aadhaar is printed only through `mask_aadhaar`. Amounts in words are in English and Hindi; Tamil waits for a native speaker to check the rules (decision 71). Barcodes wait for the first document that needs one (decision 70).
+- Templates are managed under `documents.template.edit`; `documents.template.view` reads them.
+- Bulk generation (a merged PDF or a ZIP, as a batch with progress) waits for the first type issued in bulk, ID cards in Phase 2 (decision 71).
+- The settings screen is behind the `documents` flag, off until the first module defines a type.
 
 ---
 
@@ -155,7 +241,7 @@ flowchart LR
     H --> I[Rollback available<br/>until records are used]
 ```
 
-**How a module adds an importer:** it writes one class that declares the columns (name, type, required, example, validation rules, lookups) and a `persist(row)` method. The framework does the template, mapping, validation, preview, queueing, error file, and rollback.
+**How a module adds an importer:** it writes one class that declares the columns (name, type, required, example, validation rules, lookups) and a `persist(row)` method. The framework does the template, mapping, validation, preview, queueing, error file, and rollback. Uploaded files go through the files engine (Section 9).
 
 **Rules**
 - A dry run writes nothing. The live run processes rows in chunks; one bad row never stops the others.
@@ -163,7 +249,7 @@ flowchart LR
 - Possible duplicates (same name and date of birth, or same admission number) are shown as warnings for the user to decide.
 - Every row records the record it created, so a whole batch can be rolled back. Rollback is refused for records that have since been used (for example a student with a payment).
 - Imports of money (opening fee balances, opening account balances) show control totals for the user to confirm before the live run.
-- Historical importers (old receipts, old TC numbers, past marks) set the number sequences forward so new numbers continue from the school's last one.
+- Historical importers (old receipts, old TC numbers, past marks) move the number sequences forward so new numbers continue from the school's last one (Section 8).
 
 **Export rules**
 - Any DataTable can export what is currently filtered, to Excel or PDF, respecting the user's column choices and permissions.
@@ -176,47 +262,90 @@ flowchart LR
 
 **For:** every message to a parent, student, or staff member, on every channel.
 
+**How a module uses it**
+
+The module declares each message in its provider. The category and the channels it may use belong to the template, not to each send (decision 65):
+
 ```php
-Messaging::to($guardians)                     // people, not phone numbers
+MessageTemplates::define(new TemplateDefinition(
+    'attendance.absent',
+    MessageCategory::Transactional,
+    ['name', 'date'],                                  // variables, used as {{ name }}
+    [Channel::InApp, Channel::WhatsApp, Channel::Sms],
+));
+```
+
+Default wording is in `lang/{en,ta,hi}/message_templates.php` under the key, per channel. Then it sends to people, never to phone numbers:
+
+```php
+app(Messaging::class)
+    ->toUsers($userIds)            // or toMembers($membershipIds), or to($recipients)
     ->about($student)
-    ->template('attendance.absent', ['date' => $date])
-    ->category(MessageCategory::Transactional)
-    ->priority(Priority::High)
+    ->template('attendance.absent', ['name' => $student->name, 'date' => $date])
+    ->priority(Priority::High)     // optional; Normal by default
     ->send();
 ```
 
+`to()` takes a module's own `MessageRecipient`. Recipient types are found through a registry (`Recipients::register`): `member` (a staff membership, read through `UserDirectory`) exists now; `guardian` arrives in Phase 2. A module never calls a channel driver or `Mail` directly.
+
 **What the pipeline does for each recipient**
+
+Each recipient's message runs as its own queued job (`DeliverMessage`).
 
 ```mermaid
 flowchart TB
-    A[Recipient + template] --> B{Opted out of this category?}
-    B -- yes --> Z[Skipped, recorded]
-    B -- no --> C[Pick language<br/>guardian's preference, else school default]
-    C --> D{Quiet hours and not urgent?}
+    A[Recipient + template] --> X{Same template, person and record<br/>in the last 10 minutes?}
+    X -- yes --> Z[Skipped, recorded]
+    X -- no --> C[Pick language<br/>the person's, else English]
+    C --> I1[In-app, free, always]
+    I1 --> D{Quiet hours and priority Normal?}
     D -- yes --> W[Held until quiet hours end]
-    D -- no --> E[First channel in the school's order<br/>that the recipient can receive]
-    W --> E
-    E --> F{Wallet has credit?}
-    F -- no --> G[Fall to next free channel, alert admin]
-    F -- yes --> H[Send through the provider adapter]
-    H --> I{Delivered?}
-    I -- yes --> J[Record delivery and cost]
-    I -- failed or no receipt in time --> K[Next channel in the order]
-    K --> F
-    I -- number invalid --> L[Flag the number on the guardian record]
+    D -- no --> P[Push, free, unless switched off]
+    W --> P
+    P --> E[Next channel in the category's order]
+    E --> B{Switched off by the person,<br/>or no approved school template?}
+    B -- yes --> Z2[Channel skipped, recorded]
+    Z2 --> E
+    B -- no --> F{Wallet has credit?}
+    F -- no --> G[Channel skipped; wallet holders<br/>told once a day]
+    G --> E
+    F -- yes --> H[Send through the channel driver]
+    H --> R{Delivered?}
+    R -- yes --> J[Record delivery and cost]
+    R -- failed or no receipt in time --> E
+    R -- number invalid --> L[Flag the address]
 ```
 
 **Rules**
-- Channels: in-app, push, WhatsApp, SMS, voice call, email. Each school sets its order per message category; a typical order for an absence alert is push → WhatsApp → SMS.
-- In-app and push are always sent and are free. Paid channels are used according to the order and stop at the first confirmed delivery.
-- A template has a version per channel and language. SMS templates carry their DLT template ID and WhatsApp templates their approved name; a paid message cannot be sent with an unapproved template.
-- Categories: transactional (OTP, receipts, absence), service (circulars, reminders), promotional. Parents can opt out of promotional and choose channels for service messages; they cannot opt out of safety and emergency messages.
-- An emergency broadcast skips quiet hours and goes to all channels at once.
-- Sending is throttled per provider. OTPs and payment confirmations use the `critical` queue.
-- Every message row records recipient, channel, status, provider reference, units, and cost. Costs are deducted from the school's credit wallet when the provider accepts the message.
-- Provider delivery receipts arrive by webhook and update the row.
-- A fake driver records messages without sending; it is the only driver in local, CI, and staging.
-- The same message to the same recipient about the same subject is not sent twice within a short window (protects against double clicks and retried jobs).
+- Channels: in-app, push, email, WhatsApp, SMS, voice call. In-app and push are always sent and are free. After them, the pipeline tries the first channel in the category's order that the person can receive, and stops at the first confirmed delivery. Until school settings exist (M4) the order per category comes from `config/messaging.php` (decision 65).
+- A school's own wording, DLT template ID, WhatsApp template name and approval status per channel and language are rows in `message_templates`. A paid channel (SMS, WhatsApp, voice) is used only with an approved school row; without one, or without credit, the channel is skipped and the reason logged.
+- Categories: transactional, service, promotional. Transactional messages cannot be switched off. People can switch off service and promotional messages per channel, except in-app (`/api/v1/me/notification-preferences`). Emergencies ignore these choices.
+- Quiet hours are the person's own, else 21:00 to 07:00 IST. Normal messages are held until they end, except in-app. High and Emergency priority skip quiet hours and go on the `critical` queue (one-time codes, payment confirmations).
+- An emergency goes to every channel in `messaging.emergency_channels` at once.
+- Sending is throttled per channel (`RateLimited` job middleware).
+- Every attempt is a `messages` row: recipient, channel, status, provider and provider reference, units, cost, and the attempt it falls back from. `messages`, `notifications` (the in-app inbox) and `message_batches` keep the history; the first two are partitioned by month.
+- A paid message charges the school's wallet for that channel when the provider accepts it. Wallets (`credit_wallets`) hold rupees per school and paid channel, with an append-only ledger (`credit_transactions`). Prices come from config until plans exist (M3 part B). Top-ups are the `messaging:topup` command until the Super Admin console has them.
+- A failed message, or one with no delivery receipt within the channel's wait, falls to the next channel; `messaging:check-receipts` runs every minute. Provider webhooks will call `DeliveryReceipts::record()`; their endpoints arrive with the first real provider.
+- SMS, WhatsApp and voice have only the `fake` driver, which records messages and simulates receipts; it is refused in production (decision 6, 65). Email goes through Laravel mail (Mailpit locally).
+- The same template to the same person about the same record is not sent twice within 10 minutes (`messaging.dedupe_minutes`).
+- Sign-in messages (one-time codes, password reset, lockout notice) use the same channel drivers but not the school pipeline, and are not charged to a school's wallet; the platform pays for them (decision 66).
+- Screens: the message log (`messaging.log.view`), wallets (`messaging.wallet.view`) and the school's template wording (`messaging.template.view` / `.edit`).
+
+### Push notifications
+
+- Push goes to Firebase Cloud Messaging's HTTP v1 API directly, from `FcmDriver`: the service account's key signs a short JWT with PHP's `openssl`, exchanged for an access token cached for 55 minutes. No Firebase library (decision 67).
+- Push goes with every in-app message, in the in-app wording, but waits out quiet hours with the paid channels.
+- A person is reached on every signed-in device that has a push token. Tokens live in `user_devices.push_token` and are set and cleared only through `DeviceRegistry` (decision 37). The device sends its token with `PUT /api/v1/auth/devices/current/push-token`. A token FCM reports as unregistered is cleared.
+- The payload is the in-app subject and body, with the record's IDs as data; the app fetches the record itself through the API.
+- The `fake` push driver stays the default until a Firebase project exists.
+
+### Live updates
+
+- Live updates use Laravel Reverb, with `laravel-echo` and `pusher-js` in the browser (decision 68).
+- Channels are private and named by tenant: `school.{school}.user.{user}`, with public IDs. `PersonalChannel` authorises a channel only when the school and the user in its name are the request's own tenant context and signed-in person (`POST /api/v1/broadcasting/auth`, behind `tenant`, `auth:sanctum` and `member`). A new kind of channel needs the same check.
+- Only IDs are broadcast; screens fetch the record through the API.
+- The first use is the bell: a new in-app message is broadcast at once (`NotificationCreated`). The bell still polls, every minute without a socket and every five minutes with one.
+- The browser client is loaded only when the server reports a Reverb key, after the first screen, so it stays out of the initial bundle. Broadcasting is `log` in tests and wherever no Reverb is running.
 
 ---
 
@@ -224,16 +353,34 @@ flowchart TB
 
 **For:** admission numbers, receipt numbers, TC numbers, voucher numbers, employee codes.
 
+**How a module uses it**
+
+The module declares the series and the format a school starts with, in its provider:
+
 ```php
-$no = Sequences::next('receipt', entity: $legalEntity, period: $fiscalYear);
+Sequences::define(new SeriesDefinition(
+    key:       'fees.receipt',
+    label:     'fees.receipt_series',
+    format:    new SequenceFormat(prefix: 'SMS/{period}/', padding: 6),
+    resetRule: ResetRule::PerPeriod,
+));
+```
+
+Then it takes a number inside the transaction that stores it:
+
+```php
+$no = app(Sequences::class)->next('fees.receipt', entity: $legalEntityId, period: '27-28');
 // "SMS/27-28/000124"
 ```
 
 **Rules**
-- A number is taken with a row lock inside the caller's transaction, so two users can never get the same number, and a rolled-back transaction does not consume one. This keeps receipt and TC series free of gaps.
-- Format is configured per school: prefix, period (financial or academic year), padding, suffix, and reset rule (never, yearly, per period).
-- Changing the format affects only future numbers. The next value can be moved forward, never backward.
+- All series are in the one `number_sequences` table. The row with an empty `period_key` is the series: it holds the format (prefix, suffix, padding, reset rule), and is also the counter when the series never resets. A series that resets yearly (calendar year in IST) or per named period keeps one counter row per period (decision 55). The prefix and suffix may contain `{period}` and `{year}`.
+- A number is taken with a row lock on the series row inside the caller's transaction, so two users can never get the same number, and a rolled-back transaction does not consume one. `next()` refuses to run outside a transaction. This keeps receipt and TC series free of gaps.
+- Reset rules: never, yearly, per period (`ResetRule`).
+- Changing the format affects only future numbers. The next value can be moved forward, never backward; a database trigger refuses a counter that moves backward, and nobody may delete a counter.
+- `legal_entity_id` has no foreign key until `legal_entities` exists (Phase 1b M4).
 - Uniqueness is also enforced by a unique index on the owning table.
+- The API is `/api/v1/number-series` (`sequences.series.view` / `.edit`). There is no screen until the first module declares a series, or the setup wizard, whichever comes first (decision 56).
 
 ---
 
@@ -241,14 +388,33 @@ $no = Sequences::next('receipt', entity: $legalEntity, period: $fiscalYear);
 
 **For:** every uploaded or generated file.
 
+**How a module uses it**
+
+The module declares each kind of file it accepts, in its provider:
+
+```php
+FileCategories::define(new FileCategory(
+    key:              'students.photo',
+    types:            ['image/jpeg' => ['jpg', 'jpeg'], 'image/png' => ['png']],
+    maxBytes:         2 * 1024 * 1024,
+    uploadPermission: 'students.student.edit',
+    thumbnails:       true,
+));
+```
+
+The browser asks for an upload (`POST /api/v1/files`) and gets a signed URL, PUTs the bytes straight to the bucket, then confirms (`POST /api/v1/files/{id}/confirm`). The module's Action then links the file to its record with `FileStorage::attach($file, $record)`; the record's `view` policy decides who may download it. Server-made files (issued documents) use `FileStorage::storeGenerated()` in a category marked `serverOnly`.
+
 **Rules**
-- Stored in a private bucket under the tenant's path (document 03). The database holds the metadata; no file is ever publicly addressable.
-- Upload checks: allowed types per category (for example images and PDF for student documents), a size limit per category, and the real content type, not the file extension.
-- Uploads go straight from the browser to storage using a short-lived signed upload URL, then are confirmed with the API, so large files do not pass through PHP.
-- A virus-scan hook marks each file pending, clean, or infected. Until it is clean it can be seen only by its uploader.
-- Downloads are signed URLs valid for a few minutes, issued only after a policy check on the owning record.
-- Images are resized on upload (photo thumbnails for lists and ID cards).
-- Storage used is counted per organization for plan limits.
+- Only `App\Platform\Files\FileStorage` reaches the bucket (architecture test). Paths are built there from the tenant context (`org/{org}/school/{school}/{category}/{yyyy}/{mm}/{id}`); no caller can choose one. The database holds the metadata in `files` (model `StoredFile`, decision 60); no file is ever publicly addressable.
+- Storage is SeaweedFS through its S3 API locally and in tests (bucket `vidyamesh-test` for tests); production can use DigitalOcean Spaces or AWS S3 unchanged, because the code speaks only S3 (decision 58).
+- Upload checks: allowed content types and extensions per category, a size limit per category, and who may upload. On confirm the server reads the object back: real size, content type from the bytes (`finfo`), the name's extension, and a SHA-256. A file that breaks its category's rules is removed with its row (decision 60).
+- Uploads never confirmed are removed after a day (`files:prune`, daily at 02:00).
+- Each file is scanned by a queued job (`ScanFile`) through the `VirusScanner` contract and marked pending, clean, or infected. Servers use ClamAV (`clamd`, INSTREAM over TCP); the `skip` driver is allowed only in `local` and `testing` (decision 59). If the scanner is unavailable the file stays pending. Until it is clean it can be opened only by its uploader. Infected files are removed from the bucket; the row stays as the record.
+- Downloads are signed URLs valid for five minutes, issued only after the policy check on the owning record.
+- Images in a category with thumbnails get a WebP thumbnail, 320 px on the long side, re-encoded so camera data such as GPS position is dropped. Pictures over 40 megapixels are not decoded (decision 60).
+- Files are uploaded in a school. Organization-level files come with organization settings.
+- Storage used is counted per school (`FileStorage::usedBytes()`); plan limits use it when plans exist (M3 part B).
+- Browser uploads need the bucket's CORS rules to list every school address; custom school domains are added when they are verified (decision 60).
 
 ---
 
@@ -256,13 +422,19 @@ $no = Sequences::next('receipt', entity: $legalEntity, period: $fiscalYear);
 
 **For:** answering "who did what, when, and what did it look like before".
 
+**How a module uses it**
+
+A model uses the `Auditable` trait and lists the fields to track, and which are sensitive, in `auditedFields()`. Anything else is written with `AuditLogger::record($event, $subject, old:, new:, label:)`; an action that needs a reason wraps its work in `AuditLogger::because($reason, fn () => ...)`.
+
 **Rules**
-- Models opt in with a trait and list the fields to track. Financial, academic, permission, and personal-data models are always tracked.
-- Each entry records the user, the impersonator if any, the action, the record, old and new values of changed fields, a reason where the action required one, the IP address, and the request ID.
-- Sensitive fields (Aadhaar, medical, bank details) are recorded as "changed" without the values.
-- Also recorded: logins and failures, exports, views of sensitive data, impersonation, permission and role changes, settings changes.
-- Entries cannot be changed or deleted by the application.
-- School admins can search their own school's log by user, record, action, and date. A record's detail page shows its own history.
+- One `audit_logs` table, partitioned by month, append-only for both the application and platform roles (decision 57). Entries cannot be changed or deleted.
+- Each entry records the user, the impersonator if any, the event, the record, old and new values of changed fields, a reason where the action required one, the IP address, and the request ID.
+- Entries carry the scope they were written in: a school, an organization, or the platform (no organization). A school sees its own entries; the organization sees its own and every school's; the platform log is seen only in platform scope.
+- Sensitive fields (Aadhaar, medical, bank details, sensitive custom fields) are written as `[hidden]`; the entry shows that the field changed.
+- Financial, academic, permission, and personal-data models are always tracked.
+- Sign-ins and failures stay in `login_events` (global identity data, decision 37) and are not copied into the audit log.
+- Recorded today: role and permission changes, approval requests, decisions, escalations and delegations, workflow edits, infected files, and the Super Admin console's organization, school and domain changes. Exports, views of sensitive data, impersonation and settings changes are recorded when those features are built.
+- School admins search their own school's log by user, record, event and date (`GET /api/v1/audit-logs`, `audit.log.view`). A record's detail page shows its own history.
 
 ---
 

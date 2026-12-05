@@ -1,14 +1,19 @@
 # 08 – Role and Permission Matrix
 
-Phase 0 deliverable 8. What each default role may do. Schools can edit these roles and create their own; this matrix is what a new school starts with, and it is the source for the permission seeder.
+Phase 0 deliverable 8. What each default role may do. Schools can edit these roles and create their own; this matrix is what a new school starts with, and it is the source for the role templates in `app/Platform/Access/role_templates.php`.
+
+Updated 05/12/2026 to match decisions 43–47, 56, 63, 64 and 72. Section 11 lists the permission keys that exist in code today; the rest of the matrix is the design for areas not built yet.
 
 ## 1. How permissions work
 
 - A permission is named `module.resource.action`, for example `fees.receipt.cancel`.
 - Standard actions: **V** view, **C** create, **E** edit, **D** delete (soft delete or cancel; never a hard delete of financial or academic records), **A** approve, **X** export.
-- A role is a set of permissions. A user's effective permissions are the union of their roles along the scope chain (document 03, Section 8).
-- **A permission says what kind of thing a user may do. A Policy then decides which records.** The scope rules in Section 2 are enforced in Policies and cannot be switched off by editing a role.
-- Each module declares its permissions in `permissions.php`; a test fails if a route has no permission or a permission is not in this matrix.
+- A role is a set of permissions, stored in our own tables (`permissions`, `roles`, `role_permissions`, `role_assignments`), not `spatie/laravel-permission` (decision 43). Roles are held through a membership, and a role and its membership must be in the same scope (decision 44). A person's effective permissions in a school are the active membership's roles plus their organization roles; on the admin host, their platform roles. `PermissionResolver` works them out once per request, with no Redis cache (decision 47).
+- **A permission says what kind of thing a user may do. A Policy then decides which records.** The scope rules in Section 2 are enforced in Policies (extending `App\Platform\Access\Policies\Policy`) and cannot be switched off by editing a role.
+- Each area declares its permissions in its own `permissions.php` (`app/Platform/<Area>/permissions.php`, later `app/Modules/<Module>/permissions.php`), with the levels where a role may include it (platform, organization, school) and whether it is sensitive. Labels are in `lang/en/permissions.php`. `php artisan access:sync` brings the `permissions` table and the default roles in step with the code (decision 45).
+- Tests check that every permission is named `module.resource.action` and has a label, that the catalogue matches the code, and that the role templates name only registered permissions. The route-coverage test (every route has a permission or a policy) and the generated role × endpoint test (Section 10) are not built yet.
+- A person can grant only permissions they hold, and cannot give a role containing a permission they lack. A change that would leave a school or organization with nobody holding `access.role.manage` is refused (decision 46).
+- Never check member types or role names in code; check permissions.
 
 ## 2. Record-level scope rules
 
@@ -24,7 +29,7 @@ Phase 0 deliverable 8. What each default role may do. Schools can edit these rol
 
 ## 3. Sensitive permissions
 
-These are never included in a role by implication. Each is a separate permission, granted explicitly, and every use is written to the audit log.
+These are never included in a role by implication. Each is a separate permission, granted explicitly, and every use is written to the audit log. A permission is marked `'sensitive' => true` in its `permissions.php`, and the role editor shows the mark. Of the list below only `access.role.manage` exists today; `platform.organization.manage` (Section 9) is also marked sensitive. Every role change and every console change is written to the audit log with old and new values; general logging of each use of a sensitive permission (for example each view of a medical record) is built with the first module that has one (Phase 2).
 
 | Permission | Default holders |
 |---|---|
@@ -37,8 +42,8 @@ These are never included in a role by implication. Each is a separate permission
 | `safety.concern.view` | The designated child-protection officer only |
 | `data.export.personal` | School Admin, Principal (every export logged with row count) |
 | `fees.allocation.override` | Accountant |
-| `access.role.manage` | School Admin, Principal |
-| `access.impersonation.view` | School Admin, Principal |
+| `access.role.manage` | School Admin, Principal; Group Admin (organization); Super Admin (platform) |
+| `access.impersonation.view` | School Admin, Principal (with impersonation, Super Admin console part E) |
 
 ## 4. Maker-checker
 
@@ -61,6 +66,8 @@ The person who requests cannot approve their own request, even if their role hol
 
 Thresholds are school settings.
 
+The approvals engine is built (Phase 1b M1, decision 63): each module names its workflow's steps by role template, and a school changes them under `approvals.workflow.edit`. Deciding a request needs no permission of its own; the current step names who may decide it, and nobody approves their own request. No module defines a workflow yet, so none of the rows above is live.
+
 ## 5. School roles – leadership and academic
 
 Cell format: actions, then scope. A dash means no access.
@@ -68,12 +75,12 @@ Cell format: actions, then scope. A dash means no access.
 | Resource | Principal | Vice Principal | School Admin | Academic Coordinator | Class Teacher | Subject Teacher | Exam Controller |
 |---|---|---|---|---|---|---|---|
 | **Setup** | | | | | | | |
-| School profile, branding, settings | VE | V | VCE | — | — | — | — |
+| School profile, branding, settings (custom fields: `custom_fields.field.*`) | VE | V | VCE | — | — | — | — |
 | Academic years, terms, rollover | VCEA | V | VCE | V | — | — | V |
 | Classes, sections, subjects, batches | VCED | VCE | VCED | VCE grp | V sec | V sub | V |
 | Calendar and holidays | VCED | VCED | VCED | VCE | V | V | V |
-| Roles and users | VCED | V | VCED | — | — | — | — |
-| Number series, templates, workflows | VE | V | VCED | — | — | — | — |
+| Roles and users (`access.role.*`) | VCED | V | VCED | — | — | — | — |
+| Number series, templates, workflows (`sequences.series.*`, `approvals.workflow.*`, `documents.template.*`) | VE | V | VCED | — | — | — | — |
 | **People** | | | | | | | |
 | Students (profile) | VCEX all | VEX all | VCEDX all | VE grp | VE sec | V sub | V all |
 | Enrollment, section transfer | VCEA | VCE | VCE | VCE grp | V sec | — | V |
@@ -88,7 +95,7 @@ Cell format: actions, then scope. A dash means no access.
 | Student leave requests | VA | VA | V | VA grp | VA sec | — | — |
 | Circulars and announcements | VCEDA | VCED | VCED | VCE grp | VC sec | VC sub | VC |
 | Emergency broadcast | C | C | C | — | — | — | — |
-| Message templates and credits | VE | V | VCED | — | — | — | — |
+| Message templates and credits (`messaging.*`) | VE | V | VCED | — | — | — | — |
 | Homework and class log | VX | VX | V | V grp | VCED sec | VCED sub | — |
 | Timetable and substitution | VCED | VCED | V | VCED grp | V sec | V own | V |
 | **Fees and finance** | | | | | | | |
@@ -108,7 +115,7 @@ Cell format: actions, then scope. A dash means no access.
 | **Other** | | | | | | | |
 | Approvals inbox | Own queue | Own queue | Own queue | Own queue | Own queue | — | Own queue |
 | Reports and dashboards | All | Academic | Admin | grp | sec | sub | Exams |
-| Audit log | V | — | V | — | — | — | — |
+| Audit log (`audit.log.view`) | V | — | V | — | — | — | — |
 | Compliance tracker | VCE | V | VCED | — | — | — | — |
 
 ## 6. School roles – finance, office, and operations
@@ -143,7 +150,9 @@ Cell format: actions, then scope. A dash means no access.
 | Counselling notes | — | — | — | — | — | — | — | — | — | — | — | VCE |
 | Approvals inbox | Own queue | — | — | — | Own queue | — | Own queue | Own queue | — | — | — | — |
 
-Every staff role also has self-service: own profile, own attendance and leave, own payslips, own devices and sessions.
+Every staff role also has self-service: own profile, own attendance and leave, own payslips, own devices and sessions. Devices, sessions, password and two-step sign-in are built and need no permission (document 07).
+
+The Bus Conductor template (boarding on their own bus) exists but has no column yet; its cells are set with the transport module.
 
 An **Auditor** role has view and export on fees, receipts, and all accounting, and nothing else. It is given for a limited period.
 
@@ -177,7 +186,8 @@ These apply inside every school of the organization.
 | Schools, legal entities, bank accounts | V | VCE |
 | Fee policy templates, shared masters | V | VCED; push to campuses |
 | Inter-campus student and staff transfer | V | CA |
-| Organization users and roles | V | VCED |
+| Organization users and roles (`access.role.*`) | V | VCED |
+| Audit log of the organization and its schools (`audit.log.view`) | V | V |
 | Subscription and invoices | V | V; pay |
 | Books of account across entities | VX | VX |
 | Approvals | Final approver where a workflow names the organization | Own queue |
@@ -187,11 +197,11 @@ Organization roles are deliberately unable to do daily operational work in a sch
 
 ## 9. Platform roles
 
-Used only on the admin host, with 2FA.
+Used only on the admin host, with 2FA: the console refuses platform staff until two-step sign-in is set up (document 07). Keys are named `platform.<resource>.<action>` and live in `app/Platform/Console/permissions.php` (decision 72). Platform roles are managed in the Super Admin console, not through the school API (decision 46).
 
 | Resource | Super Admin | Platform Support | Platform Finance | Channel Partner |
 |---|---|---|---|---|
-| Organizations and schools | VCEDA | V | V | V (own referrals) |
+| Organizations and schools (`platform.organization.view` / `.manage`, includes schools and domains) | VCEDA | V | V | V (own referrals; nothing until referrals exist, decision 72) |
 | Sign-up approval | A | V | — | C (refer) |
 | Plans, features, limits | VCED | V | V | — |
 | Subscriptions | VCED | V | VCE | V (own referrals) |
@@ -201,7 +211,8 @@ Used only on the admin host, with 2FA.
 | Impersonation | C (reason, time limit) | C (reason, time limit) | — | — |
 | Support tickets | VCE | VCE | V (billing) | C |
 | Master data, platform settings | VCED | V | — | — |
-| Platform audit log | V | — | — | — |
+| Platform audit log (`audit.log.view` at platform level) | V | — | — | — |
+| Platform roles (`access.role.view` / `.manage`) | VCED | V | — | — |
 | School data without impersonation | — | — | — | — |
 
 No platform role can read a school's data except through an impersonation session, which the school can see in its own log.
@@ -209,15 +220,37 @@ No platform role can read a school's data except through an impersonation sessio
 ## 10. From matrix to code
 
 1. Each cell becomes permission names in the module's `permissions.php`.
-2. The seeder creates the role templates from this document's data file (`database/seeders/Platform/role_templates.php`), so the matrix and the seed cannot differ.
-3. For every role, a generated Pest test logs in as that role and calls every endpoint, asserting allowed or 403 according to the matrix.
-4. Changes to a default role in a later release are applied to schools only if the school has not edited that role; otherwise the school admin is shown the difference and chooses.
+2. The role templates are data in `app/Platform/Access/role_templates.php`, because new schools and organizations are provisioned at run time (by the Super Admin console), not only by seeders. Each new school gets a copy of the school templates, each organization a copy of the organization templates, and the platform one copy of the platform templates. A template granting an unregistered permission is refused (decision 45).
+3. For every role, a generated Pest test logs in as that role and calls every endpoint, asserting allowed or 403 according to the matrix. Not built yet; today each area has its own tests of who is allowed and who gets 403.
+4. Changes to a default role in a later release are applied to schools only if the school has not edited that role; otherwise the school admin is shown the difference and chooses. The first half is built (`access:sync`): an unedited copy follows its template, an edited copy is left alone. Showing the school admin the difference is not built yet.
 
-## 11. Changes during Phase 1a M4
+## 11. Permission keys in code today
 
-- The role templates live in `app/Platform/Access/role_templates.php`, because new schools are provisioned at run time, not only by seeders.
-- All 30 default roles exist now. They grant only permissions that are registered; today these are `access.role.view` and `access.role.manage`. Each module adds its cells from this document when it is built (decision 45).
-- Section 10, point 4 is built: an unedited copy of a default role follows template changes; an edited copy is left alone. Showing the school admin the difference is not built yet.
-- A person can grant only permissions they hold, and no change may leave a school or organization without a role manager (decision 46).
-- Every use of a sensitive permission is to be written to the audit log; the audit log arrives in Phase 1b.
+The areas built so far and the keys they registered. "Row" is the matrix row the grants follow.
 
+| Permission | Levels | Row | Granted by default to |
+|---|---|---|---|
+| `access.role.view` | platform, organization, school | Roles and users | Principal, Vice Principal, School Admin; Chairman, Group Admin; Super Admin, Platform Support |
+| `access.role.manage` (sensitive) | platform, organization, school | Roles and users | Principal, School Admin; Group Admin; Super Admin |
+| `audit.log.view` | platform, organization, school | Audit log | Principal, School Admin; Chairman, Group Admin (the organization's own entries and every school's); Super Admin (the platform log) |
+| `sequences.series.view` | school | Number series, templates, workflows | Principal, Vice Principal, School Admin (decision 56) |
+| `sequences.series.edit` | school | Number series, templates, workflows | Principal, School Admin (decision 56) |
+| `approvals.workflow.view` | school | Number series, templates, workflows | Principal, Vice Principal, School Admin |
+| `approvals.workflow.edit` | school | Number series, templates, workflows | Principal, School Admin |
+| `documents.template.view` | school | Number series, templates, workflows | Principal, Vice Principal, School Admin |
+| `documents.template.edit` | school | Number series, templates, workflows | Principal, School Admin |
+| `custom_fields.field.view` | school | School profile, branding, settings | Principal, Vice Principal, School Admin (decision 64) |
+| `custom_fields.field.manage` | school | School profile, branding, settings | Principal, School Admin (decision 64) |
+| `messaging.template.view` | school | Message templates and credits | Principal, Vice Principal, School Admin |
+| `messaging.template.edit` | school | Message templates and credits | Principal, School Admin |
+| `messaging.log.view` | school | Message templates and credits | Principal, Vice Principal, School Admin |
+| `messaging.wallet.view` | school | Message templates and credits | Principal, Vice Principal, School Admin |
+| `platform.organization.view` | platform | Organizations and schools | Super Admin, Platform Support, Platform Finance (decision 72) |
+| `platform.organization.manage` (sensitive) | platform | Organizations and schools | Super Admin (decision 72) |
+
+Notes:
+- Series, workflows, message templates and document types are declared by modules in code, so a school can only view and edit them; the matrix's C and D on that row have no key. A series is never deleted.
+- Seeing and issuing a document uses each document type's own permissions, from its module. Filling custom fields in a record uses that entity's own edit permission and, for sensitive fields, its sensitive permission.
+- Credit top-ups are a platform console command until the console's billing part (decision 65), so the school has no wallet key beyond view.
+- The approvals inbox and the notification bell need no permission: a person sees only their own items.
+- Every other role template exists (all 30 default roles) but grants nothing yet. Each module adds its cells from this document when it is built (decision 45).

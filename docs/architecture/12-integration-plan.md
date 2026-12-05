@@ -2,13 +2,15 @@
 
 Phase 0 deliverable 12. Every outside service Vidyamesh talks to, the interface it sits behind, and when it is built.
 
+Updated 05/12/2026 to match decisions 6, 58, 59 and 65 to 68: the integrations built in Phase 1b live inside their platform engine, not in a separate `app/Integrations/` folder.
+
 ## 1. Principles
 
-1. **Every provider is behind a contract** in `backend/app/Integrations/<Kind>/Contracts`. Modules depend on the contract, never on a provider's SDK.
-2. **Every contract has a Fake driver** that records calls and can simulate success, failure, delay, and duplicate webhooks. Local, CI, and staging use only fakes.
+1. **Every provider is behind a contract.** Today each contract lives inside the platform engine that uses it: channel drivers in `app/Platform/Messaging/Contracts` and `Drivers`, the virus scanner in `app/Platform/Files/Scanning`, the Gotenberg client in `app/Platform/Documents/Rendering`, the DNS lookup in `app/Platform/Console/Domains`. Integrations that belong to no engine (payments, Tally, devices) get their own folder when they are built. Modules depend on the engine, never on a contract or a provider's SDK directly; no provider SDK has been added so far (FCM is called over HTTP, decision 67).
+2. **Every contract has a fake or a safe local driver** that records calls and can simulate success, failure, delay, and duplicate webhooks. Local, CI, and staging use only fakes for paid channels; a fake is refused in production (decisions 6, 65). Where the real service runs cheaply in Docker (storage, PDF, email), local and tests use the real thing instead.
 3. **Configuration is per school** where the account belongs to the school (gateway, DLT sender, WhatsApp number), and per platform where Vidyamesh owns the account (email, push). Credentials are encrypted and never returned by the API after saving.
 4. **Outbound calls** have a timeout, limited retries with backoff, and a circuit breaker per provider and school.
-5. **Inbound webhooks** arrive on `routes/public.php`, are verified by signature, stored raw before processing, de-duplicated by the provider's event ID, and processed on a queue. A webhook endpoint always answers quickly with 200 once the event is stored.
+5. **Inbound webhooks** arrive in `routes/api.php` (all routes are there for now, under `/api/v1`, outside the signed-in groups), are verified by signature, stored raw before processing, de-duplicated by the provider's event ID, and processed on a queue. A webhook endpoint always answers quickly with 200 once the event is stored.
 6. **Health and cost** of every integration are visible to the platform team: success rate, latency, and spend per school.
 
 ## 2. Summary
@@ -16,14 +18,16 @@ Phase 0 deliverable 12. Every outside service Vidyamesh talks to, the interface 
 | Integration | Contract | First provider | Others planned | Account owner | Phase |
 |---|---|---|---|---|---|
 | Payments | `PaymentGateway` | Razorpay | Cashfree, PayU | School | 4a |
-| SMS | `SmsProvider` | To be chosen (deferred) | — | School's DLT entity, platform's provider account | 1b (fake), 3a (real) |
-| WhatsApp | `WhatsAppProvider` | To be chosen (deferred) | — | School's number, through the platform's provider account | 1b (fake), 3a (real) |
-| Voice | `VoiceProvider` | To be chosen (deferred) | — | Platform | 3a |
-| Email | Laravel mail | Amazon SES (Mumbai) | Any SMTP | Platform | 1b |
-| Push | `PushProvider` | Firebase Cloud Messaging | — | Platform | 1b |
-| PDF | `PdfRenderer` | Gotenberg (self-hosted) | — | Platform | 1b |
-| Object storage | Laravel filesystem (S3) | DigitalOcean Spaces | AWS S3 | Platform | 1a |
-| Virus scan | `FileScanner` | ClamAV (self-hosted) | — | Platform | 1b |
+| SMS | `ChannelDriver` (SMS) | To be chosen (deferred, decision 6); `fake` driver built | — | School's DLT entity, platform's provider account | 1b (fake, built), 3a (real) |
+| WhatsApp | `ChannelDriver` (WhatsApp) | To be chosen (deferred); `fake` driver built | — | School's number, through the platform's provider account | 1b (fake, built), 3a (real) |
+| Voice | `ChannelDriver` (voice) | To be chosen (deferred); `fake` driver built | — | Platform | 1b (fake, built), 3a (real) |
+| Email | `EmailDriver` over Laravel mail | Mailpit locally; Amazon SES (Mumbai) planned | Any SMTP | Platform | 1b (built) |
+| Push | `ChannelDriver` (`FcmDriver`) | Firebase Cloud Messaging HTTP v1, no library (decision 67); `fake` until a Firebase project exists | — | Platform | 1b (built) |
+| Live updates | Laravel broadcasting | Laravel Reverb, self-hosted (decision 68) | — | Platform | 1b (built) |
+| PDF | `Gotenberg` client class | Gotenberg 8 (self-hosted) | — | Platform | 1b (built) |
+| Object storage | Laravel filesystem (S3), only through `FileStorage` | SeaweedFS locally and in tests (decision 58); DigitalOcean Spaces planned | AWS S3 | Platform | 1b (built) |
+| Virus scan | `VirusScanner` | ClamAV (`clamd`, self-hosted); `skip` only in local and testing (decision 59) | — | Platform | 1b (built) |
+| Custom domain check | `DnsLookup` | PHP's `dns_get_record` (decision 72) | — | Platform | 1b (built) |
 | Accounting export | `LedgerExporter` | Tally (XML) | — | School | 4b |
 | Book lookup | `BookCatalog` | Open Library | Google Books | Platform | 7 |
 | Biometric / RFID | `AttendanceDevice` | By device brand | — | School | 8 |
@@ -56,6 +60,12 @@ interface PaymentGateway
 
 ## 4. Messaging
 
+Every channel, including in-app, email and push, is a `ChannelDriver` (`app/Platform/Messaging/Contracts/ChannelDriver.php`): `channel()`, `provider()`, and `send(OutgoingMessage): SendResult`. `SendResult` says whether the provider accepted the message, its reference, units, whether it is already delivered, and whether the address is invalid. `ChannelDrivers` picks the driver per channel from `config/messaging.php`; tests swap one in with `ChannelDrivers::use()`. Delivery receipts come back through `DeliveryReceipts::record()`; a receipt that does not arrive in the channel's wait counts as a failure (decision 65).
+
+Only the messaging pipeline calls a driver. Sign-in messages (one-time codes, password reset) use the same drivers outside the school pipeline, paid by the platform (decision 66).
+
+SMS, WhatsApp and voice have only the `fake` driver today. It records the message and simulates receipts (a number ending in 0000 is invalid, one ending in 1111 never gets a receipt). When a provider is chosen, its driver implements `ChannelDriver`, and the provider-specific operations below are added beside it, with the webhook endpoints:
+
 ```php
 interface SmsProvider
 {
@@ -79,7 +89,7 @@ interface VoiceProvider
 }
 ```
 
-- **SMS (DLT).** Each school is a registered entity on a DLT portal with its own sender ID and approved templates. Vidyamesh stores the entity ID, sender ID, and each template's DLT ID, and sends them with every message. A message whose text does not match its approved template is rejected by operators, so templates are edited only through the template manager, which keeps the variable positions intact.
+- **SMS (DLT).** Each school is a registered entity on a DLT portal with its own sender ID and approved templates. Vidyamesh stores the entity ID, sender ID, and each template's DLT ID (per channel and language in `message_templates`, decision 65), and sends them with every message. A paid channel is used only with an approved school template. A message whose text does not match its approved template is rejected by operators, so templates are edited only through the template manager, which keeps the variable positions intact.
 - **WhatsApp.** Each school has its own WhatsApp Business number, onboarded under the platform's provider account. Only approved templates are sent. Replies from parents arrive by webhook and are shown in the school's inbox (Phase 3b); until then an automatic reply points parents to the app.
 - **Voice.** Used as the last fallback and for parents marked "voice preferred". The message is short, in the guardian's language, and can ask the parent to press 1 to acknowledge.
 - **Choosing providers** is deferred. The choice is needed before the first pilot school begins its registrations (document 16). Selection criteria: DLT and WhatsApp under one account, delivery receipts by webhook, per-message pricing in INR, Indian support, and an API for template submission.
@@ -87,13 +97,14 @@ interface VoiceProvider
 ## 5. Email and push
 
 - **Email:** Amazon SES in the Mumbai region, with the platform's domain authenticated (SPF, DKIM, DMARC). Schools on a custom domain may add their own sending domain later. Bounces and complaints come back by webhook and mark the address invalid.
-- **Push:** Firebase Cloud Messaging for Android, iOS (through APNs), and web push. Device tokens are stored per user device and removed when the provider reports them invalid. Push payloads carry no personal data beyond a title; the app fetches the content after it opens.
+- **Push:** Firebase Cloud Messaging's HTTP v1 API, called directly: the service account's key signs a short JWT with PHP's `openssl`, exchanged for an access token cached for 55 minutes (decision 67). It covers Android, iOS (through APNs), and web push. Tokens are kept in `user_devices.push_token`, set only through `DeviceRegistry`, and cleared when FCM reports them unregistered. A push carries the in-app subject and body, and the IDs the app needs to open the record. The `fake` push driver stays the default until the platform's Firebase project exists.
+- **Live updates:** Laravel Reverb runs beside the app. Channels are private and named by school and user (`school.{school}.user.{user}`), authorised only for the request's own tenant and signed-in person; only IDs are broadcast (decision 68).
 
 ## 6. PDF, storage, and scanning
 
-- **Gotenberg** runs as a private container. The contract takes HTML, CSS, paper settings, and returns a PDF. The image includes Noto fonts for Devanagari, Tamil, Telugu, Kannada, Malayalam, Bengali, and Gujarati.
-- **Object storage** is used through the S3 API with path-style private buckets; switching provider is a configuration change.
-- **ClamAV** scans each upload from a queued job. If the scanner is unavailable, files stay "pending" and visible only to the uploader; nothing is silently marked clean.
+- **Gotenberg 8** runs as a private container (`gotenberg/gotenberg:8.40.0` locally). The client takes HTML, CSS, paper settings and language, and returns a PDF. It runs with JavaScript off and Chromium allowed to load nothing from the network; images are put into the page as data (decision 71). The stock image carries Noto fonts for the Indian scripts; tests check which fonts each PDF embedded.
+- **Object storage** is used through the S3 API with path-style private buckets, and only through `FileStorage`. Local development and tests use SeaweedFS on port 58333 (decision 58); production can use DigitalOcean Spaces or AWS S3 with a configuration change. Browser uploads need the bucket's CORS rules to list every school address, including verified custom domains (decision 60).
+- **ClamAV** (`clamd`, INSTREAM over TCP) scans each upload from a queued job, behind the `VirusScanner` contract. If the scanner is unavailable, files stay "pending" and visible only to the uploader; nothing is silently marked clean. The `skip` driver marks files clean without scanning and is refused outside `local` and `testing` (decision 59).
 
 ## 7. Tally export
 
@@ -143,7 +154,7 @@ Formats change each year. Each export is a small class with a version, so a new 
 
 | Level | How |
 |---|---|
-| Unit | Contract tests run against every driver, including the Fake, so all drivers behave the same |
-| Feature | Fakes simulate: success, decline, timeout, duplicate webhook, webhook before the API response, wrong signature, out-of-order events |
+| Unit | Contract tests run against every driver, including the Fake, so all drivers behave the same. Tests swap a recording driver in with `ChannelDrivers::use()` |
+| Feature | Fakes simulate: success, decline, timeout, duplicate webhook, webhook before the API response, wrong signature, out-of-order events. Storage and PDF tests use the real SeaweedFS bucket `vidyamesh-test` and the real Gotenberg (`docker compose up -d --wait`) |
 | Sandbox | Each real provider's test mode is exercised by a scheduled CI job, not on every push |
 | Production | A daily synthetic check per provider (a ₹1 test order created and cancelled; a message to a platform test number) |

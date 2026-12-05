@@ -1,6 +1,10 @@
 # 05 – Module Dependencies
 
-Phase 0 deliverable 5. Which modules depend on which. An arrow from A to B means "A needs B to exist". The architecture tests fail the build on any dependency that is not in this diagram, and on any cycle.
+Phase 0 deliverable 5. Which modules depend on which. An arrow from A to B means "A needs B to exist".
+
+_Updated 05/12/2026 to match what is built (Phase 1a, Phase 1b M1–M2) and decisions 63–65, 71._
+
+The architecture tests (`tests/Arch/ArchTest.php`) enforce this diagram. Today they check the foundation only: `App\Platform` never uses `App\Modules`, and `App\Integrations` uses neither. No business module exists yet; each module adds its own rules when it is built, so that a dependency that is not in the diagram, or a cycle, fails the build.
 
 ## 1. Diagram
 
@@ -11,6 +15,7 @@ flowchart BT
         IDN[Identity]
         ACC[Access and roles]
         ENG["Engines: approvals, custom fields, documents,<br/>messaging, imports, sequences, files, audit"]
+        CON["Super Admin console"]
     end
 
     SET[School Setup]
@@ -41,6 +46,7 @@ flowchart BT
     IDN --> TEN
     ACC --> IDN
     ENG --> ACC
+    CON --> ENG
     SET --> ENG
     STU --> SET
     GUA --> STU
@@ -84,6 +90,19 @@ flowchart BT
 
 ## 2. Dependencies in words
 
+### 2.1 Foundation (built)
+
+The foundation lives in `app/Platform/<Area>`. Built so far: Tenancy, Identity, Access, Audit, Sequences, Files, Approvals, CustomFields, Messaging, Documents, Console (Super Admin, part A) and System (health check, feature flags from `config/features.php`, decision 52). Imports arrive with school setup (Phase 1b M4).
+
+| Area | Depends on | Why |
+|---|---|---|
+| Identity | Tenancy | Memberships belong to an organization or school; the identity store is the only code outside the console that uses the platform connection (decision 37) |
+| Access | Identity, Tenancy, Audit | Roles are held through memberships (decision 44); role changes are audited |
+| Engines | Access, Tenancy, Audit | Every engine checks permissions and writes to the audit log |
+| Console | Tenancy, Identity, Access, Audit | Creates organizations, schools and domains through the platform connection (decision 72) |
+
+### 2.2 Business modules (not built yet)
+
 | Module | Depends on | Why |
 |---|---|---|
 | School Setup | Foundation | Academic years, classes, legal entities |
@@ -116,9 +135,13 @@ Some needs run against the arrows. They are met with contracts and events so tha
 | Library, Transport, Hostel, Front Office must charge a student | They call the `ChargePoster` contract owned by Fees |
 | Fees, Payroll, Inventory must post to the books | They raise domain events; the Accounting posting service listens and writes the journal |
 | Fees must block a hall ticket | Examinations asks Fees through a `DuesCheck` contract; Fees knows nothing about exams |
-| Attendance marked absent → message | Attendance raises `StudentMarkedAbsent`; a listener in the Messaging engine sends the alert |
+| Attendance marked absent → message | Attendance raises `StudentMarkedAbsent`; a listener in the Attendance module sends the alert through the Messaging engine. The listener cannot live in the engine, because Platform code never uses business modules (architecture test). |
 | Student withdrawn → stop transport, hostel, library | Students raises `StudentWithdrawn`; each module listens and closes its own allocation |
 | Dashboards need numbers from many modules | Each module exposes read-only "metrics" query classes; the dashboard calls them |
+| A module needs approval (concession, refund, TC) | The module declares a workflow in its provider with a handler class of its own (`Approvals::define`); the engine calls the handler's `approved()` or `rejected()`. The engine knows only the contract (decision 63). |
+| A module issues a document | It declares a document type in its provider (`DocumentTypes::define`) and calls `Documents::generate()` (decision 71) |
+| A module's records take custom fields | It registers the entity in its provider (`CustomFields::entity`) (decision 64) |
+| Messages to guardians | The Guardians module registers a `guardian` recipient kind with the messaging engine (decision 65); the engine resolves recipients only through that registry |
 
 ## 4. Build order that follows from this
 

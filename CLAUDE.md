@@ -19,7 +19,7 @@ Read `docs/SPEC.md` (what to build), `docs/PLAN.md` (order and exit criteria), a
 ## Conventions
 
 - **Backend:** thin controller → Form Request → Action or Service → Model. Policies for authorization, API Resources for output, Events and Listeners for side effects, Enums for statuses.
-- **Frontend:** Vue Options API, in `resources/js`. API calls only in `resources/js/api/<module>.js`. Pinia for shared state only. One folder per module under `resources/js/modules/`. No mixins.
+- **Frontend:** Vue Options API, in `resources/js`. API calls only in `resources/js/api/<module>.js`. Pinia for shared state only. Platform screens in `resources/js/pages/<area>/`; one folder per business module under `resources/js/modules/`. No mixins. Folder layout: `docs/architecture/06-folder-structure.md`.
 - **Names:** `SchoolClass`, never `Class`. Tables are plural snake_case. Public IDs are ULIDs in a `ulid` column; internal keys are `BIGINT`.
 - **Strings:** all user-facing text goes through vue-i18n or Laravel lang files.
 - **Time:** store UTC, show IST. Attendance dates, due dates, and holidays are date-only.

@@ -13,7 +13,7 @@ This is the tracking document. `docs/SPEC.md` says *what* to build; this file sa
 
 - `main` always holds reviewed work. Each phase or module is built on its own branch (`phase-0/architecture`, `phase-1a/tenancy`, `feat/fees-ledger`) and merged after review.
 - Conventional commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`).
-- A tag marks the end of every phase: `phase-0-approved`, `phase-1a-done`, and so on.
+- A tag marks the end of every phase: `phase-0-approved`, `phase-1a-approved`, and so on.
 - Every decision that changes the spec goes into `docs/DECISIONS.md` in the same commit.
 
 ## Timeline at a glance
@@ -88,7 +88,7 @@ Delivered in three review batches, because the later documents depend on decisio
 
 ### M1 – Repository and delivery pipeline
 - [x] One Laravel project with the Vue app in `resources/js`, plus `infra/` (decision 30)
-- [x] Docker Compose for local development (PostgreSQL, Redis, Gotenberg, Mailpit). _A local S3-compatible store is added in Phase 1b; MinIO no longer publishes Docker images._
+- [x] Docker Compose for local development (PostgreSQL, Redis, Gotenberg, Mailpit). _SeaweedFS was added as the local S3-compatible store in Phase 1b M1 (decision 58); MinIO no longer publishes Docker images._
 - [x] CI: Pint, Larastan, Pest, frontend lint, build, bundle-size budget, dependency audit _(workflow written; every check passes locally; it has not run on GitHub yet because there is no remote repository)_
 - [ ] Lite server provisioned; deploy on merge to `main`; backup and a first restore drill _(deferred: hosting is chosen after the system runs locally, decision 28; does not block M2–M5)_
 - [x] Sentry and health check endpoint _(Sentry is installed and stays off until a DSN is set)_
@@ -99,7 +99,7 @@ Delivered in three review batches, because the later documents depend on decisio
 - [x] `tenantTable()` migration helper that adds columns, indexes, and RLS policies
 - [x] Database roles (`owner`, `app`, `platform`)
 - [x] Job, scheduler, and cache tenant handling
-- [ ] Storage and broadcast tenant handling _(moved: built with the file storage service and Reverb in Phase 1b, and with users in M3; there is nothing to scope before then)_
+- [x] Storage and broadcast tenant handling _(built in Phase 1b: file paths come from the tenant context and only `FileStorage` reaches the bucket (decision 60); live-update channels are named by school and user and authorised against the context (decision 68))_
 - [x] Isolation test suite and architecture tests (run in CI) _(`X-School` header tests added in M3; per-model API tests arrive with the first module)_
 
 ### M3 – Identity and login

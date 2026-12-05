@@ -2,6 +2,8 @@
 
 Phase 0 deliverable 14. How much data and load to expect at each stage, and how the large tables are kept manageable.
 
+_Updated 05/12/2026 to match what is built: four of the partitioned tables exist (decisions 57, 61, 65), and file storage follows decisions 58–60._
+
 > The figures are estimates built from stated assumptions. They are for sizing decisions, not promises. Row sizes include indexes and are rounded.
 
 ## 1. Stages
@@ -44,22 +46,22 @@ The Lite server's 160 GB disk is comfortable through the Early stage. The move t
 
 ## 4. Partitioning
 
-These tables are partitioned by month on their date column from the first migration. Adding partitioning later to a large table is slow and risky; doing it from the start costs nothing.
+These tables are partitioned by month on their date column from the first migration (decision 24). Adding partitioning later to a large table is slow and risky; doing it from the start costs nothing. Migrations create them with `TenantSchema::partitionedByMonth()`.
 
-| Table | Partition key | Why |
-|---|---|---|
-| `attendance_records` | `date` | Largest business table; queries are almost always for a month or a term |
-| `messages` | `created_at` | Large; old months are archived whole |
-| `notifications` | `created_at` | Large; old months are dropped |
-| `announcement_recipients` | `created_at` | Large; rarely read after a term |
-| `audit_logs` | `occurred_at` | Append-only; archived by month |
-| `login_events` | `occurred_at` | Append-only; dropped by month |
-| `journal_lines` | `entry_date` | Financial reports are by period |
+| Table | Partition key | Why | Built |
+|---|---|---|---|
+| `attendance_records` | `date` | Largest business table; queries are almost always for a month or a term | Phase 3a |
+| `messages` | `created_at` | Large; old months are archived whole | Yes (Phase 1b M2) |
+| `notifications` | `created_at` | Large; old months are dropped | Yes (Phase 1b M2) |
+| `announcement_recipients` | `created_at` | Large; rarely read after a term | Phase 3a |
+| `audit_logs` | `occurred_at` | Append-only; archived by month | Yes (Phase 1b M1, decision 57) |
+| `login_events` | `occurred_at` | Append-only; dropped by month | Yes (Phase 1a M3) |
+| `journal_lines` | `entry_date` | Financial reports are by period | Phase 4a |
 
 Rules:
 - The partition key is part of every unique index on the table (a PostgreSQL requirement), so these tables use `(id, date)` as primary key.
-- A scheduled job creates the next three months' partitions in advance and alerts if it fails. A default partition catches anything unexpected so no insert can fail.
-- Queries on these tables must filter by the date column; a test checks the common queries use partition pruning.
+- `php artisan partitions:ensure` runs daily at 01:00 as the owner role and creates the next three months' partitions in advance (decision 61). A default partition (`{table}_default`) catches anything unexpected so no insert can fail. Alerting when the job fails is not built yet; it comes with monitoring on the first server.
+- Queries on these tables must filter by the date column. A test that checks the common queries use partition pruning is still to be written; it is added with the first screen that lists one of these tables at volume.
 - All other tables stay unpartitioned. At the Target stage, `marks` and `fee_demands` are reviewed for partitioning by academic year.
 
 ## 5. Retention and archiving
@@ -76,6 +78,8 @@ Rules:
 | Login events | 12 months | Dropped (security logs kept 180 days at least, per CERT-In) |
 | Import rows and error files | 90 days | Dropped |
 | Export files, generated previews | 24 hours to 7 days | Deleted |
+| Uploads never confirmed by the uploader | 1 day | Removed with their row by `files:prune`, daily (decision 60) |
+| Issued documents (receipts, certificates, TCs) | As long as the record they belong to | Never deleted; cancelled with a reason (decision 71) |
 | OTPs, handoff tokens | Minutes | Expire in Redis |
 
 Archiving a month means detaching its partition, exporting it as a compressed file to the tenant's storage, and dropping it. Archived data can be restored for an audit or a legal request.
@@ -94,7 +98,9 @@ Retention periods are platform defaults. A school can lengthen but not shorten t
 | Circular attachments, gallery | varies | 2–10 GB |
 | **Typical total** | | **10–30 GB** |
 
-At the Early stage this is 100 to 300 GB, which fits the object storage in the Lite cost estimate with a small overage. Homework and gallery uploads are the items to watch: images are resized on upload, video is accepted only as a link, and each plan has a storage limit.
+At the Early stage this is 100 to 300 GB, which fits the object storage in the Lite cost estimate with a small overage. Homework and gallery uploads are the items to watch: each file category has its own size limit, video is accepted only as a link, and each plan has a storage limit (plans arrive in Phase 1b M3 part B). Storage is already counted per school and organization. The original upload is kept; screens show a WebP thumbnail of 320 px on the long side, made without camera data such as GPS position, and pictures over 40 megapixels are not decoded (decision 60).
+
+Files live in an S3-compatible bucket, never on the server's disk: SeaweedFS locally and in tests (decision 58), and any S3-compatible store in production.
 
 ## 7. Peak load
 
@@ -129,7 +135,7 @@ With 12 API workers and typical response times under 100 ms, the Lite server han
 | ID cards for one school | 1,500 | about 10 minutes |
 | Month's fee receipts reprint | 500 | about 6 minutes |
 
-Bulk jobs are scheduled per school on the queue, so two schools generating report cards on the same evening share the capacity fairly rather than one blocking the other.
+Bulk jobs are scheduled per school on the queue, so two schools generating report cards on the same evening share the capacity fairly rather than one blocking the other. Bulk generation (merged PDF or ZIP with progress) is built with the first document type issued in bulk; today documents are issued one at a time (decision 71).
 
 ## 9. Design choices that follow
 
@@ -137,7 +143,7 @@ Bulk jobs are scheduled per school on the queue, so two schools generating repor
 2. **Summaries for dashboards.** Daily attendance counts per section and monthly collection totals per fee head are kept in small summary tables, updated when the source rows change and rebuilt nightly as a check. Dashboards read these, not the large tables.
 3. **Read replica for reports** from the Standard profile, used by the `reports` queue and the report builder.
 4. **Keyset pagination** on the large tables (by date and ID), not page numbers, so page 500 is as fast as page 1.
-5. **No cross-tenant queries in the application.** Platform-wide statistics are computed by a nightly job into platform summary tables.
+5. **No cross-tenant queries in the application.** Only the Super Admin console (`app/Platform/Console`), the identity store, `DomainResolver` and `SchoolFanOut` use the cross-tenant `platform` connection (decisions 32, 37, 72). Platform-wide statistics for the console dashboard (Phase 1b M3 part F) are computed by a nightly job into platform summary tables.
 6. **Connection limits.** PostgreSQL connections are capped per process type so workers cannot starve the API.
 
 ## 10. Load tests
@@ -152,4 +158,4 @@ Before each go-live phase (PLAN exit criteria), a scripted test runs against a s
 | 1,500 report cards while normal traffic continues | API p95 unaffected |
 | Parent app cold start on a throttled 3G profile | First screen under 5 s, under 200 KB of JavaScript |
 
-Results are recorded in `docs/runbooks/` with the date, the server size, and the data volume.
+Results are recorded in `docs/runbooks/` (created with the first load test) with the date, the server size, and the data volume. No staging server exists yet: hosting is chosen after the system runs locally (decision 28).

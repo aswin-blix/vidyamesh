@@ -2,105 +2,83 @@
 
 Phase 0 deliverable 6. Where code lives, and the rules that keep modules separate.
 
-> **Changed on 05/12/2026 (decision 30):** the project is one Laravel application at the repository root. Read `backend/` below as the repository root, and `frontend/src/` as `resources/js/`. Frontend tests live in `tests/js/` and `tests/e2e/`; the Capacitor `android/` and `ios/` projects sit at the root. The module layout and every rule in this document are unchanged.
+_Updated 05/12/2026 to match the code at the end of Phase 1b M3 part A, and decisions 30, 32, 37 and 72. Folders marked **(planned)** do not exist yet; they are created by the phase that first needs them._
 
 ## 1. Repository
 
-One repository, three top-level projects.
+One Laravel project at the repository root. The Vue app lives in `resources/js` and is built by Laravel's Vite plugin (decision 30). Vue still reaches the server only through `/api/v1`: there are no Blade pages apart from the single HTML shell, and no Inertia.
 
 ```
 vidyamesh/
-├── backend/                 Laravel API
-├── frontend/                Vue app, PWA, Capacitor projects
-├── infra/                   Docker, Caddy, deploy and backup scripts
-├── docs/                    Specification, plan, architecture, user docs
-├── .github/workflows/       CI and deploy pipelines
-├── CLAUDE.md                Working conventions
-└── README.md
-```
-
-## 2. Backend
-
-```
-backend/
-├── app/
-│   ├── Platform/                    Shared foundations used by every module
-│   │   ├── Tenancy/                 TenantContext, middleware, traits, tenantTable() helper, job middleware
-│   │   ├── Identity/                Users, memberships, login, OTP, 2FA, devices, impersonation
-│   │   ├── Access/                  Scopes, roles, permissions, PermissionResolver, base Policy
-│   │   ├── Approvals/               Approval workflow engine
-│   │   ├── CustomFields/
-│   │   ├── Documents/               Template engine, Gotenberg client, QR verification
-│   │   ├── Messaging/               Pipeline, channel adapters, templates, credit wallet
-│   │   ├── Imports/                 Import and export framework
-│   │   ├── Sequences/               Number sequences
-│   │   ├── Files/                   Storage service, signed URLs, virus-scan hook
-│   │   ├── Audit/
-│   │   ├── Batches/                 Progress tracking for bulk jobs
-│   │   └── Console/                 Super Admin: organizations, plans, subscriptions, billing (platform connection)
-│   │
-│   ├── Modules/                     One folder per business module
-│   │   ├── SchoolSetup/
-│   │   ├── Students/
-│   │   ├── Guardians/
-│   │   ├── Staff/
-│   │   ├── Attendance/
-│   │   ├── Fees/
-│   │   ├── Accounting/
-│   │   ├── Communication/
-│   │   ├── Academics/
-│   │   ├── Homework/
-│   │   ├── Examinations/
-│   │   ├── Admissions/
-│   │   ├── Transport/
-│   │   ├── Hostel/
-│   │   ├── Library/
-│   │   ├── Inventory/
-│   │   ├── Payroll/
-│   │   ├── FrontOffice/
-│   │   ├── PrePrimary/
-│   │   ├── Reports/
-│   │   └── Website/
-│   │
-│   ├── Integrations/                Adapters for outside services
-│   │   ├── Payments/                Contracts + Razorpay, Cashfree, PayU, Fake
-│   │   ├── Sms/                     Contracts + providers, Fake
-│   │   ├── WhatsApp/
-│   │   ├── Voice/
-│   │   ├── Push/
-│   │   ├── Biometric/
-│   │   └── Gps/
-│   │
-│   ├── Support/                     Small helpers: Money, IndianFormat, Ulid, date helpers
-│   └── Providers/
-│
-├── bootstrap/
-├── config/
-├── database/
-│   ├── migrations/                  All migrations, named with the module: 2027_01_10_000000_fees_create_fee_heads_table.php
-│   ├── factories/
-│   └── seeders/
-│       ├── Platform/                Master data, permissions, role templates, sample plans
-│       └── Demo/                    Demo organization: 2 schools, ~600 students, a year of data
-├── lang/
-│   ├── en/
-│   └── hi/
+├── app/                     Laravel application code (Section 2)
+├── bootstrap/               providers.php lists every platform service provider
+├── config/                  Laravel config, plus documents, features, files, identity, messaging, tenancy
+├── database/                Migrations and seeders
+├── lang/                    Server-side strings (en; ta and hi for message wording and tenancy)
 ├── resources/
-│   └── documents/                   Default HTML templates for receipts, TCs, report cards, ID cards
-├── routes/
-│   ├── api.php                      Loads each module's routes under /api/v1
-│   ├── platform.php                 Super Admin routes (admin host only)
-│   ├── public.php                   Admission form, pay-by-link, QR verify, webhooks
-│   └── channels.php
-├── storage/
-└── tests/
-    ├── Arch/                        Architecture rules (module boundaries, banned calls)
-    ├── Isolation/                   Tenant isolation suite
-    ├── Feature/<Module>/
-    └── Unit/<Module>/
+│   ├── js/                  The Vue app (Section 3)
+│   ├── views/app.blade.php  The one HTML shell; Vue Router decides the screen
+│   └── documents/           (planned) Default document templates, one folder per document type
+├── routes/                  api.php, web.php, console.php
+├── tests/                   Pest and Playwright (Section 4)
+├── infra/                   Docker service files and check scripts (Section 5)
+├── docs/                    Specification, plan, progress, decisions, architecture
+├── .github/workflows/       ci.yml
+├── compose.yaml             Local services
+├── CLAUDE.md                Working conventions
+└── README.md                Setup and demo sign-ins
 ```
 
-### Inside a module
+`android/` and `ios/` (Capacitor) are added at the root with the mobile app in Phase 3.
+
+## 2. Server
+
+```
+app/
+├── Platform/                    Shared foundations used by every module
+│   ├── Tenancy/                 TenantContext, ResolveTenant middleware, DomainResolver, tenancy traits,
+│   │                            TenantSchema (tenantTable, platformTable), Partitions, TenantCache,
+│   │                            queue context hook and SchoolFanOut
+│   ├── Identity/                Login, OTP, password reset, 2FA, sessions and tokens, memberships
+│   │   └── Store/               The only code that reads and writes users, devices, tokens and
+│   │                            login events, on the platform connection (decision 37): UserDirectory,
+│   │                            DeviceRegistry, LoginJournal
+│   ├── Access/                  Scopes, roles, permissions, PermissionResolver, role templates, base Policy
+│   ├── Audit/                   AuditLogger, audit subjects, the Auditable concern
+│   ├── Sequences/               Number series
+│   ├── Files/                   FileStorage (the only code that reaches the bucket), file categories,
+│   │   └── Scanning/            VirusScanner contract with ClamAV and skip drivers (decision 59)
+│   ├── Approvals/               Approval workflow engine
+│   ├── CustomFields/            Custom field definitions and values
+│   ├── Messaging/               Pipeline, templates, preferences, credit wallets
+│   │   ├── Drivers/             Channel drivers: in-app, email, FCM push, fake (SMS, WhatsApp, voice)
+│   │   └── Realtime/            Reverb channel authorisation (PersonalChannel)
+│   ├── Documents/               Document types, templates, issued documents, verification
+│   │   └── Rendering/           Twig sandbox, filters, amounts in words, Gotenberg client
+│   ├── System/                  Health check, feature flags sent to the screen
+│   ├── Console/                 Super Admin console (decision 72): organizations, schools, domains;
+│   │                            later plans, subscriptions, sign-up, impersonation. Platform connection.
+│   ├── Imports/                 (planned, Phase 1b M4) Import and export framework
+│   └── Batches/                 (planned) Progress tracking for bulk jobs
+│
+├── Modules/                     (planned, from Phase 2) One folder per business module:
+│                                SchoolSetup, Students, Guardians, Staff, Attendance, Fees, Accounting,
+│                                Communication, Academics, Homework, Examinations, Admissions, Transport,
+│                                Hostel, Library, Inventory, Payroll, FrontOffice, PrePrimary, Reports, Website
+│
+├── Integrations/                (planned) Adapters for outside services that are not part of a platform
+│                                engine: Payments, Biometric, Gps. Messaging channel drivers, the Gotenberg
+│                                client and the virus scanner live inside their engine (above).
+│
+├── Support/                     Small helpers: Phone, HasPublicId (ULID public IDs)
+└── Providers/                   AppServiceProvider
+```
+
+### Inside a platform engine
+
+Each engine under `app/Platform/<Engine>/` has a service provider (registered in `bootstrap/providers.php`), a `permissions.php` if it guards anything, and the folders it needs from this list: `Actions`, `Concerns`, `Contracts`, `Enums`, `Events`, `Exceptions`, `Http/Controllers`, `Http/Requests`, `Http/Resources`, `Jobs`, `Listeners`, `Models`, `Policies`. Its public entry point is one class named after the engine (`Approvals`, `CustomFields`, `Messaging`, `Documents`, `Sequences`, `FileStorage`), plus small definition classes that modules register in their own providers (`WorkflowDefinition`, `CustomFieldEntity`, `TemplateDefinition`, `DocumentType`, `FileCategory`, `SeriesDefinition`).
+
+### Inside a business module (planned)
 
 Every module has the same shape, so anyone can find things without searching.
 
@@ -122,104 +100,131 @@ Modules/Fees/
 │   └── Resources/
 ├── Imports/             Importers and exporters for this module
 ├── Reports/
+├── FeesServiceProvider.php   Registers permissions, file categories, message templates, document types,
+│                             workflows and custom field entities with the platform engines
 ├── routes.php
-└── permissions.php      The permissions this module defines (feeds the matrix and the seeder)
+└── permissions.php      The permissions this module defines (feeds the matrix and the role templates)
 ```
 
-### Module boundary rules (checked by `tests/Arch`)
+### Database
+
+```
+database/
+├── migrations/          All migrations, named with the area: 2026_12_05_000000_tenancy_create_organizations_and_schools_tables.php
+└── seeders/
+    ├── DatabaseSeeder.php   Runs the demo data, in the local environment only
+    │                        (it syncs permissions and role templates first; elsewhere run php artisan access:sync)
+    └── Demo/                Demo trust with two schools and its people (DemoIdentitySeeder)
+```
+
+Tables are created with `TenantSchema::tenantTable()` or `platformTable()`, never `Schema::create`, except the few listed in the architecture test (queue tables, organizations and schools, users and memberships, role tables).
+
+### Routes
+
+All HTTP routes are in `routes/api.php` under `/api/v1`, grouped by area. Public routes (health, document verification, and later the admission form, pay-by-link and webhooks) sit in the same file outside the signed-in group. Super Admin routes are under `/api/v1/platform/*` and need platform permissions, which only exist on the `admin` host. `routes/web.php` returns the HTML shell for every other address. `routes/console.php` holds scheduled commands. When business modules arrive, each module's `routes.php` is loaded from `api.php`.
+
+### Module boundary rules
+
+Checked by `tests/Arch` where marked ✓; the rest are review rules until business modules exist.
 
 1. A module may **read** another module's models through relationships.
 2. A module may **change** another module's data only by calling that module's Actions or Contracts, or by raising an event the other module listens to. `Library` does not create fee rows; it calls `Fees\Contracts\ChargePoster`.
-3. `Platform/*` never depends on `Modules/*`.
-4. `Integrations/*` depends only on its own contracts and `Support`.
+3. ✓ `Platform/*` never depends on `Modules/*`.
+4. ✓ `Integrations/*` never depends on `Platform` or `Modules`.
 5. Controllers contain no business logic and never touch models directly except through an Action or a query class.
-6. Only `Platform/Console` may use the platform database connection.
-7. Modules depend on each other only in the directions shown in the module dependency diagram (batch 0B). A cycle fails the build.
+6. ✓ Only `Platform/Console`, `Platform/Identity/Store`, `DomainResolver` and `SchoolFanOut` may use the platform database connection (decisions 32, 37). No application code uses the owner connection.
+7. ✓ No `withoutGlobalScopes`; raw SQL and `DB::table` only in `Platform/Tenancy/Database`.
+8. ✓ Only `FileStorage` reaches the bucket (decision 60).
+9. ✓ Business modules use `TenantCache`, never the `Cache` facade.
+10. ✓ Every model with a tenancy trait implements `TenantOwnedModel`.
+11. Modules depend on each other only in the directions shown in document 05. A cycle fails the build (test added with the second module).
 
-## 3. Frontend
+## 3. Web app
 
 ```
-frontend/
-├── public/
-├── src/
-│   ├── main.js
-│   ├── App.vue
-│   ├── api/                         One file per module; the only place HTTP calls are made
-│   │   ├── client.js                Axios instance and interceptors (auth, X-School, errors, retry, request ID)
-│   │   ├── auth.js
-│   │   ├── students.js
-│   │   └── fees.js
-│   ├── app/                         App shell
-│   │   ├── layouts/                 AppLayout, AuthLayout, PublicLayout, PortalLayout (parent/student)
-│   │   ├── shell/                   Sidebar, TopBar, SchoolSwitcher, YearSwitcher, GlobalSearch, NotificationCenter
-│   │   └── navigation.js            Menu built from module route meta and permissions
-│   ├── components/                  Shared component library
-│   │   ├── data/                    DataTable, Pagination, FilterBar, ColumnChooser, ExportButton
-│   │   ├── form/                    TextField, SelectField, DateField, InrField, PhoneField, FileUploader, FormErrors
-│   │   ├── feedback/                LoadingState, EmptyState, ErrorState, NoPermission, ConfirmDialog, ProgressTracker
-│   │   ├── layout/                  PageHeader, Card, StatCard, Modal, Drawer, Tabs
-│   │   └── charts/                  ChartWrapper
-│   ├── directives/                  v-can
-│   ├── modules/                     One folder per module, lazy-loaded
-│   │   └── fees/
-│   │       ├── pages/
-│   │       ├── components/
-│   │       ├── routes.js            Routes with meta: permission, breadcrumb, feature flag
-│   │       └── store.js             Only if the module needs shared state
-│   ├── portals/                     Parent, student, and teacher mobile-first screens
-│   ├── router/                      Router setup and guards (auth, permission, feature flag)
-│   ├── stores/                      Pinia: auth, tenant, academicYear, ui, notifications
-│   ├── i18n/
-│   │   ├── en/
-│   │   └── hi/
-│   ├── offline/                     Offline queue, sync, idempotency keys, local cache
-│   ├── styles/                      SCSS: tokens, Bootstrap overrides, utilities
-│   └── utils/                       format (INR, dates), validation, permissions, download
-├── android/                         Capacitor Android project
-├── ios/                             Capacitor iOS project
-├── tests/
-│   ├── unit/
-│   └── e2e/                         Playwright journeys, one folder per module
-├── capacitor.config.js
-├── vite.config.js
-└── package.json
+resources/js/
+├── main.js
+├── App.vue
+├── api/                         One file per area; the only place HTTP calls are made
+│   ├── client.js                Axios instance: session, X-School, request ID, retries, error messages
+│   ├── auth.js, access.js, approvals.js, audit.js, console.js, customFields.js,
+│   └── documents.js, files.js, messaging.js, system.js
+├── app/                         App shell
+│   ├── layouts/                 AppLayout (signed-in pages are its children)
+│   ├── shell/                   SideNav, AppBreadcrumbs, PlaceSwitcher, ProfileMenu, NotificationBell
+│   ├── navigation.js            Menu built from route meta (nav, permission, feature)
+│   └── places.js                Schools and organizations the person can move between
+├── components/                  Shared component library (gallery at /dev/components, local only)
+│   ├── data/                    DataTable, PaginationBar
+│   ├── form/                    TextField, SelectField, DateField, InrField, FileUploader,
+│   │                            CustomFieldInputs, FormErrors
+│   ├── feedback/                LoadingState, EmptyState, ErrorState, NoPermission, ConfirmDialog
+│   ├── layout/                  PageHeader, StatCard, AppModal, AppDrawer, AppTabs
+│   ├── ui/                      AppIcon, AppDropdown
+│   └── charts/                  ChartWrapper (loads ApexCharts only when shown)
+├── directives/                  v-can
+├── pages/                       Screens of the platform areas, one folder per area:
+│                                auth, account, access, approvals, audit, messaging, settings,
+│                                console (Super Admin), public (document verification), dev
+├── modules/                     (planned, from Phase 2) One folder per business module, lazy-loaded:
+│   └── fees/                    pages/, components/, routes.js, store.js (only if needed)
+├── portals/                     (planned) Parent, student and teacher mobile-first screens
+├── offline/                     (planned) Offline queue, sync, idempotency keys
+├── router/index.js              Routes with meta (title, parent, nav, permission, feature) and guards
+├── stores/                      Pinia: session (me, permissions, features), ui
+├── i18n/locales/                en.js, ta.js, hi.js (same keys; checked by npm run i18n:check)
+├── styles/                      SCSS: tokens, Bootstrap overrides, self-hosted fonts (decision 49)
+└── utils/                       format (INR, dates), notify, confirm, focusTrap, realtime (Reverb client)
 ```
 
-### Frontend rules
+### Web app rules
 
-1. Components never import Axios. They call functions in `src/api`.
-2. A module's pages are loaded only when the user navigates to them.
-3. Menu entries, route guards, and `v-can` all read the same permission list returned by the API at login. Hiding a button is a convenience; the server still decides.
-4. No user-facing text is written in a component; it comes from `i18n`.
+1. Components never import Axios. They call functions in `resources/js/api`.
+2. Pages are loaded only when the user navigates to them.
+3. Menu entries, route guards and `v-can` all read the same permission list from `GET /me`. Hiding a button is a convenience; the server still decides.
+4. No user-facing text is written in a component; it comes from vue-i18n, in all three languages.
 5. Shared logic goes in plain helper modules under `utils`, not mixins.
 6. Pinia holds only state that several screens share. A page's own list and form state stay in the page.
+7. Unfinished features are hidden behind a flag: route meta `feature`, or `session.feature('name')`.
 
-## 4. Infrastructure
+## 4. Tests
 
 ```
+tests/
+├── Arch/                Architecture rules (ArchTest, BannedCallsTest)
+├── Isolation/           Tenant isolation suite: row-level security, model scopes, requests, queue and cache
+├── Feature/<Area>/      Access, Approvals, Audit, Console, CustomFields, Documents, Files, Identity,
+│                        Messaging, Sequences, System, Tenancy; later one folder per module
+├── Unit/                Pure logic, when a class needs no database
+├── Support/             Fixtures and fakes: IdentityFixtures, Browser (cookie jar), RecordingDriver,
+│                        RecordingGotenberg, PdfFonts, FakeDns
+└── e2e/                 Playwright journeys (decision 53), with support/ for setup and helpers
+```
+
+Tests run on PostgreSQL (`vidyamesh_test`) with the real database roles, never SQLite.
+
+## 5. Infrastructure
+
+```
+compose.yaml             PostgreSQL 16, Redis 7, Gotenberg 8, Mailpit, SeaweedFS (decision 58)
 infra/
 ├── docker/
-│   ├── php/                 Dockerfile for API, workers, scheduler, Reverb (one image, different commands)
-│   ├── gotenberg/           Dockerfile adding Indic fonts
-│   └── caddy/               Caddyfile
-├── compose/
-│   ├── compose.local.yml
-│   ├── compose.staging.yml
-│   └── compose.production.yml
-├── postgres/                Tuning, role creation, pgBackRest configuration
-└── scripts/                 deploy.sh, backup-check.sh, restore-drill.sh
+│   ├── postgres/init/   Creates the owner, app and platform roles and the test databases
+│   └── seaweedfs/       S3 settings for the local bucket
+└── scripts/             check-bundle-size.mjs, check-i18n.mjs
 ```
 
-## 5. Documentation
+Server images, Caddy, compose files for staging and production, and deploy, backup and restore scripts are added with the first deploy, once the hosting provider is chosen (decision 28).
+
+## 6. Documentation
 
 ```
 docs/
-├── SPEC.md
-├── PLAN.md
-├── PROGRESS.md
-├── DECISIONS.md
-├── architecture/            Phase 0 documents, numbered by deliverable
-├── phases/                  Per-phase design notes and demo scripts (from Phase 1a)
-├── runbooks/                Deploy, restore, incident, onboarding a school
-└── user/                    Help content for schools
+├── SPEC.md              What to build (the product owner's specification)
+├── PLAN.md              Phases, milestones and exit criteria
+├── PROGRESS.md          Where we are, test results, what building each milestone found
+├── DECISIONS.md         Every decision and deviation, with the reason
+└── architecture/        Phase 0 documents, numbered by deliverable
 ```
+
+`docs/phases/` (per-phase design notes and demo scripts), `docs/runbooks/` (deploy, restore, incident, onboarding a school) and `docs/user/` (help content for schools) are added when there is something to put in them.

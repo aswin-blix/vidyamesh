@@ -3,7 +3,7 @@
 _Last updated: 05/12/2026_
 
 ## Current phase
-**Phase 1b – Platform**, M2 (platform engines, part 2). M1 is complete. M2 is complete. M3 (Super Admin console, decision 72) is being built in parts A–F; part A (organizations, schools and domains) is done. Next: part B (plans, features, subscriptions, trial and suspension).
+**Phase 1b – Platform**, M3 (Super Admin console). M1 and M2 are complete. M3 (Super Admin console, decision 72) is being built in parts A–F; part A (organizations, schools and domains) is done. Next: part B (plans, features, subscriptions, trial and suspension).
 
 ### Phase 1b M3 so far
 - **Part A – organizations, schools and domains** (decision 72). The console is part of the same app on the `admin` host, under **Organizations** in the menu. Permissions `platform.organization.view` (Super Admin, Platform Support, Platform Finance) and `platform.organization.manage` (Super Admin). Code in `app/Platform/Console` (controllers under `Console/Http`); every read and write goes through the `platform` connection.
@@ -141,21 +141,49 @@ _Last updated: 05/12/2026_
 - With no SMS provider, sign-in codes were written to the log whenever debug mode was on, which can be left on by mistake on a server. Now only in the `local` environment.
 
 ## Next
-1. Phase 1b – Platform (docs/PLAN.md), on branch `phase-1b/platform`.
+1. Phase 1b M3 part B: plans, features and plan features, subscriptions, school feature overrides, trial, grace and suspension, usage limits (decision 72).
+2. Then parts C–F (sign-up and approval, implementation tracker, impersonation, dashboard), then M4 (school setup). Stop for review at the end of Phase 1b.
+
+Phase 1b is being committed straight to `main`, not to a `phase-1b/platform` branch as the branching rule in docs/PLAN.md asks. To settle at the Phase 1b review: keep it that way (and change the rule), or move the work to a branch.
 
 ## Waiting on the product owner
 - Hosting provider (decided after the system runs locally; decision 28). Until then there is no deployed server, deploy pipeline, or backup drill.
-- A GitHub repository, so the CI workflow can run.
 - D-U-N-S number application (lead time for the app stores).
 - Before the phases that need them: data protection lawyer (Phase 2), chartered accountant (Phase 4a), sample files from schools, native Tamil and Hindi reviewers.
 - Deferred: accounting basis, messaging provider, pricing and plan limits.
 
 ## Known gaps
-- Not in M3 (decision 41): staff invitations (Phase 2), re-verification of dormant numbers (Phase 2), impersonation (Phase 1b).
-- Only two permissions exist (`access.role.view`, `access.role.manage`); the rest of the matrix arrives with each module (decision 45).
+
+### Found while bringing the documents up to date (05/12/2026)
+Code and decisions disagree, or a planned control is missing. None is fixed yet; each needs a decision or a small change.
+- Quiet hours: the code lets both `High` and `Emergency` messages through (`Priority::ignoresQuietHours()`); CLAUDE.md says only `Emergency`, decision 65 says "urgent".
+- Opt-outs: decision 65 says only promotional messages can be switched off; the code (`MessageCategory::canOptOut()`) also allows service messages, as CLAUDE.md says.
+- Push data carries the record's internal ID (`about_id`), not its public ULID, and the full in-app wording. FCM is Google's service, so a message naming a child leaves India; added as a question for the lawyer (document 15, D10).
+- The Twig filter `number_in` is allowed in `DocumentFilters` but is not in decision 69's list.
+- Approval reminders for waiting steps are not built (decision 63 deferred them to M2; M2 added only the waiting, decided and no-approver messages).
+- Decision 63 names fee concessions as "Phase 3"; fees are Phase 4a.
+- File storage is counted per school (`FileStorage::usedBytes()`); plan limits are meant per organization. Settle in M3 part B.
+- Sign-up approval (M3 part C) cannot use the approvals engine, which needs a school and a person; it needs its own flow.
+- Security headers (CSP, HSTS, nosniff, frame-ancestors) are not sent; document 17 planned them for Phase 1a.
+- No route-coverage test that every signed-in route has a permission or a policy check.
+- Moving to another school by handoff does not ask for the two-step code again; document 07 says it should. Harmless today (the person passed it at sign-in), but different from the design.
+- Idle timeouts are constants (2 hours staff, 30 days parents); the design says each school can set them (M4).
+- Reaching a school's daily one-time-code cap only reports an exception; nobody is alerted directly.
+- Gotenberg shares the default Docker network; only Chromium's allow-list keeps templates off the network.
+- CI has dependency audits but no secret scanning.
+- The Bus Conductor role exists in the templates but has no column in document 08's matrix.
+- Document 14 describes alerting when `partitions:ensure` fails and a partition-pruning test; neither exists. `docs/runbooks/` does not exist yet.
+- The module-to-module dependency and cycle checks in document 05 are not tests yet; they come with the second business module.
+- Hosting memory: with ClamAV (about 1.5 GB, decision 59) the proposed Lite server needs about 9.5 GB against its 8 GB; to settle with the hosting choice (document 13).
+- A suspended organization's schools are read-only, but the messaging pipeline itself does not refuse to send for them; only scheduled fan-out skips them.
+- `SchoolFanOut` runs each school's scheduled work in the scheduler process, not as one queued job per school as document 03 first said; fine at today's size, no decision recorded.
+- `ArchTest` already has a rule for `App\Integrations`, which does not exist yet (planned for payments, biometric and GPS adapters).
+- Name clash ahead: the ERD's master list `document_types` (kinds of uploaded student documents, Phase 2) and the documents engine's `DocumentType`; rename one before Phase 2.
+
+- Not in Phase 1a M3 (decision 41): staff invitations (Phase 2), re-verification of dormant numbers (Phase 2), impersonation (Phase 1b M3 part E).
+- Only the platform engines' permissions exist (access, approvals, audit, custom fields, documents, messaging, sequences, platform console); the rest of the matrix arrives with each module (decision 45).
 - When a default role changes in a release, a school that edited its copy is not yet shown the difference (document 08, Section 10).
-- Sensitive permissions are not yet written to an audit log; the audit log is built in Phase 1b.
-- Platform roles cannot be managed on screen yet; that is the Super Admin console (Phase 1b).
+- Platform roles cannot be managed on screen yet; Meena (Super Admin) is the only platform person, from the demo seeder. Adding platform staff comes with a later part of the Super Admin console.
 - Permissions are worked out per request, not cached (decision 47).
 - The framework's queue tables (`jobs`, `failed_jobs`) are readable by the application role across tenants; payloads hold IDs, not records.
 - No SMS is sent: the only SMS driver is the fake one, which writes to the log (decision 65). Reset emails are really sent (Mailpit locally). Until a provider is chosen, a text-message sign-in code cannot be sent in production (the fake driver is refused there).
@@ -166,17 +194,15 @@ _Last updated: 05/12/2026_
 - Documents: amounts in words are in English and Hindi only; Tamil waits for a native reader (decision 71). No default templates ship yet, because no module issues documents; each module brings its own. The school's logo is not yet a template field (the logo arrives with the setup wizard, M4). Bulk generation (a whole class's report cards) and barcodes come with the modules that need them.
 - A verification code is checked by anyone who has it, by design; it is 16 characters from 32 (80 bits), and the check is limited to 20 a minute per address.
 - All Tamil and Hindi text is a machine-assisted draft that a native reader must review before schools use it.
-- `GET /me` has no school branding yet (Phase 1b); the shell shows the school's name and a letter mark.
+- `GET /me` has no school branding yet (Phase 1b M4); the shell shows the school's name and a letter mark.
 - The chosen language is remembered in the browser, not saved to the person's account (`users.locale` exists but nothing writes it yet).
 - When the server fails, a page shows its own error and a toast also appears with the reference. Slightly repetitive; to revisit with real modules.
 - The DataTable's export only raises an event; the first real export comes with a module.
 - Signing out ends only the session on that address; the other schools' sessions stay until signed out from the device list. This matches document 07.
-- Reverb accepts sockets only from `*.{base domain}`; a school on its own custom domain will need its domain added to the allowed origins when custom domains go live.
+- Custom domains can now be verified in the console (M3 part A), but a verified domain is not yet added to Reverb's allowed origins or to the bucket's CORS rules (decision 60), so live updates and browser uploads will not work on a custom domain until that is done. Caddy's on-demand TLS check (decision 14) comes with the first deploy.
 - The per-model API isolation tests need a real module; today two test-only tables stand in for one.
 - Locally the owner role is a PostgreSQL superuser (the Docker default). Production should use a non-superuser owner.
 - If the database connection drops and reconnects in the middle of a request, the tenant settings are lost and the rest of that request sees no rows. It fails closed, but it is not handled gracefully.
-- The CI workflow has not run on GitHub yet.
-- No frontend unit tests; the screens are covered by the 10 Playwright journeys and checks by hand.
-- The Playwright CI job has never run (no GitHub repository yet).
-- No local S3-compatible store yet (needed in Phase 1b).
+- No frontend unit tests; the screens are covered by the 16 Playwright journeys and checks by hand.
+- CI on GitHub: the frontend and browser-journey jobs pass. The backend job failed on both runs so far (05/12/2026) only because the empty `tests/Unit` folder is not in git, so Pest could not find it; a `.gitkeep` is added and the next push should show it green.
 - Gaps carried from Phase 0: Mermaid diagrams unrendered; compliance register and accounting rules unreviewed; estimates unverified.

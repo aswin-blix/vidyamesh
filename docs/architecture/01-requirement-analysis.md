@@ -2,6 +2,8 @@
 
 Phase 0 deliverable 1. My reading of `docs/SPEC.md`, the assumptions I am making, the risks I see, and the questions that need an answer.
 
+_Updated 05/12/2026 to match decisions 16–18, 27, 28, 62 and the state of Phase 1b._
+
 ## 1. What Vidyamesh is
 
 A school ERP sold as a service to Indian schools. One installation serves many customers. A customer is an **organization** (a trust or society) that runs one or more **schools**. The product covers a student's whole time at school, the school's money, its staff, and its daily operations, and it reaches parents mainly through a phone.
@@ -33,12 +35,12 @@ These are the requirements that cannot be added later without rework, so the fou
 | A person can be a teacher in one school and a parent in another | One global `users` table and a memberships table; roles are per scope (document 03, 07) |
 | Organization-level users act across campuses | Three scopes (platform, organization, school) for both data access and permissions |
 | Each school has its own address and may bring its own domain | Host-based tenant resolution, automatic certificates, host-only cookies, handoff between domains |
-| Money must be exact and auditable | `NUMERIC` and a money library; immutable posted documents; double-entry journal as the only source of balances |
+| Money must be exact and auditable | `NUMERIC(14,2)` and `brick/money` (decision 62), amounts as decimal strings in the API; immutable posted documents; double-entry journal as the only source of balances |
 | One campus collects for several legal entities | Fee heads map to a legal entity and bank account; receipt series and books follow |
 | Parents on weak phones and networks, some with no smartphone | Small mobile bundle, offline attendance and reading, SMS and voice as first-class channels, pay-by-link without login |
-| Printed documents in Indian languages | Chromium-based PDF service with embedded Indic fonts; names stored in regional script |
+| Printed documents in Indian languages | Gotenberg (Chromium) with embedded Indic fonts, templates in a Twig sandbox (decisions 69, 71); names stored in regional script |
 | Heavy jobs (bulk PDFs, imports, mass messages) | Queues with progress tracking; a separate PDF service; tenant context carried into every job |
-| Runs on one cheap server first, and on AWS later | Every heavy component behind a driver; no feature depends on a service the Lite profile lacks (document 13) |
+| Runs on one cheap server first, and on AWS later | Every heavy component behind a driver; no feature depends on a service the Lite profile lacks (document 13). The provider is chosen after the system runs locally (decision 28). |
 | Schools must be able to leave | Per-tenant export in open formats and deletion after retention |
 | Indian law on children's data | Consent records, per-school switches for tracking features, access logs, data kept in India |
 
@@ -49,8 +51,8 @@ I am proceeding on these unless told otherwise.
 1. **The first customers are private unaided schools** on CBSE or a State board, with 300 to 3,000 students. Government and aided schools (mid-day meal, government salary systems) are not a target for the first year.
 2. **The first pilot schools are known to the team** and will share real (anonymised if needed) Excel files, fee structures, receipts, and report cards during Phases 1 and 2. Designing these from imagination is the largest quality risk.
 3. **One product domain,** `vidyamesh.in`, is owned and its DNS can be moved to Cloudflare.
-4. **English and Hindi at launch.** Other languages are added as translation files and fonts, with no code change.
-5. **The team is small** (one to three developers working with AI assistance). The plan sizes assume this.
+4. **English, Tamil and Hindi at launch** (Tamil added by decision 18). Other languages are added as translation files and fonts, with no code change.
+5. **The team is the product owner and Claude** (decision 16), one work stream. The plan sizes assume one developer working with AI assistance.
 6. **Razorpay** is the first gateway, and each school completes its own merchant onboarding.
 7. **Vidyamesh staff do the first few migrations** alongside the school, using the same import wizard the school would use.
 8. **No legacy system has to be integrated** in the first year, apart from Tally export and biometric devices.
@@ -80,13 +82,15 @@ None of these block batch 0B. Each has a default that I will use until answered.
 
 **Assumption drawn from answer 2, to confirm:** "Matriculation" schools are specific to Tamil Nadu, so the first market is taken to be Tamil Nadu. That makes **Tamil a launch language** alongside English and Hindi, makes the Tamil Nadu formats (TC, admission register, attendance register) the first state formats, puts the state student ID (EMIS number) on the student record, and uses Tamil Nadu rules for Professional Tax and fee regulation as the first state presets. If the first market is another state, only these presets change.
 
-Questions 3 to 8 keep their defaults.
+The assumption was confirmed by the product owner (decision 18).
+
+Question 7 was later answered too: one Vidyamesh app for all schools, Android first (decision 27, 05/12/2026). Questions 3 to 6 and 8 keep their defaults.
 
 ## 6. Risks
 
 | Risk | Likelihood | Impact | What we do about it |
 |---|---|---|---|
-| Schedule: 27 developer-weeks to first go-live against a June session | High | High | Decide team size at the 0A review; run two streams after Phase 1a; cut 3a scope before cutting fee quality |
+| Schedule: 27 developer-weeks to first go-live against a June session | High | High | One work stream (decision 16), so the go-live is planned by scope, not by date; re-estimate from the pace measured in Phase 1a; cut 3a scope before cutting fee quality |
 | Fee and accounting rules designed without a real school's data | Medium | High | Get two schools' fee structures and receipts before Phase 4a design; accountant reviews the ledger design in 0B |
 | A tenant isolation bug | Low | Very high | Two independent layers (scopes and RLS), architecture tests, isolation tests on every model, a threat model in 0C |
 | DLT, WhatsApp, and gateway approvals delay go-live | High | High | Start registrations for pilot schools during Phase 1; the implementation tracker makes the dates visible |
@@ -94,7 +98,7 @@ Questions 3 to 8 keep their defaults.
 | Legal position on children's data and Aadhaar is assumed, not confirmed | Medium | High | Compliance register in 0C; legal review before Phase 2 stores student data for a real school |
 | A single server fails during school hours | Low | High | Continuous log archiving, tested restore, move the database to a managed service once paying schools justify it |
 | App store review delays the mobile release | Medium | Medium | Submit a minimal app early in Phase 3a; the PWA is the fallback |
-| Regional-language printing looks wrong | Medium | Medium | Test PDFs in Hindi and one Dravidian script in Phase 1b, before any module depends on it |
+| Regional-language printing looks wrong | Medium | Medium | Test PDFs in Hindi and one Dravidian script in Phase 1b, before any module depends on it. Done in Phase 1b M2 for Hindi (checked in a test against the embedded font) and a Tamil layout; Tamil amounts in words wait for a native reader (decision 71). |
 | Indian parents' numbers change or are shared | High | Medium | Model one login to many guardians; re-verification for dormant accounts (document 07) |
 
 ## 7. What is deliberately not being built now

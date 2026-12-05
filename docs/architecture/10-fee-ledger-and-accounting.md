@@ -2,6 +2,8 @@
 
 Phase 0 deliverable 10. How fees are raised, collected, and recorded in the books, with worked examples in rupees.
 
+_Updated 05/12/2026: nothing in this document is built yet (Phase 4a). The engines it relies on now exist, so the text names them: number sequences (decision 55), approvals (decisions 62, 63), documents (decision 71) and messaging (decision 65)._
+
 > **Review needed.** A chartered accountant who audits school trusts must review Sections 5 to 8 before Phase 4a is built. The chart of accounts and the posting rules follow common practice but have not been reviewed by one.
 
 ## 1. Two records, kept in step
@@ -33,7 +35,7 @@ flowchart LR
 
 ### 3.1 Demands
 - Assigning a fee structure to an enrollment creates all the year's demands at once, each with a **due date** and an **accrual date** (the first day of the period it covers).
-- A demand's `amount` never changes after it is raised. It is reduced only by `demand_adjustments` (concession, waiver, write-off, reversal), each with a reason and, above the school's threshold, an approval.
+- A demand's `amount` never changes after it is raised. It is reduced only by `demand_adjustments` (concession, waiver, write-off, reversal), each with a reason and, above the school's threshold, an approval. Approvals go through the approval engine: the fee module declares the workflows with their amount thresholds, each school can change the steps, and the adjustment is written only in the handler's `approved()` (decision 63). Fee concessions are the engine's first real workflow, and turn on the `approvals` flag.
 - Outstanding on a demand = `amount − adjusted_amount − paid_amount`.
 - A change to a fee structure during the year creates or reverses *future* demands only. Demands with any payment against them are never recalculated.
 - Charges from other modules arrive through the charge posting API as demands with `source = charge`.
@@ -60,12 +62,12 @@ Default method: by month, counting the joining month in full. One-time heads (ad
 - Allocation runs inside a transaction that locks the student's (or family's) open demands in a fixed order, so two cashiers or a cashier and a webhook cannot both settle the same demand.
 
 ### 3.6 Receipts
-- Numbered per legal entity, series, and financial year from `number_sequences`.
-- A receipt stores a snapshot of everything printed on it. Reprinting shows exactly what was issued, even if the student's class or the template changed later.
-- Cancelling a receipt needs approval and a reason. It reverses the allocations and posts a reversing journal entry. The number is never reused.
+- Numbered per legal entity, series, and financial year from `number_sequences`: `Sequences::next($key, entity: $legalEntityId, period: $financialYear)` inside the payment's transaction, with the series reset per period (decision 55). `number_sequences.legal_entity_id` gets its foreign key when `legal_entities` is created (Phase 1b M4).
+- A receipt stores a snapshot of everything printed on it. Reprinting shows exactly what was issued, even if the student's class or the template changed later. The PDF is issued through the document engine, which keeps the data snapshot, the template version and a verification code (decision 71).
+- Cancelling a receipt needs approval and a reason. It reverses the allocations and posts a reversing journal entry, and the receipt document is cancelled with the same reason (`Documents::cancel`), so its QR page says "cancelled". The number is never reused.
 
 ### 3.7 Rounding
-- All amounts are in rupees and paise.
+- All amounts are in rupees and paise: `NUMERIC(14,2)` in the database, `brick/money` in PHP, decimal strings in the API (decision 62). Never floats.
 - When a yearly amount is split into installments, each is rounded down to the rupee and the remainder is added to the last installment.
 - Percentage concessions are rounded to the nearest rupee, half up.
 
@@ -339,7 +341,7 @@ sequenceDiagram
     A->>A: Verify signature, store event, ignore if already seen
     A->>Q: Process on the critical queue
     Q->>A: Mark success, allocate, post journal, issue receipt (one transaction)
-    Q->>P: Receipt by WhatsApp or SMS
+    Q->>P: Receipt through the messaging pipeline (WhatsApp or SMS)
     Note over A,G: A job re-checks any payment still pending after 15 minutes,<br/>and a nightly job compares the day's orders with the gateway
     G->>A: Settlement report (next working day)
     A->>A: Match items, post settlement entry, flag mismatches

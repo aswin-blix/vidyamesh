@@ -2,6 +2,8 @@
 
 Phase 0 deliverable 4. Tables and relationships, grouped by module. **Detailed** (with key columns) for Phases 1a to 3a; **outline** (tables and relationships only) for later phases, which get their column-level design at the start of their own phase.
 
+> Updated 05/12/2026: every table that exists in `database/migrations` is described here as built (decisions 37, 43, 44, 55, 57, 60, 63, 64, 65, 67, 71, 72). Tables not yet built remain the design.
+
 ## 1. Conventions
 
 Every table has these unless stated otherwise, so they are not repeated below:
@@ -9,21 +11,26 @@ Every table has these unless stated otherwise, so they are not repeated below:
 | Column | Notes |
 |---|---|
 | `id` | `BIGINT` identity primary key, internal only |
-| `ulid` | Public ID used in URLs and the API (on tables that are exposed) |
-| `organization_id`, `school_id` | Per the tenancy kind (see below) |
-| `created_at`, `updated_at` | UTC |
+| `ulid` | Public ID used in URLs and the API (on tables that are exposed; `tenantTable()` adds it to every tenant table) |
+| `organization_id`, `school_id` | Per the tenancy kind (see below). `tenantTable()` adds them with the composite key `(organization_id, school_id) → schools (organization_id, id)` and `UNIQUE (school_id, id)` |
+| `created_at`, `updated_at` | `timestamptz`, UTC |
 | `created_by`, `updated_by` | User IDs, on business tables |
 | `deleted_at` | Soft delete, on master data only |
+
+Exceptions among the built tables: partitioned tables have the primary key `(id, partition column)` and no `updated_at` unless listed; `role_permissions` is a plain join table with no `id`; `credit_transactions` has only `created_at`.
 
 **Tenancy kind** is shown after each table name:
 
 | Mark | Meaning | Row-level security |
 |---|---|---|
-| **P** | Platform, no tenant | None |
+| **P** | Platform, no tenant (may carry an `organization_id` that is not a boundary, such as `domains`) | None; the application role reads and cannot write |
 | **G** | Global identity | Special policy (document 03, 5.4) |
+| **G (priv.)** | Private identity | None; closed to the application role, used only by the identity store (decision 37) |
 | **O** | Organization-scoped | Organization policy |
+| **OS** | Organization or school: `organization_id` and a nullable `school_id` (null means organization-wide) | A school sees its own rows and the organization-wide ones |
 | **S** | School-scoped | School policy |
 | **E** | Legal-entity-scoped: `organization_id`, `legal_entity_id`, and an optional `school_id` used as the cost centre | Organization policy; in school scope, rows are limited to that school or to rows with no school |
+| **own** | Spans scopes, with its own policies | See the note on the table and document 03 |
 
 Other rules:
 - Money is `NUMERIC(14,2)`. Dates that are calendar days are `DATE`.
@@ -31,7 +38,9 @@ Other rules:
 - `jsonb` is used for settings, snapshots, and custom field values, never for data that is filtered or summed in reports (custom fields get a GIN index).
 - **(part.)** marks a table partitioned by month (document 14).
 - **(imm.)** marks a table whose rows cannot be updated or deleted by the application role.
+- **(no del.)** marks a table whose rows cannot be deleted by the application role; some columns may change.
 - "morph" means a `*_type` and `*_id` pair pointing to one of several tables.
+- Framework tables are not listed below: `jobs`, `job_batches`, `failed_jobs` (Laravel's queue tables; payloads hold IDs, not records) and `migrations` (closed to the application and platform roles; decision 48).
 
 ---
 
@@ -52,6 +61,7 @@ erDiagram
     subscriptions ||--o{ saas_invoices : billed
     saas_invoices ||--o{ saas_payments : paid_by
     organizations ||--o{ credit_wallets : owns
+    schools ||--o{ credit_wallets : owns
     credit_wallets ||--o{ credit_transactions : records
     schools ||--o{ implementation_items : tracks
     legal_entities ||--o{ bank_accounts : holds
@@ -59,10 +69,10 @@ erDiagram
 
 | Table | Kind | Key columns |
 |---|---|---|
-| `organizations` | O | name, slug, status (pending, active, grace, suspended, leaving, deleted), type (trust, society, company, individual), state_id, billing_name, billing_gstin, billing_address, approved_at, approved_by |
-| `schools` | S | name, name_local, slug, institution_type, board_id, medium, affiliation_no, udise_code, state_id, district_id, address, pin_code, phone, email, timezone, status, branding (jsonb: logo, accent, letterhead, signature, stamp file IDs), go_live_on |
-| `domains` | P | host (unique), organization_id, school_id (null for an organization host), kind (subdomain, custom), is_primary, verified_at, verification_token |
-| `access_scopes` | P | level (platform, organization, school), organization_id, school_id; unique per target |
+| `organizations` | O | name, slug (unique), status (pending, active, grace, suspended, leaving, deleted), type (trust, society, company, individual), billing_name, billing_gstin, billing_address, approved_at, approved_by. Its policy is `id = app_org()`. `state_id` is added with the `states` table. Created and changed only in the Super Admin console. |
+| `schools` | S | organization_id, name, name_local, slug (unique across the platform: it becomes the address), institution_type, medium, affiliation_no, udise_code, address, pin_code, phone, email, timezone (default Asia/Kolkata), status (setup, active, closed), branding (jsonb: logo, accent, letterhead, signature, stamp file IDs), go_live_on; unique (organization_id, id) as the target of every composite key. `board_id`, `state_id` and `district_id` are added with their master tables. |
+| `domains` | P | host (unique, lower case), organization_id, school_id (null for an organization host; composite key to the same organization's school), kind (subdomain, custom), is_primary, verified_at (null until verified), verification_token. A custom domain is verified by a CNAME to `domains.{base}` or a TXT record `_vidyamesh.{host}` holding the token (decision 72). |
+| `access_scopes` | P | level (platform, organization, school), organization_id, school_id; exactly one row per target (partial unique indexes), and a check that the columns match the level. The platform row is created by the migration. |
 | `legal_entities` | O | name, kind (trust, society, company, other), pan (encrypted), tan, gstin, registration_no, address, accounting_basis (null until chosen: accrual, cash), books_start_on |
 | `bank_accounts` | O | legal_entity_id, bank_name, branch, account_no (encrypted), account_no_last4, ifsc, account_type, ledger_account_id, is_active |
 | `plans` | P | name, code, billing_unit (per_student_year, flat), price, is_sample, is_active |
@@ -72,8 +82,8 @@ erDiagram
 | `school_feature_overrides` | S | feature_id, enabled, limit_value, reason |
 | `saas_invoices` | O | invoice_no, fiscal_year, issued_on, due_on, taxable_amount, gst_amount, total, tds_deducted, status, irn, file_id |
 | `saas_payments` | O | saas_invoice_id, amount, tds_amount, mode, reference, paid_on |
-| `credit_wallets` | O | school_id (null for an organization-wide wallet), channel (sms, whatsapp, voice), balance |
-| `credit_transactions` | O (imm.) | credit_wallet_id, kind (topup, usage, refund, adjustment), units, amount, message_batch_id, balance_after |
+| `credit_wallets` | OS (no del.) | school_id (null for an organization-wide wallet), channel (sms, whatsapp, voice), balance (rupees, never below 0), low_balance_notified_on; unique (organization, school, channel). A paid message is charged to the school's wallet first, then the organization's (decision 65). |
+| `credit_transactions` | OS (imm.) | credit_wallet_id, kind (topup, usage, refund, adjustment), units, amount (positive for a top-up or refund, negative for usage), balance_after (never below 0), message_id, message_batch_id, note, created_by, created_at. Top-ups come from the `messaging:topup` console command until the Super Admin console has a screen. |
 | `implementation_items` | S | key (data_imported, dlt_registered, whatsapp_templates, gateway_kyc, staff_trained…), status, owner_user_id, due_on, done_on, notes |
 | `impersonations` | P (imm.) | impersonator_id, user_id, school_id, reason, started_at, expires_at, ended_at, ip |
 | `boards`, `states`, `districts`, `languages`, `document_types` | P | Master lists |
@@ -87,12 +97,13 @@ erDiagram
 erDiagram
     users ||--o{ memberships : holds
     memberships }o--|| access_scopes : at
-    users ||--o{ model_has_roles : assigned
-    roles ||--o{ model_has_roles : given_as
-    roles }o--o| access_scopes : belongs_to
-    roles ||--o{ role_has_permissions : grants
-    permissions ||--o{ role_has_permissions : in
+    memberships ||--o{ role_assignments : holds
+    roles ||--o{ role_assignments : given_as
+    roles }o--|| access_scopes : belongs_to
+    roles ||--o{ role_permissions : grants
+    permissions ||--o{ role_permissions : in
     users ||--o{ user_devices : uses
+    user_devices ||--o{ personal_access_tokens : signs_in
     users ||--o{ personal_access_tokens : owns
     users ||--o{ login_events : makes
     users ||--o{ invitations : receives
@@ -100,16 +111,16 @@ erDiagram
 
 | Table | Kind | Key columns |
 |---|---|---|
-| `users` | G | name, mobile (unique, nullable), email (unique, nullable), password (nullable for OTP-only users), mobile_verified_at, email_verified_at, two_factor_secret (encrypted), two_factor_recovery_codes (encrypted), two_factor_confirmed_at, locale, status (active, locked, disabled), last_login_at, reverify_required |
-| `memberships` | O | user_id, school_id (null for organization-level), access_scope_id, member_type (staff, guardian, student, organization, platform), member_id (the staff, guardian, or student row), status (invited, active, suspended, ended), last_used_at; unique (user, scope, member_type, member_id) |
-| `roles` | P/S | access_scope_id (null for a template), level (platform, organization, school), name, template_key, is_system, description |
-| `permissions` | P | name (`module.resource.action`), module, is_sensitive |
-| `role_has_permissions` | P | role_id, permission_id |
-| `model_has_roles` | O | role_id, model_type, model_id (user), access_scope_id |
-| `user_devices` | G | user_id, name, platform (web, android, ios), push_token, app_version, last_seen_at, last_ip |
-| `personal_access_tokens` | G | Sanctum table, plus user_device_id, expires_at |
-| `login_events` | G (part., imm.) | user_id, school_id, event (login, failed, otp_requested, logout, switch, 2fa_changed, password_changed, reverify), ip, user_agent, occurred_at |
-| `invitations` | S | user_id, membership_id, token_hash, expires_at, accepted_at |
+| `users` | G | name, mobile (E.164, unique, nullable), email (lower case, unique, nullable; at least one of mobile or email), password (nullable for OTP-only users), password_changed_at, mobile_verified_at, email_verified_at, two_factor_secret (encrypted), two_factor_recovery_codes (encrypted), two_factor_confirmed_at, locale, status (active, disabled), last_login_at, reverify_required. Written only by `app/Platform/Identity/Store` on the platform connection; the application role reads only the public columns (decision 37). |
+| `memberships` | own | user_id, organization_id (null only for platform staff), school_id (null for organization-level and platform), access_scope_id, member_type (staff, guardian, student, organization, platform; a check ties it to which of organization and school are set), member_id (the staff, guardian, or student row, once those tables exist), status (invited, active, suspended, ended), last_used_at; unique (user, scope, member_type, member_id) with nulls not distinct. A person reads their own memberships everywhere; a tenant reads and writes its own (document 03, 5.4). |
+| `permissions` | P | name (`module.resource.action`, unique), module, is_sensitive, levels (jsonb: the scope levels whose roles may include it). Synced from the `permissions.php` files by `access:sync`. |
+| `roles` | own | access_scope_id, level, organization_id, school_id (the last three filled from the scope by a trigger; never set by application code), template_key (set for a copy of a default role; unique per scope), template_hash (the template's permissions when last copied, so an unedited copy follows template changes), name (unique per scope, ignoring case), description, requires_two_factor. Templates themselves are in code (`app/Platform/Access/role_templates.php`), not rows (decision 43). |
+| `role_permissions` | own | role_id, permission_id (primary key on both). Rows are added and removed, never changed. |
+| `role_assignments` | own | role_id, membership_id, access_scope_id, assigned_by; composite keys `(role_id, access_scope_id)` and `(membership_id, access_scope_id)` make the role and the membership share one scope (decision 44); unique (role, membership). |
+| `user_devices` | G (priv.) | user_id, name, platform (web, android, ios), host (the address a web session belongs to; null for the app), push_token (encrypted), push_token_hash (SHA-256, unique, so a token moves to the device that sent it last; decision 67), app_version, last_seen_at, last_ip, revoked_at. A session or token is valid only while its device row is not revoked (decision 39). |
+| `personal_access_tokens` | G (priv.) | Sanctum table, plus user_device_id, expires_at |
+| `login_events` | G (priv., part., imm.) | user_id, organization_id, school_id, event (login, failed, locked, otp_requested, otp_refused, logout, switch, handoff, 2fa_changed, password_changed, password_reset_requested, device_revoked), login (what was typed), ip, user_agent, details (jsonb), occurred_at. The platform role cannot change or delete rows either. |
+| `invitations` | S | user_id, membership_id, token_hash, expires_at, accepted_at *(Phase 2, with staff records; decision 41)* |
 
 OTPs, handoff tokens, pending 2FA logins, and lockout counters live in Redis with an expiry, not in the database.
 
@@ -122,11 +133,13 @@ erDiagram
     approval_workflows ||--o{ approval_steps : has
     approval_workflows ||--o{ approval_requests : governs
     approval_requests ||--o{ approval_actions : receives
+    users ||--o{ approval_delegations : delegates
     custom_field_definitions }o--|| schools : defined_by
-    document_templates ||--o{ generated_documents : produces
-    generated_documents }o--|| files : stored_as
-    message_templates ||--o{ messages : used_by
+    document_templates |o--o{ generated_documents : produces
+    generated_documents }o--o| files : stored_as
     message_batches ||--o{ messages : groups
+    messages ||--o| notifications : shown_as
+    message_batches ||--o{ credit_transactions : charged
     import_batches ||--o{ import_rows : contains
     service_request_types ||--o{ service_requests : typed
     number_sequences }o--|| schools : for
@@ -134,21 +147,22 @@ erDiagram
 
 | Table | Kind | Key columns |
 |---|---|---|
-| `audit_logs` | S (part., imm.) | user_id, impersonator_id, event, subject morph, old_values, new_values (jsonb; sensitive fields masked), reason, ip, request_id, occurred_at |
-| `files` | S | disk, path, original_name, mime, size_bytes, checksum, category, owner morph, visibility (private), scan_status (pending, clean, infected), uploaded_by |
-| `number_sequences` | S | key (admission_no, receipt, tc, voucher, employee_code…), legal_entity_id, period_key (fiscal or academic year, or empty), prefix, suffix, padding, next_value, reset_rule; unique (school, key, entity, period). Rows are locked `FOR UPDATE` when a number is taken. |
-| `approval_workflows` | S | key (refund, concession, receipt_cancel, attendance_edit…), name, is_active, conditions (jsonb: amount thresholds) |
+| `audit_logs` | own (part., imm.) | ulid, organization_id (null for a platform entry), school_id (null for an organization or platform entry), user_id, impersonator_id, event, subject morph, subject_label, old_values, new_values (jsonb; changed fields only, sensitive values written as `[hidden]`), reason, ip, request_id, occurred_at. Each scope writes only its own entries; an organization reads its schools' too; platform entries are read only in platform scope. Append-only for the platform role as well. Sign-ins are not copied here (decision 57). |
+| `files` | S | disk, path (unique; `org/{org}/school/{school}/{category}/{year}/{month}/…`), thumbnail_path (WebP, 320 px), original_name, mime, size_bytes, checksum (SHA-256; these three are null until the upload is confirmed), category, owner morph, visibility (private only), scan_status (pending, clean, infected), uploaded_by, uploaded_at (null until the uploader confirms), scanned_at. The model is `StoredFile` (decision 60). |
+| `number_sequences` | S (no del.) | key (admission_no, receipt, tc, voucher, employee_code…), legal_entity_id (no foreign key until `legal_entities` exists), period_key (empty for the series row; a period or year for a counter row), prefix, suffix, padding, reset_rule (never, yearly, per_period; these four only on the series row), next_value; unique (school, key, entity, period) with nulls not distinct. The series row holds the format, and is also the counter when the series never resets (decision 55). Rows are locked `FOR UPDATE` when a number is taken; a trigger refuses a counter that moves backward. |
+| `approval_workflows` | S | key (refund, concession, receipt_cancel, attendance_edit…; one per school), is_active, min_amount (below it, requests are approved at once and recorded), conditions (jsonb; reserved, unused). The label and handler are in the module's `WorkflowDefinition` in code (decision 63). |
 | `approval_steps` | S | approval_workflow_id, step_no, approver_role_id or approver_user_id, min_amount, escalate_after_hours, escalate_to_role_id |
-| `approval_requests` | S | approval_workflow_id, subject morph, action_key, payload (jsonb snapshot of what will happen), amount, status (pending, approved, rejected, cancelled, expired), current_step, requested_by, requested_at, decided_at |
-| `approval_actions` | S (imm.) | approval_request_id, step_no, actor_id, decision (approved, rejected, delegated), comment, acted_at |
-| `custom_field_definitions` | S | entity (student, staff, guardian, enquiry, application), key, label, label_local, type (text, number, date, choice, multi_choice, file), options, is_required, show_in_list, is_sensitive, sort_order |
-| `document_templates` | S | key (receipt, tc, id_card, bonafide, report_card…), name, language, html, css, paper (size, orientation, margins), version, is_active, is_system_default |
-| `generated_documents` | S | document_template_id, template_version, subject morph, document_no, verification_code (unique), file_id (null if rendered on demand), data_snapshot (jsonb), status (issued, cancelled), cancel_reason, issued_by, issued_at |
-| `message_templates` | S | key, channel, language, subject, body, variables, dlt_template_id, whatsapp_template_name, provider_status (draft, submitted, approved, rejected), category (transactional, service, promotional) |
-| `message_batches` | S | purpose, channel_order, audience (jsonb), total, sent, failed, cost, status, requested_by |
-| `messages` | S (part.) | message_batch_id, message_template_id, recipient morph (guardian, staff, user), student_id, channel, to_address, language, body_rendered, status (queued, sent, delivered, failed, read), provider, provider_message_id, error_code, units, cost, fallback_of_id, sent_at, delivered_at |
-| `notifications` | S (part.) | user_id, type, title, body, data (jsonb), read_at — the in-app inbox |
-| `notification_preferences` | O | guardian_id or user_id, category, channel, enabled, quiet_from, quiet_to |
+| `approval_requests` | S (no del.) | approval_workflow_id, workflow_key, subject morph, subject_fingerprint (the subject's key fields when asked), title, payload (jsonb snapshot of what will happen), amount, steps (jsonb copy of the workflow's steps when asked), status (pending, approved, rejected, cancelled, expired), current_step, current_role_id, current_user_id, escalated_to_role_id, step_started_at, requested_by, requested_at, decided_at. One pending request per school, workflow and subject. |
+| `approval_actions` | S (imm.) | approval_request_id, step_no, actor_id, on_behalf_of (when a stand-in decides), decision (approved, rejected, cancelled, escalated, auto_approved, expired), comment, acted_at |
+| `approval_delegations` | S | delegator_id, delegate_id (not the same person), starts_on, ends_on (calendar days, IST), reason |
+| `custom_field_definitions` | S (no del.) | entity (student, staff, guardian, enquiry, application), key (unique per school and entity), label, label_local, type (text, long_text, number, date, choice, multi_choice, yes_no, file), options (choice types only), is_required, show_in_list, is_sensitive, sort_order, archived_at (removal; the data stays) (decision 64) |
+| `document_templates` | S (imm. except `is_active`) | type_key (receipt, tc, id_card, bonafide, report_card…), language (en, ta, hi), name, html, css, paper (jsonb: size, orientation, margin), version (from 1; unique per school, type and language), is_active (one active version per school, type and language), created_by. Saving publishes a new version. With no row the school uses the shipped default, version 0, from `resources/documents/` (decision 71). |
+| `generated_documents` | S (imm. except file and cancel columns) | type_key, document_template_id (null for the shipped default), template_version (0 for the default), language, subject morph, document_no, holder_name, verification_code (16 characters, unique), file_id (null if the type keeps no file and is drawn again on demand), data_snapshot (jsonb), status (issued, cancelled), cancel_reason, cancelled_by, cancelled_at, issued_by, issued_at |
+| `message_templates` | S | template_key, channel (in_app, push, email, whatsapp, sms, voice), language (en, ta, hi), subject, body, dlt_template_id, whatsapp_template_name, provider_status (draft, submitted, approved, rejected), version; unique (school, key, channel, language). Only a school's own wording is a row; the category, variables and default wording are in code (`MessageTemplates::define`; decision 65). |
+| `message_batches` | S | template_key, category (transactional, service, promotional), priority (normal, high, emergency), channel_order (jsonb), variables (jsonb, kept so a fallback channel can render its text), about morph, total, cost, requested_by |
+| `messages` | S (part.) | message_batch_id, template_key, template_version, recipient morph (member now; guardian in Phase 2), recipient_name, user_id, about morph (the record the message is about), channel, to_address, language, subject, body, status (queued, held, skipped, sent, delivered, failed, read), skip_reason, provider, provider_message_id, error_code, units, cost, fallback_of_id, held_until, sent_at, delivered_at, created_at, updated_at. One row per attempt on one channel. |
+| `notifications` | S (part.) | ulid, user_id, type, title, body, data (jsonb), message_id, read_at, created_at, updated_at — the in-app inbox |
+| `notification_preferences` | O | user_id, category, channel, enabled, quiet_from, quiet_to. A row with no category and channel holds only the person's quiet hours. Unique (organization, user, category, channel). |
 | `import_batches` | S | importer_key, file_id, mode (dry_run, live), status, total_rows, ok_rows, error_rows, error_file_id, started_by, rolled_back_at |
 | `import_rows` | S | import_batch_id, row_no, data (jsonb), errors (jsonb), created morph (the record it produced, for rollback) |
 | `batch_runs` | S | kind (pdf, import, export, messages, promotion…), total, done, failed, status, result_file_id, started_by |
@@ -310,7 +324,7 @@ erDiagram
 | `gateway_settlements` | S | gateway_account_id, provider_settlement_id, settled_on, gross, fees, tax, net, utr, journal_entry_id, status (pending, matched, mismatch) |
 | `gateway_settlement_items` | S | gateway_settlement_id, gateway_order_id, amount, fee, tax |
 | `payment_links` | S | token_hash, student_id, demand_ids (jsonb), amount, expires_at, used_at |
-| `fee_reminder_rules` | S | offset_days (before or after due), channel_order, message_template_id, is_active |
+| `fee_reminder_rules` | S | offset_days (before or after due), channel_order, template_key (message templates are keyed in code; decision 65), is_active |
 
 `fee_demands.adjusted_amount` and `paid_amount` are kept in step with their child rows inside the same database transaction, and a nightly check recomputes them from `demand_adjustments` and `payment_allocations`. This is the one deliberate cached total in the fee tables; it makes outstanding and defaulter lists fast.
 

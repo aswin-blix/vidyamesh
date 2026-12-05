@@ -88,11 +88,11 @@ A single PostgreSQL database with a shared schema. Every tenant-owned table has 
 Queued jobs, scheduled commands, broadcast channels, cache keys, storage paths, search indexes, and notification payloads must all carry and restore the organization and school context. A job with no tenant context must fail loudly, not run unscoped.
 
 ### Roles above the school
-`spatie/laravel-permission` teams hold one team ID. Phase 0 must decide and document how organization-level roles and platform roles are stored and checked when the team is the school, and test it.
+`spatie/laravel-permission` teams hold one team ID. Phase 0 must decide and document how organization-level roles and platform roles are stored and checked when the team is the school, and test it. _(Changed by decisions 43 and 44: own roles tables and resolver, not spatie; roles are held through memberships.)_
 
 ### URLs and domains
 - `{school-slug}.vidyamesh.in`, with optional custom domains such as `erp.dpsxyz.edu.in`.
-- Sanctum SPA cookies work across `*.vidyamesh.in`, but a custom domain is a different site. Phase 0 must design per-tenant stateful-domain and CORS resolution, wildcard TLS, and automatic certificate issue for custom domains.
+- Sanctum SPA cookies work across `*.vidyamesh.in`, but a custom domain is a different site. Phase 0 must design per-tenant stateful-domain and CORS resolution, wildcard TLS, and automatic certificate issue for custom domains. _(Changed by decision 12: the web app and API share each school's host and session cookies are host-only; moving between schools uses a one-time handoff. Custom domains are verified as in decision 72.)_
 
 ### IDs
 `BIGINT` primary keys for joins, plus a ULID column for anything exposed in URLs or the API.
@@ -119,10 +119,10 @@ Plans, features, and platform settings have no tenant ID and are accessible only
 - The current stable Laravel release at project start, on PHP 8.3+
 - REST API under `/api/v1`, with API Resources for responses and Form Requests for validation
 - Sanctum: SPA cookie auth for the web, personal access tokens for the mobile apps
-- `spatie/laravel-permission` with the **teams** feature (team = school)
+- `spatie/laravel-permission` with the **teams** feature (team = school) _(Changed by decision 43: own roles tables.)_
 - Queues on Redis with Horizon; the Scheduler for recurring jobs
 - Laravel Reverb (WebSockets) for real-time notifications; the UI falls back to polling if the socket is down
-- Audit logging with `spatie/laravel-activitylog` or an equivalent
+- Audit logging with `spatie/laravel-activitylog` or an equivalent _(Changed by decision 57: our own `audit_logs` table, partitioned by month.)_
 - Excel import and export with `maatwebsite/excel` (use a streaming writer for very large exports)
 - PDF generation through **Gotenberg** (headless Chromium as its own service, with Indic fonts embedded in the image). **Not dompdf**, because it cannot shape Indic scripts correctly.
 - `brick/money` for money arithmetic
@@ -132,7 +132,7 @@ Plans, features, and platform settings have no tenant ID and are accessible only
 ### 3.3 Data
 - **PostgreSQL 16+** with row-level security; `pg_trgm` and full-text search for names
 - Redis for cache, queues, sessions, and rate limits
-- S3-compatible object storage with private buckets and signed URLs. Files are never public by default and never stored on the server's disk.
+- S3-compatible object storage with private buckets and signed URLs. Files are never public by default and never stored on the server's disk. _(Decision 58: SeaweedFS locally and in tests, since MinIO no longer publishes Docker images.)_
 - Data stays in an **Indian region**.
 
 ### 3.4 Hosting profiles
@@ -162,7 +162,7 @@ The code is the same on every profile; infrastructure is chosen by environment v
 **Profile 3 – Scale**
 - AWS Mumbai (ap-south-1): load-balanced containers, RDS PostgreSQL with replicas, ElastiCache, S3, autoscaled workers. Target RPO ≤ 15 min and RTO ≤ 4 h.
 
-**Hosting platform (recommended, to confirm in Phase 0)**
+**Hosting platform (recommended, to confirm in Phase 0)** _(Changed by decision 28: the provider is chosen after the system runs locally.)_
 - **First choice: DigitalOcean, Bangalore region.** A 4 vCPU / 8 GB server, object storage, managed PostgreSQL, and load balancers are all available in the same region, so the move from Lite to Standard needs no migration to another provider.
 - **Alternative: AWS Lightsail, Mumbai,** if the plan is to end on full AWS. S3 and SES are in the same account and AWS India bills in INR.
 - **Cheapest: an Indian VPS host.** Lower monthly cost and INR billing, but fewer managed services; check for object storage, snapshots, and support quality before choosing.
@@ -527,7 +527,7 @@ Each module lists its key features. The design step for each phase turns these i
 
 - Every tenant-owned table has `organization_id` and, where relevant, `school_id`, with foreign keys, RLS policies, and composite indexes that start with `school_id`.
 - Avoid PHP reserved words in model names: use `SchoolClass` or `Grade` rather than `Class`.
-- Key entities include organizations, legal_entities, bank_accounts, schools, users, school_user (memberships), roles, permissions, plans, subscriptions, invoices, partners, academic_years, terms, classes, sections, batches, subjects, class_subjects, students, **student_enrollments** (per year), guardians, guardian_student, staff, departments, designations, admission_enquiries, admission_applications, attendance_sessions and attendance_records, timetables and timetable_slots, substitutions, homework and homework_submissions, exams, exam_schedules, assessment_components, marks, grade_scales, report_cards, fee_heads, fee_structures, fee_installments, student_fee_demands, concessions, payments, payment_allocations, receipts, refunds, deposits, accounts (chart), journal_entries, journal_lines, vouchers, fiscal_periods, bank_statements, announcements, notifications, message_logs, vehicles, routes, stops, transport_allocations, hostels, rooms, hostel_allocations, books, book_copies, library_transactions, inventory_items, stock_movements, vendors, purchase_orders, assets, salary_components, salary_structures, payroll_runs, payslips, leave_types, leave_requests, certificates, visitors, documents, document_templates, custom_fields, approval_requests, service_requests, compliance_items, number_sequences, consents, and audit_logs.
+- Key entities include organizations, legal_entities, bank_accounts, schools, users, school_user (memberships), roles, permissions, plans, subscriptions, invoices, partners, academic_years, terms, classes, sections, batches, subjects, class_subjects, students, **student_enrollments** (per year), guardians, guardian_student, staff, departments, designations, admission_enquiries, admission_applications, attendance_sessions and attendance_records, timetables and timetable_slots, substitutions, homework and homework_submissions, exams, exam_schedules, assessment_components, marks, grade_scales, report_cards, fee_heads, fee_structures, fee_installments, student_fee_demands, concessions, payments, payment_allocations, receipts, refunds, deposits, accounts (chart), journal_entries, journal_lines, vouchers, fiscal_periods, bank_statements, announcements, notifications, message_logs _(decision 65: `messages`)_, vehicles, routes, stops, transport_allocations, hostels, rooms, hostel_allocations, books, book_copies, library_transactions, inventory_items, stock_movements, vendors, purchase_orders, assets, salary_components, salary_structures, payroll_runs, payslips, leave_types, leave_requests, certificates, visitors, documents, document_templates, custom_fields _(decision 19: a `custom_fields` column on each entity, with definitions in `custom_field_definitions`)_, approval_requests, service_requests, compliance_items, number_sequences, consents, and audit_logs.
 - **Money:** `NUMERIC(14,2)`, never floating point. Use `brick/money` for arithmetic.
 - **Do not store derived totals** that can drift. Calculate them, or cache them with clear invalidation. Account balances come from journal lines. The exception is posted financial documents (receipts, payslips, vouchers), which are immutable snapshots.
 - Soft deletes for master data. Financial and academic records are **never hard-deleted**; they are reversed or cancelled.
@@ -566,7 +566,7 @@ Each module lists its key features. The design step for each phase turns these i
 
 ### Code standards
 - **Backend:** thin controllers → Form Request → Service or Action class → Model. Policies for authorization, API Resources for output, Events and Listeners for side effects, Enums for statuses. No duplicated business logic.
-- **Frontend:** Options API components. API calls live in `src/api/<module>.js`. Pinia holds only shared state. Each module lives in `src/modules/<module>/{pages,components,routes.js,store.js}`. Avoid mixins; use plain helper modules.
+- **Frontend:** Options API components. API calls live in `src/api/<module>.js`. Pinia holds only shared state. Each module lives in `src/modules/<module>/{pages,components,routes.js,store.js}`. Avoid mixins; use plain helper modules. _(Changed by decision 30: one Laravel project, so `src/` is `resources/js/`.)_
 - Every list supports pagination, search, filters, and sorting on the server side.
 - Every screen handles the loading, empty, error, success, and no-permission states.
 - Consistent naming, documented public methods, no commented-out dead code
@@ -645,7 +645,7 @@ For **each phase**, deliver:
 10. **Fee ledger and accounting design:** demand, allocation, arrears, deposits, refunds, chart of accounts template, and posting rules, with worked examples in INR
 11. **Design of the platform engines** in Section 6
 12. **Integration plan:** payment gateways, SMS (DLT), WhatsApp, voice, email, FCM, biometric, GPS, each behind an adapter interface
-13. **Hosting plan:** the chosen provider, the Lite profile's Docker Compose layout, backup and restore procedure, and the monthly cost estimate
+13. **Hosting plan:** the chosen provider, the Lite profile's Docker Compose layout, backup and restore procedure, and the monthly cost estimate _(Changed by decision 28: provider deferred.)_
 14. **Capacity and data-volume model** with the partitioning and archiving plan
 15. **Compliance register:** each legal item, its source, the feature that covers it, and its review status
 16. **School onboarding checklist** with realistic lead times for DLT, WhatsApp, and gateway approvals
@@ -673,7 +673,7 @@ After approval, start **Phase 1a**.
 | Native app | Capacitor wrapping the Vue PWA |
 | First payment gateway | Razorpay, each school on its own merchant account |
 | PDF service | Gotenberg |
-| Hosting | Lite profile on DigitalOcean Bangalore |
+| Hosting | Lite profile on DigitalOcean Bangalore _(Changed by decision 28: deferred until the system runs locally.)_ |
 | Global search | PostgreSQL full-text first; a search engine when one school outgrows it |
 | Aadhaar | Last four digits only unless the school turns on full storage |
 | Late fee | None until the school configures a rule |
