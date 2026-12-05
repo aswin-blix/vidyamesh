@@ -1,0 +1,188 @@
+// Shared component styles.
+.vm-page-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+
+    h1 {
+        font-size: 1.375rem;
+        margin-bottom: 0.25rem;
+    }
+}
+
+.vm-stat-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    color: inherit;
+    text-decoration: none;
+
+    .vm-stat-value {
+        font-size: clamp(1.25rem, 1rem + 0.8vw, 1.75rem);
+        font-weight: 600;
+        line-height: 1.2;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+
+    &[href]:hover {
+        border-color: $vm-secondary;
+    }
+}
+
+.vm-table {
+    th {
+        font-weight: 600;
+        font-size: 0.8125rem;
+        color: var(--vm-muted);
+        white-space: nowrap;
+        background: $vm-background;
+    }
+
+    .vm-sort {
+        border: 0;
+        background: none;
+        padding: 0;
+        font: inherit;
+        color: inherit;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+}
+
+.vm-skeleton {
+    display: block;
+    height: 1rem;
+    border-radius: $border-radius-sm;
+    background: linear-gradient(90deg, $vm-border 25%, lighten($vm-border, 3%) 50%, $vm-border 75%);
+    background-size: 200% 100%;
+    animation: vm-shimmer 1.2s infinite;
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+}
+
+@keyframes vm-shimmer {
+    to {
+        background-position: -200% 0;
+    }
+}
+
+.vm-drawer {
+    position: fixed;
+    inset: 0 0 0 auto;
+    width: min(32rem, 100vw);
+    background: var(--vm-surface);
+    z-index: 1055;
+    display: flex;
+    flex-direction: column;
+    box-shadow: -0.5rem 0 2rem rgba(0, 0, 0, 0.15);
+
+    .vm-drawer-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 1.25rem;
+    }
+}
+
+.vm-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba($vm-text, 0.45);
+    z-index: 1050;
+}
+
+.vm-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1055;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 4rem 1rem 1rem;
+    overflow-y: auto;
+
+    .modal-content {
+        max-width: 32rem;
+        width: 100%;
+    }
+}
+
+.vm-calendar {
+    position: absolute;
+    z-index: 1060;
+    background: var(--vm-surface);
+    border: 1px solid var(--vm-border);
+    border-radius: $border-radius;
+    box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.12);
+    padding: 0.5rem;
+    width: 17rem;
+
+    table {
+        width: 100%;
+        text-align: center;
+    }
+
+    button.vm-day {
+        width: 2.1rem;
+        height: 2.1rem;
+        border: 0;
+        border-radius: 50%;
+        background: none;
+
+        &:hover {
+            background: $vm-background;
+        }
+
+        &.vm-selected {
+            background: $vm-primary;
+            color: #fff;
+        }
+
+        &.vm-today {
+            box-shadow: inset 0 0 0 1px $vm-secondary;
+        }
+
+        &:disabled {
+            color: #b5bdca;
+        }
+    }
+}
+
+.vm-dropzone {
+    border: 2px dashed #ced6e3;
+    border-radius: $border-radius;
+    padding: 1.5rem;
+    text-align: center;
+    background: var(--vm-surface);
+
+    &.vm-dragging {
+        border-color: $vm-secondary;
+        background: rgba($vm-secondary, 0.05);
+    }
+}
+
+.vm-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    display: inline-block;
+    vertical-align: -0.25em;
+    // Never squeezed when the text beside it wraps.
+    flex-shrink: 0;
+}
+
+.vm-link-card {
+    color: inherit;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+    &:hover,
+    &:focus-visible {
+        border-color: $vm-secondary;
+        box-shadow: 0 0.25rem 0.75rem rgba($vm-primary, 0.08);
+    }
+}

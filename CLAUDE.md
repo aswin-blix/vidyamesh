@@ -19,7 +19,7 @@ Read `docs/SPEC.md` (what to build), `docs/PLAN.md` (order and exit criteria), a
 ## Conventions
 
 - **Backend:** thin controller → Form Request → Action or Service → Model. Policies for authorization, API Resources for output, Events and Listeners for side effects, Enums for statuses.
-- **Frontend:** Vue Options API. API calls only in `src/api/<module>.js`. Pinia for shared state only. One folder per module under `src/modules/`. No mixins.
+- **Frontend:** Vue Options API, in `resources/js`. API calls only in `resources/js/api/<module>.js`. Pinia for shared state only. One folder per module under `resources/js/modules/`. No mixins.
 - **Names:** `SchoolClass`, never `Class`. Tables are plural snake_case. Public IDs are ULIDs in a `ulid` column; internal keys are `BIGINT`.
 - **Strings:** all user-facing text goes through vue-i18n or Laravel lang files.
 - **Time:** store UTC, show IST. Attendance dates, due dates, and holidays are date-only.
@@ -28,7 +28,48 @@ Read `docs/SPEC.md` (what to build), `docs/PLAN.md` (order and exit criteria), a
 
 ## Commands
 
-Filled in during Phase 1a, when the repository is scaffolded (test, lint, static analysis, local start).
+One Laravel project at the repository root; the Vue app is in `resources/js` (decision 30).
+
+- Start services: `docker compose up -d --wait`
+- Start the app: `php artisan serve` (and `npm run dev` while editing the web app)
+- Backend checks: `composer lint`, `composer analyse`, `composer test`
+- Frontend checks: `npm run lint`, `npm run i18n:check`, `npm run build && npm run size`
+- Browser journeys: `npm run build && npm run e2e` (Playwright, own server on port 8010 and database `vidyamesh_e2e`)
+- Fix code style: `vendor/bin/pint`
+
+Tests run on the PostgreSQL database `vidyamesh_test`, never SQLite, with the real database roles.
+
+## Tenancy in practice
+
+- A tenant model: `class Student extends Model implements TenantOwnedModel { use BelongsToSchool; use HasPublicId; }` (or `BelongsToOrganization`).
+- A tenant table: `TenantSchema::tenantTable('students', fn (Blueprint $t) => ...)`. A platform table: `TenantSchema::platformTable(...)`. Never `Schema::create`.
+- Never set `organization_id` or `school_id` yourself; the context fills them.
+- Dispatch jobs as a statement inside the context (`Job::dispatch(...);`), never as the return value of a closure.
+- Tenant cache: `TenantCache`, not the `Cache` facade.
+- Cross-tenant reads are only for `app/Platform/Console` actions, through the `platform` connection.
+- Migrations run as the owner role automatically; application code runs as a role that cannot bypass row-level security.
+
+## Identity in practice
+
+- Global identity tables (`users`, `user_devices`, `personal_access_tokens`, `login_events`) are read and written only by `app/Platform/Identity/Store` (decision 37). Everything else asks `UserDirectory`.
+- Signed-in routes use `auth:sanctum` then `member`. `member:personal` allows routes about the person themselves; `member:setup` lets platform staff in before two-step sign-in is on. Inside, the tenant context carries the user ID.
+- The web app uses a session cookie on the school's own address; the mobile app uses a token on `app.{base}` plus the `X-School` header (decision 38).
+- In tests, use `$this->browser($host)` for anything with a session: it keeps a cookie jar per browser. Plain `postJson` sends no cookies.
+- Demo data: `php artisan db:seed` (local only). People and passwords are in the README.
+
+## Screens in practice
+
+- Signed-in pages are children of `AppLayout` in `resources/js/router/index.js`. Route meta drives the shell: `title` (i18n key), `parent` (breadcrumbs), `nav: { icon, order }` (menu), `permission`, `feature`.
+- Build pages from `resources/js/components` (see the gallery at `/dev/components`): `DataTable` for lists, `AppDrawer`/`AppModal`, `confirmAction()` never `window.confirm`, `notifySuccess`/`notifyError`, `InrField` and `formatInr` for money, `DateField` for dates.
+- An unfinished feature gets a flag in `config/features.php` (off) and the screen checks `session.feature('name')`.
+- Every new string goes into `en.js`, `ta.js` and `hi.js`; `npm run i18n:check` fails otherwise.
+
+## Permissions in practice
+
+- A module declares its permissions in `app/Modules/<Module>/permissions.php` (name `module.resource.action`, levels, sensitive) with labels in `lang/en/permissions.php`, then adds them to `app/Platform/Access/role_templates.php` from `docs/architecture/08`. Run `php artisan access:sync`.
+- Routes check permissions with `->can(...)` or `can:module.resource.action`; record rules go in a policy extending `App\Platform\Access\Policies\Policy`.
+- Never check member types or role names in code; check permissions.
+- The screen reads `me.permissions`: `v-can="'x.y.z'"` on elements, `meta: { permission }` on routes.
 
 ## Keeping documents current
 

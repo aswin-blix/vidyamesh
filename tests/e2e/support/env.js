@@ -1,0 +1,27 @@
+/**
+ * The settings the end-to-end server runs with: its own database, Redis databases,
+ * key prefixes and log file, so a run never touches development data (decision 53).
+ */
+import { fileURLToPath } from 'node:url';
+
+export const PORT = 8010;
+export const BASE_DOMAIN = 'vidyamesh.localhost';
+// Absolute: `php artisan serve` runs from public/, where a relative path would be served to the web.
+export const LOG_FILE = fileURLToPath(new URL('../../../storage/logs/e2e.log', import.meta.url));
+
+export const E2E_ENV = {
+    APP_ENV: 'local',
+    APP_DEBUG: 'false',
+    DB_DATABASE: 'vidyamesh_e2e',
+    REDIS_DB: '4',
+    REDIS_CACHE_DB: '5',
+    REDIS_PREFIX: 'vidyamesh-e2e-database-',
+    CACHE_PREFIX: 'vidyamesh-e2e-cache-',
+    LOG_CHANNEL: 'single',
+    LOG_SINGLE_PATH: LOG_FILE,
+    MAIL_MAILER: 'log',
+};
+
+export const schoolUrl = (slug, path = '/') => `http://${slug}.${BASE_DOMAIN}:${PORT}${path}`;
+
+export const PASSWORD = 'Vidyamesh-Demo-2027';

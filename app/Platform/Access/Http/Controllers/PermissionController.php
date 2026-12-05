@@ -1,0 +1,36 @@
+<?php
+
+namespace App\Platform\Access\Http\Controllers;
+
+use App\Platform\Access\PermissionRegistry;
+use App\Platform\Access\PermissionResolver;
+use Illuminate\Http\JsonResponse;
+
+/** The permissions a role here can include, grouped by area, with whether you can give each one. */
+class PermissionController extends Controller
+{
+    public function index(PermissionRegistry $registry, PermissionResolver $resolver): JsonResponse
+    {
+        $level = $this->scope()->level;
+        $held = $resolver->permissions();
+
+        $groups = collect($registry->all())
+            ->filter(fn (array $p, string $name) => $registry->grantableAt($name, $level))
+            ->map(fn (array $p, string $name) => [
+                'name' => $name,
+                'module' => $p['module'],
+                'label' => __("permissions.{$name}"),
+                'sensitive' => $p['sensitive'],
+                'can_grant' => in_array($name, $held, true),
+            ])
+            ->groupBy('module')
+            ->map(fn ($items, string $module) => [
+                'module' => $module,
+                'label' => __("permissions.modules.{$module}"),
+                'permissions' => $items->values()->all(),
+            ])
+            ->values();
+
+        return response()->json(['data' => $groups]);
+    }
+}

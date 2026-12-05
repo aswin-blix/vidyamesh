@@ -1,0 +1,71 @@
+@import "tokens";
+
+// Bootstrap overrides, before Bootstrap is loaded.
+$primary: $vm-primary;
+$secondary: $vm-secondary;
+$success: $vm-success;
+$warning: $vm-warning;
+$danger: $vm-danger;
+$info: $vm-secondary;
+$body-bg: $vm-background;
+$body-color: $vm-text;
+$border-color: $vm-border;
+$secondary-color: $vm-muted;
+$font-family-sans-serif: $vm-font-family;
+$font-size-base: 0.9375rem;
+$headings-font-weight: 600;
+$headings-color: $vm-text;
+$border-radius: 0.5rem;
+$border-radius-sm: 0.375rem;
+$border-radius-lg: 0.75rem;
+$card-border-color: $vm-border;
+$card-cap-bg: $vm-surface;
+$input-border-color: #ced6e3;
+$input-focus-border-color: $vm-secondary;
+$focus-ring-color: rgba($vm-secondary, 0.35);
+$focus-ring-width: 0.2rem;
+$link-color: $vm-primary;
+$table-border-color: $vm-border;
+$enable-shadows: false;
+$min-contrast-ratio: 4.5;
+
+@import "bootstrap/scss/bootstrap";
+
+// Tokens as CSS variables, so a dark theme can be added by overriding them (spec, Section 9).
+:root {
+    --vm-surface: #{$vm-surface};
+    --vm-border: #{$vm-border};
+    --vm-muted: #{$vm-muted};
+    // A school's optional accent colour replaces this at run time.
+    --vm-accent: #{$vm-primary};
+    --vm-sidebar-width: #{$vm-sidebar-width};
+    --vm-topbar-height: #{$vm-topbar-height};
+}
+
+// Text in brand colours that are too light on white uses the darker shade (decision 54).
+.text-success { color: var(--bs-success-text-emphasis) !important; }
+.text-warning { color: var(--bs-warning-text-emphasis) !important; }
+.text-danger { color: var(--bs-danger-text-emphasis) !important; }
+
+// Visible focus for keyboard users on everything that can take it (WCAG 2.4.7).
+:focus-visible {
+    outline: 2px solid $vm-secondary;
+    outline-offset: 2px;
+}
+
+.card {
+    background: var(--vm-surface);
+}
+
+@import "shell";
+@import "components";
+
+// Messages after an action (vue3-toastify): brand colours, darkened so white text meets
+// WCAG AA contrast (decision 54).
+:root {
+    --toastify-color-success: #{shade-color($vm-success, 30%)};
+    --toastify-color-error: #{shade-color($vm-danger, 25%)};
+    --toastify-color-warning: #{shade-color($vm-warning, 60%)};
+    --toastify-color-info: #{$vm-primary};
+    --toastify-font-family: inherit;
+}

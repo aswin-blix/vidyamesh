@@ -87,42 +87,44 @@ Delivered in three review batches, because the later documents depend on decisio
 **Goal:** a user can log in to an empty workspace that is provably isolated from every other tenant, on a deployed server.
 
 ### M1 – Repository and delivery pipeline
-- [ ] Monorepo with `backend/`, `frontend/`, `infra/` as in the folder-structure document
-- [ ] Docker Compose for local development (PostgreSQL, Redis, Gotenberg, Mailpit, MinIO)
-- [ ] CI: Pint, Larastan, Pest, frontend lint, build, bundle-size budget, dependency audit
+- [x] One Laravel project with the Vue app in `resources/js`, plus `infra/` (decision 30)
+- [x] Docker Compose for local development (PostgreSQL, Redis, Gotenberg, Mailpit). _A local S3-compatible store is added in Phase 1b; MinIO no longer publishes Docker images._
+- [x] CI: Pint, Larastan, Pest, frontend lint, build, bundle-size budget, dependency audit _(workflow written; every check passes locally; it has not run on GitHub yet because there is no remote repository)_
 - [ ] Lite server provisioned; deploy on merge to `main`; backup and a first restore drill _(deferred: hosting is chosen after the system runs locally, decision 28; does not block M2–M5)_
-- [ ] Sentry and health check endpoint
+- [x] Sentry and health check endpoint _(Sentry is installed and stays off until a DSN is set)_
 
 ### M2 – Tenancy core
-- [ ] `organizations`, `schools`, `domains`, `access_scopes` tables
-- [ ] Tenant context, host resolution, database session settings
-- [ ] `tenantTable()` migration helper that adds columns, indexes, and RLS policies
-- [ ] Database roles (`owner`, `app`, `platform`)
-- [ ] Job, scheduler, cache, storage, and broadcast tenant handling
-- [ ] Isolation test suite and architecture tests (run in CI)
+- [x] `organizations`, `schools`, `domains`, `access_scopes` tables
+- [x] Tenant context, host resolution, database session settings
+- [x] `tenantTable()` migration helper that adds columns, indexes, and RLS policies
+- [x] Database roles (`owner`, `app`, `platform`)
+- [x] Job, scheduler, and cache tenant handling
+- [ ] Storage and broadcast tenant handling _(moved: built with the file storage service and Reverb in Phase 1b, and with users in M3; there is nothing to scope before then)_
+- [x] Isolation test suite and architecture tests (run in CI) _(`X-School` header tests added in M3; per-model API tests arrive with the first module)_
 
 ### M3 – Identity and login
-- [ ] Global `users`, memberships, devices and sessions
-- [ ] Staff password login, lockout, password reset
-- [ ] OTP login with rate limits (fake SMS driver)
-- [ ] TOTP 2FA with recovery codes
-- [ ] School/role switcher and cross-domain handoff
-- [ ] Mobile token login
+- [x] Global `users`, memberships, devices and sessions
+- [x] Staff password login, lockout, password reset
+- [x] OTP login with rate limits (fake SMS driver) _(SMS written to the log; decision 40)_
+- [x] TOTP 2FA with recovery codes _(required for platform scope; schools can require it per role since M4)_
+- [x] School/role switcher and cross-domain handoff
+- [x] Mobile token login _(API with `X-School`; the app itself is Phase 3)_
 
 ### M4 – Roles and permissions
-- [ ] Permission registry and seeding from the matrix
-- [ ] Role templates copied to each new school; custom roles
-- [ ] Permission resolver across platform, organization, and school scopes
-- [ ] Policy base classes; `v-can` directive and route guards
+- [x] Permission registry and seeding from the matrix _(all 30 default roles; each module adds its matrix cells when built, decision 45)_
+- [x] Role templates copied to each new school; custom roles
+- [x] Permission resolver across platform, organization, and school scopes
+- [x] Policy base classes; `v-can` directive and route guards
 
 ### M5 – App shell and component library
-- [ ] SCSS theme from the brand tokens; fonts with Indic fallbacks
-- [ ] Shell: sidebar, top bar, switchers, breadcrumbs, notification center placeholder behind a flag
-- [ ] DataTable, forms, modal, drawer, stat card, chart wrapper, uploader, date picker, INR input, state components, confirm dialog
-- [ ] i18n setup (English, Hindi), API client with interceptors
-- [ ] Playwright set up with the login journey
+- [x] SCSS theme from the brand tokens; fonts with Indic fallbacks _(Inter, Noto Sans Tamil and Noto Sans Devanagari, self-hosted; decision 49)_
+- [x] Shell: sidebar, top bar, switchers, breadcrumbs, notification center placeholder behind a flag _(search, notifications, approvals and the year switcher are flags in `config/features.php`, all off, so nothing is shown yet; decision 52)_
+- [x] DataTable, forms, modal, drawer, stat card, chart wrapper, uploader, date picker, INR input, state components, confirm dialog _(gallery at `/dev/components`, local only)_
+- [x] i18n setup (English, Hindi), API client with interceptors _(Tamil too; all three have the same keys, checked in CI; Tamil and Hindi still need a native reader's review)_
+- [x] Playwright set up with the login journey _(10 journeys: password, OTP, 2FA with recovery code, switcher and handoff, roles, phone drawer, Tamil; decision 53)_
 
 **Exit criteria:** two seeded organizations cannot see each other in any test; login, 2FA, switcher, and handoff pass end to end locally (and on the deployed server once hosting is chosen); component library documented on an internal page.
+_Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (three runs in a row). Switching role on the same address is covered by the PHP tests, since no demo person has two memberships on one address. The deployed-server part waits for hosting (decision 28)._
 
 ---
 

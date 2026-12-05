@@ -1,0 +1,120 @@
+import { createRouter, createWebHistory } from 'vue-router';
+import { useSessionStore } from '@/stores/session';
+
+/*
+| Signed-in pages live inside AppLayout. Their meta drives the shell:
+|   title       i18n key for the page title and breadcrumb
+|   parent      the route above this one in the breadcrumbs (default: home)
+|   nav         { icon, order } to show the page in the menu
+|   permission  needed to open it (and to see it in the menu)
+|   feature     a config/features.php flag that must be on
+*/
+const appRoutes = [
+    {
+        path: '',
+        name: 'home',
+        component: () => import('@/pages/HomePage.vue'),
+        meta: { title: 'nav.home', nav: { icon: 'home', order: 0 } },
+    },
+    {
+        path: 'access',
+        name: 'access',
+        component: () => import('@/pages/access/AccessPage.vue'),
+        meta: { title: 'nav.access', parent: 'home', nav: { icon: 'shield', order: 90 }, permission: 'access.role.view' },
+    },
+    {
+        path: 'account',
+        name: 'account',
+        component: () => import('@/pages/account/AccountPage.vue'),
+        meta: { title: 'nav.account', parent: 'home' },
+    },
+    {
+        path: 'dev/components',
+        name: 'gallery',
+        component: () => import('@/pages/dev/ComponentGallery.vue'),
+        meta: { title: 'nav.gallery', parent: 'home', nav: { icon: 'grid', order: 999 }, feature: 'gallery' },
+    },
+    {
+        path: 'no-access',
+        name: 'forbidden',
+        component: () => import('@/pages/ForbiddenPage.vue'),
+        meta: { title: 'forbidden.title', parent: 'home' },
+    },
+];
+
+const routes = [
+    {
+        path: '/',
+        component: () => import('@/app/layouts/AppLayout.vue'),
+        meta: { requiresAuth: true },
+        children: appRoutes,
+    },
+    {
+        path: '/sign-in',
+        name: 'sign-in',
+        component: () => import('@/pages/auth/SignIn.vue'),
+        meta: { guestOnly: true },
+    },
+    {
+        path: '/reset-password',
+        name: 'reset-password',
+        component: () => import('@/pages/auth/ResetPassword.vue'),
+    },
+    {
+        path: '/auth/handoff',
+        name: 'handoff',
+        component: () => import('@/pages/auth/HandoffLanding.vue'),
+    },
+    {
+        path: '/status',
+        name: 'system.status',
+        component: () => import('@/pages/SystemStatus.vue'),
+    },
+    {
+        path: '/:pathMatch(.*)*',
+        name: 'not-found',
+        component: () => import('@/pages/NotFound.vue'),
+    },
+];
+
+const router = createRouter({
+    history: createWebHistory(),
+    routes,
+});
+
+router.beforeEach(async (to) => {
+    if (!to.meta.requiresAuth && !to.meta.guestOnly) {
+        return true;
+    }
+
+    const session = useSessionStore();
+
+    if (!session.checked) {
+        try {
+            await session.refresh();
+        } catch {
+            // The server is unreachable; the status page says why.
+            return { name: 'system.status' };
+        }
+    }
+
+    if (to.meta.requiresAuth && !session.signedIn) {
+        return { name: 'sign-in', query: to.fullPath === '/' ? {} : { next: to.fullPath } };
+    }
+
+    if (to.meta.guestOnly && session.signedIn) {
+        return { name: 'home' };
+    }
+
+    if (to.meta.feature && !session.feature(to.meta.feature)) {
+        return { name: 'not-found', params: { pathMatch: to.path.slice(1).split('/') } };
+    }
+
+    if (to.meta.permission && !session.can(to.meta.permission)) {
+        return { name: 'forbidden' };
+    }
+
+    return true;
+});
+
+export default router;

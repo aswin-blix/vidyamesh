@@ -1,0 +1,59 @@
+<?php
+
+/*
+| Default roles (docs/architecture/08). Each new school receives a copy of the
+| school templates, each organization of the organization templates; the
+| platform has one copy of the platform templates. Schools can then edit them
+| and add their own.
+|
+| A template grants only permissions that are registered. Each module adds its
+| cells from the matrix when it is built (decision 45).
+|
+| assign_to: the role is given automatically with every membership of that type.
+*/
+
+return [
+    // Platform (used only on the admin host, with two-step sign-in)
+    'super_admin' => ['level' => 'platform', 'name' => 'Super Admin', 'description' => 'Runs the Vidyamesh platform.', 'permissions' => ['access.role.view', 'access.role.manage']],
+    'platform_support' => ['level' => 'platform', 'name' => 'Platform Support', 'description' => 'Helps schools; reads platform records.', 'permissions' => ['access.role.view']],
+    'platform_finance' => ['level' => 'platform', 'name' => 'Platform Finance', 'description' => 'Subscriptions, invoices and credit wallets.', 'permissions' => []],
+    'channel_partner' => ['level' => 'platform', 'name' => 'Channel Partner', 'description' => 'Sees only the schools it brought in.', 'permissions' => []],
+
+    // Organization (applies inside every school of the organization)
+    'chairman' => ['level' => 'organization', 'name' => 'Chairman / Trustee', 'description' => 'Reads every school of the organization; changes nothing.', 'permissions' => ['access.role.view']],
+    'group_admin' => ['level' => 'organization', 'name' => 'Group Admin', 'description' => 'Runs the organization: schools, shared settings, users and roles.', 'permissions' => ['access.role.view', 'access.role.manage']],
+
+    // School leadership
+    'principal' => ['level' => 'school', 'name' => 'Principal', 'description' => 'Leads the school; final approver for most workflows.', 'permissions' => ['access.role.view', 'access.role.manage']],
+    'vice_principal' => ['level' => 'school', 'name' => 'Vice Principal', 'description' => 'Supports the principal across the school.', 'permissions' => ['access.role.view']],
+    'school_admin' => ['level' => 'school', 'name' => 'School Admin', 'description' => 'Sets up and runs the school office: settings, people, users and roles.', 'permissions' => ['access.role.view', 'access.role.manage']],
+    'academic_coordinator' => ['level' => 'school', 'name' => 'Academic Coordinator', 'description' => 'Academics for the class groups assigned to them.', 'permissions' => []],
+
+    // Academic
+    'class_teacher' => ['level' => 'school', 'name' => 'Class Teacher', 'description' => 'Full access to their own section.', 'permissions' => []],
+    'subject_teacher' => ['level' => 'school', 'name' => 'Subject Teacher', 'description' => 'The sections and subjects they teach.', 'permissions' => []],
+    'exam_controller' => ['level' => 'school', 'name' => 'Exam Controller', 'description' => 'Exams, marks, results and report cards.', 'permissions' => []],
+    'librarian' => ['level' => 'school', 'name' => 'Librarian', 'description' => 'The library.', 'permissions' => []],
+    'counselor' => ['level' => 'school', 'name' => 'Counselor', 'description' => 'Student counselling; the only role that sees counselling notes.', 'permissions' => []],
+
+    // Finance
+    'accountant' => ['level' => 'school', 'name' => 'Accountant', 'description' => 'Fees, approvals and the books.', 'permissions' => []],
+    'cashier' => ['level' => 'school', 'name' => 'Cashier', 'description' => 'Collects fees in their own cashier session.', 'permissions' => []],
+    'auditor' => ['level' => 'school', 'name' => 'Auditor', 'description' => 'Reads fees, receipts and accounts, for a limited period.', 'permissions' => []],
+
+    // Operations
+    'receptionist' => ['level' => 'school', 'name' => 'Receptionist', 'description' => 'Front office: enquiries, visitors and registers.', 'permissions' => []],
+    'admission_counselor' => ['level' => 'school', 'name' => 'Admission Counselor', 'description' => 'Enquiries and applications.', 'permissions' => []],
+    'transport_manager' => ['level' => 'school', 'name' => 'Transport Manager', 'description' => 'Routes, vehicles and bus users.', 'permissions' => []],
+    'bus_conductor' => ['level' => 'school', 'name' => 'Bus Conductor', 'description' => 'Boarding on their own bus.', 'permissions' => []],
+    'hostel_warden' => ['level' => 'school', 'name' => 'Hostel Warden', 'description' => 'The hostel and its boarders.', 'permissions' => []],
+    'store_manager' => ['level' => 'school', 'name' => 'Store Manager', 'description' => 'Inventory and purchase.', 'permissions' => []],
+    'nurse' => ['level' => 'school', 'name' => 'Nurse', 'description' => 'The infirmary and medical records.', 'permissions' => []],
+    'gate_security' => ['level' => 'school', 'name' => 'Gate Security', 'description' => 'Visitors, gate passes and pickups.', 'permissions' => []],
+    'hr_manager' => ['level' => 'school', 'name' => 'HR Manager', 'description' => 'Staff records, leave and payroll.', 'permissions' => []],
+
+    // End users
+    'parent' => ['level' => 'school', 'name' => 'Parent / Guardian', 'description' => 'Their linked children, and only what the school has published.', 'permissions' => [], 'assign_to' => 'guardian'],
+    'student' => ['level' => 'school', 'name' => 'Student', 'description' => 'Their own records.', 'permissions' => [], 'assign_to' => 'student'],
+    'alumni' => ['level' => 'school', 'name' => 'Alumni', 'description' => 'Their own past records and alumni notices.', 'permissions' => []],
+];

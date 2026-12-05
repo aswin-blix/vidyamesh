@@ -1,0 +1,52 @@
+# Local development services. PHP and Node run on the host; see README.md.
+# Host ports are high numbers so they do not clash with services already installed on the machine.
+name: vidyamesh
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: vidyamesh_owner
+      POSTGRES_PASSWORD: secret
+      POSTGRES_DB: vidyamesh
+    ports:
+      - "${FORWARD_DB_PORT:-55432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infra/docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vidyamesh_owner -d vidyamesh"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${FORWARD_REDIS_PORT:-56379}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  gotenberg:
+    image: gotenberg/gotenberg:8
+    ports:
+      - "${FORWARD_GOTENBERG_PORT:-53000}:3000"
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "${FORWARD_MAILPIT_SMTP_PORT:-51025}:1025"
+      - "${FORWARD_MAILPIT_UI_PORT:-58025}:8025"
+
+  # A local S3-compatible store is added with the file storage service (Phase 1b).
+  # MinIO no longer publishes Docker images, so the replacement is chosen then.
+
+volumes:
+  postgres-data:
+  redis-data:

@@ -1,0 +1,51 @@
+import { createHmac } from 'node:crypto';
+import { readFileSync, existsSync } from 'node:fs';
+import { expect } from '@playwright/test';
+import { LOG_FILE, PASSWORD, schoolUrl } from './env.js';
+
+export async function signInWithPassword(page, slug, login, password = PASSWORD) {
+    await page.goto(schoolUrl(slug, '/sign-in'));
+    await page.getByLabel('Mobile number or email').fill(login);
+    await page.getByLabel('Password', { exact: true }).fill(password);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+}
+
+/** The last sign-in code texted to this number, read from the e2e server's log. */
+export async function lastOtp(mobileEnding) {
+    let code = null;
+    await expect.poll(() => {
+        if (!existsSync(LOG_FILE)) return null;
+        const lines = readFileSync(LOG_FILE, 'utf8').split('\n').filter((l) => l.includes(mobileEnding));
+        code = lines.at(-1)?.match(/(\d{6}) is your Vidyamesh sign-in code/)?.[1] ?? null;
+        return code;
+    }, { timeout: 10_000 }).not.toBeNull();
+    return code;
+}
+
+function base32Decode(text) {
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+    let bits = '';
+    for (const char of text.replace(/=+$/, '').toUpperCase()) {
+        bits += alphabet.indexOf(char).toString(2).padStart(5, '0');
+    }
+    const bytes = [];
+    for (let i = 0; i + 8 <= bits.length; i += 8) bytes.push(parseInt(bits.slice(i, i + 8), 2));
+    return Buffer.from(bytes);
+}
+
+/** A six-digit authenticator code (RFC 6238, SHA-1, 30-second steps). */
+export function totp(secret, time = Date.now()) {
+    const counter = Buffer.alloc(8);
+    counter.writeBigUInt64BE(BigInt(Math.floor(time / 1000 / 30)));
+    const hmac = createHmac('sha1', base32Decode(secret)).update(counter).digest();
+    const offset = hmac[hmac.length - 1] & 0x0f;
+    const value = (hmac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000;
+    return String(value).padStart(6, '0');
+}
+
+export async function signOut(page) {
+    await page.getByRole('button', { name: 'Your account and settings' }).click();
+    await page.locator('.dropdown-menu').getByRole('button', { name: 'Sign out' }).click();
+    // The screen moves to the sign-in page once the server has ended the session.
+    await expect(page).toHaveURL(/\/sign-in/);
+}
