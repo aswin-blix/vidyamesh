@@ -3,6 +3,8 @@
 namespace App\Platform\Audit\Concerns;
 
 use App\Platform\Audit\AuditLogger;
+use App\Platform\CustomFields\Contracts\HasCustomFieldValues;
+use App\Platform\CustomFields\CustomFields;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -77,6 +79,14 @@ trait Auditable
             }
         }
 
+        if ($this instanceof HasCustomFieldValues && in_array('custom_fields', $tracked, true)) {
+            [$old, $new, $sensitive] = $this->expandCustomFields($this->customFieldEntity(), $old, $new, $sensitive);
+
+            if ($action === 'updated' && $old === [] && $new === []) {
+                return;
+            }
+        }
+
         app(AuditLogger::class)->record(
             event: AuditLogger::subjectType($this).'.'.$action,
             subject: $this,
@@ -85,5 +95,46 @@ trait Auditable
             sensitive: $sensitive,
             label: $this->auditLabel(),
         );
+    }
+
+    /**
+     * Log each custom field as `custom_fields.{key}`, only the ones that changed, and hide
+     * the values of sensitive fields (docs/architecture/11, section 2).
+     *
+     * @param  ?array<string, mixed>  $old
+     * @param  ?array<string, mixed>  $new
+     * @param  list<string>  $sensitive
+     * @return array{0: ?array<string, mixed>, 1: ?array<string, mixed>, 2: list<string>}
+     */
+    private function expandCustomFields(string $entity, ?array $old, ?array $new, array $sensitive): array
+    {
+        $before = null;
+        $after = null;
+        if ($old !== null) {
+            $before = CustomFields::decode($old['custom_fields'] ?? null);
+            unset($old['custom_fields']);
+        }
+        if ($new !== null) {
+            $after = CustomFields::decode($new['custom_fields'] ?? null);
+            unset($new['custom_fields']);
+        }
+
+        foreach (array_unique([...array_keys($before ?? []), ...array_keys($after ?? [])]) as $key) {
+            if ($before !== null && $after !== null && ($before[$key] ?? null) == ($after[$key] ?? null)) {
+                continue;
+            }
+            if ($before !== null) {
+                $old["custom_fields.{$key}"] = $before[$key] ?? null;
+            }
+            if ($after !== null) {
+                $new["custom_fields.{$key}"] = $after[$key] ?? null;
+            }
+        }
+
+        foreach (app(CustomFields::class)->sensitiveKeys($entity) as $key) {
+            $sensitive[] = "custom_fields.{$key}";
+        }
+
+        return [$old, $new, $sensitive];
     }
 }

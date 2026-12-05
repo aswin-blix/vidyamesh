@@ -29,6 +29,12 @@ const appRoutes = [
         meta: { title: 'nav.approvals', parent: 'home', nav: { icon: 'inbox', order: 20 }, feature: 'approvals' },
     },
     {
+        path: 'settings/custom-fields',
+        name: 'custom-fields',
+        component: () => import('@/pages/settings/CustomFieldsPage.vue'),
+        meta: { title: 'nav.customFields', parent: 'home', nav: { icon: 'columns', order: 90 }, permission: 'custom_fields.field.view', feature: 'custom_fields' },
+    },
+    {
         path: 'audit-log',
         name: 'audit',
         component: () => import('@/pages/audit/AuditLogPage.vue'),

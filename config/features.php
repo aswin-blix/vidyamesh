@@ -16,6 +16,10 @@ return [
     // The approvals inbox. Arrives with the first module that needs approval.
     'approvals' => (bool) env('FEATURE_APPROVALS', false),
 
+    // Settings → Custom fields. Arrives with the first module that registers an entity
+    // for custom fields (students, Phase 2); until then there is nothing to add fields to.
+    'custom_fields' => (bool) env('FEATURE_CUSTOM_FIELDS', false),
+
     // The academic year switcher. Arrives with academic years.
     'academic_year' => (bool) env('FEATURE_ACADEMIC_YEAR', false),
 

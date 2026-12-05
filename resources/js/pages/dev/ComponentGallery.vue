@@ -95,6 +95,11 @@
         </GallerySection>
 
         <!-- Data table -->
+        <GallerySection id="g-customFields" :title="$t('gallery.sections.customFields')" usage="<CustomFieldInputs v-model=&quot;record.custom_fields&quot; :fields=&quot;fetchCustomFields(entity)&quot; entity :errors />">
+            <CustomFieldInputs v-model="customValues" :fields="customFieldSamples" entity="gallery" :errors="customErrors" />
+            <pre class="small bg-body-tertiary p-2 rounded mb-0" aria-live="polite">{{ JSON.stringify(customValues) }}</pre>
+        </GallerySection>
+
         <GallerySection id="g-table" :title="$t('gallery.sections.table')" usage="<DataTable :columns :rows :total :page :per-page :sort :loading :error caption selectable exportable storage-key @update:page @update:sort @export> + #filters #bulk-actions #cell-key #empty">
             <DataTable
                 :columns="tableColumns"
@@ -166,6 +171,7 @@ import EmptyState from '@/components/feedback/EmptyState.vue';
 import ErrorState from '@/components/feedback/ErrorState.vue';
 import LoadingState from '@/components/feedback/LoadingState.vue';
 import NoPermission from '@/components/feedback/NoPermission.vue';
+import CustomFieldInputs from '@/components/form/CustomFieldInputs.vue';
 import DateField from '@/components/form/DateField.vue';
 import FileUploader from '@/components/form/FileUploader.vue';
 import FormErrors from '@/components/form/FormErrors.vue';
@@ -194,7 +200,7 @@ const LAST = ['Venkatesan', 'Subramanian', 'Krishnan', 'Natarajan', 'Raman', 'Pi
 export default {
     name: 'ComponentGallery',
     components: {
-        AppDrawer, AppDropdown, AppIcon, AppModal, AppTabs, ChartWrapper, DataTable, DateField, EmptyState, ErrorState,
+        AppDrawer, AppDropdown, AppIcon, AppModal, AppTabs, ChartWrapper, CustomFieldInputs, DataTable, DateField, EmptyState, ErrorState,
         FileUploader, FormErrors, GallerySection, InrField, LoadingState, NoPermission, PageHeader, SelectField, StatCard, TextField,
     },
     data() {
@@ -206,8 +212,20 @@ export default {
             status: i % 3 === 0 ? 'Due' : 'Paid',
         }));
         return {
-            sections: ['layout', 'states', 'overlays', 'tabs', 'forms', 'table', 'charts', 'format', 'icons'],
+            sections: ['layout', 'states', 'overlays', 'tabs', 'forms', 'customFields', 'table', 'charts', 'format', 'icons'],
             icons: ICON_NAMES,
+            // File fields upload into the entity's own category, so they are left out of this sample.
+            customFieldSamples: [
+                { key: 'house', label: 'House', label_local: 'இல்லம்', type: 'choice', is_required: true, archived: false, options: [{ value: 'bharathi', label: 'Bharathi', label_local: 'பாரதி' }, { value: 'tagore', label: 'Tagore', label_local: 'தாகூர்' }] },
+                { key: 'bus_stop', label: 'Bus stop', label_local: null, type: 'text', is_required: false, archived: false, options: null },
+                { key: 'distance_km', label: 'Distance from school (km)', label_local: null, type: 'number', is_required: false, archived: false, options: null },
+                { key: 'baptism_on', label: 'Date of baptism', label_local: null, type: 'date', is_required: false, archived: false, options: null },
+                { key: 'uses_bus', label: 'Uses the school bus', label_local: null, type: 'yes_no', is_required: false, archived: false, options: null },
+                { key: 'clubs', label: 'Clubs', label_local: null, type: 'multi_choice', is_required: false, archived: false, options: [{ value: 'eco', label: 'Eco club', label_local: null }, { value: 'chess', label: 'Chess', label_local: null }, { value: 'robotics', label: 'Robotics', label_local: null }] },
+                { key: 'remarks', label: 'Remarks', label_local: null, type: 'long_text', is_required: false, archived: false, options: null },
+            ],
+            customValues: { house: 'tagore', bus_stop: 'Anna Nagar West' },
+            customErrors: { 'custom_fields.distance_km': ['Distance from school (km) must be a number.'] },
             modalOpen: false,
             drawerOpen: false,
             confirmResult: null,

@@ -8,6 +8,7 @@ use App\Platform\Approvals\Http\Controllers\ApprovalController;
 use App\Platform\Approvals\Http\Controllers\DelegationController;
 use App\Platform\Approvals\Http\Controllers\WorkflowController;
 use App\Platform\Audit\Http\Controllers\AuditLogController;
+use App\Platform\CustomFields\Http\Controllers\CustomFieldController;
 use App\Platform\Files\Http\Controllers\FileController;
 use App\Platform\Identity\Http\Controllers\DeviceController;
 use App\Platform\Identity\Http\Controllers\LoginController;
@@ -112,6 +113,19 @@ Route::middleware('tenant')->group(function () {
     Route::middleware(['auth:sanctum', 'member'])->prefix('approval-workflows')->name('approval-workflows.')->group(function () {
         Route::get('/', [WorkflowController::class, 'index'])->middleware('can:approvals.workflow.view')->name('index');
         Route::put('/{key}', [WorkflowController::class, 'update'])->middleware('can:approvals.workflow.edit')->name('update');
+    });
+
+    // Custom fields per entity. Forms read them with the entity's own view permission.
+    Route::middleware(['auth:sanctum', 'member'])->prefix('custom-fields')->name('custom-fields.')->group(function () {
+        Route::get('/', [CustomFieldController::class, 'entities'])->middleware('can:custom_fields.field.view')->name('entities');
+        Route::get('/{entity}', [CustomFieldController::class, 'index'])->name('index');
+        Route::middleware('can:custom_fields.field.manage')->group(function () {
+            Route::post('/{entity}', [CustomFieldController::class, 'store'])->name('store');
+            Route::put('/{entity}/order', [CustomFieldController::class, 'reorder'])->name('reorder');
+            Route::put('/{entity}/{field}', [CustomFieldController::class, 'update'])->name('update');
+            Route::post('/{entity}/{field}/archive', [CustomFieldController::class, 'archive'])->name('archive');
+            Route::post('/{entity}/{field}/restore', [CustomFieldController::class, 'restore'])->name('restore');
+        });
     });
 
     // Files. Who may upload is set by each file category; who may read, by the record the file belongs to.

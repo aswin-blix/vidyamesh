@@ -7,6 +7,7 @@
             class="form-select"
             :class="{ 'is-invalid': error }"
             :required="required"
+            :disabled="disabled"
             :aria-invalid="error ? 'true' : null"
             :aria-describedby="error ? `${id}-error` : (hint ? `${id}-hint` : null)"
             @change="$emit('update:modelValue', $event.target.value)"
@@ -33,6 +34,7 @@ export default {
         error: { type: String, default: null },
         hint: { type: String, default: null },
         required: { type: Boolean, default: false },
+        disabled: { type: Boolean, default: false },
     },
     emits: ['update:modelValue'],
     data() {

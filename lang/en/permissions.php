@@ -7,6 +7,7 @@ return [
         'audit' => 'Audit log',
         'sequences' => 'Number series',
         'approvals' => 'Approvals',
+        'custom_fields' => 'Custom fields',
     ],
     'access.role.view' => 'See roles and who holds them',
     'access.role.manage' => 'Create and change roles, and give them to people',
@@ -15,4 +16,6 @@ return [
     'sequences.series.edit' => 'Change the format of number series and move them forward',
     'approvals.workflow.view' => 'See who approves what, and above which amounts',
     'approvals.workflow.edit' => 'Change who approves what, and above which amounts',
+    'custom_fields.field.view' => 'See the extra fields this school has added to its forms',
+    'custom_fields.field.manage' => 'Add, change, order and remove the extra fields on forms',
 ];

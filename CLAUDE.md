@@ -78,6 +78,13 @@ Tests run on the PostgreSQL database `vidyamesh_test`, never SQLite, with the re
 - Do the real work only in the handler's `approved()` / `rejected()`, never before. If no step applies, the request is approved at once and the handler runs.
 - Turn on the `approvals` flag in `config/features.php` with the first workflow, and add a browser journey for it.
 
+## Custom fields in practice
+
+- An entity that takes custom fields: the model implements `HasCustomFieldValues` (`customFieldEntity()`), uses `HasCustomFields`, and its table has a nullable jsonb `custom_fields` column. Register it in the module's provider: `CustomFields::entity(new CustomFieldEntity('student', Student::class, 'students.title', viewPermission, editPermission, sensitivePermission))`. Turn on the `custom_fields` flag with the first one.
+- Fill from a request with `$record->fillCustomFields($request->input('custom_fields', []))`, never by assigning the column: it keeps sensitive and removed fields the form did not show. Output with `$record->customFieldValues()`.
+- To audit custom field changes, list `custom_fields` in `auditedFields()`; each field is logged separately and sensitive ones are hidden.
+- In forms, use `<CustomFieldInputs v-model="form.custom_fields" :fields entity :errors />` with `fetchCustomFields(entity)`.
+
 ## Permissions in practice
 
 - A module declares its permissions in `app/Modules/<Module>/permissions.php` (name `module.resource.action`, levels, sensitive) with labels in `lang/en/permissions.php`, then adds them to `app/Platform/Access/role_templates.php` from `docs/architecture/08`. Run `php artisan access:sync`.

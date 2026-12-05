@@ -82,6 +82,7 @@ abstract class TestCase extends BaseTestCase
 
         TenantSchema::tenantTable('probe_notes', function (Blueprint $table) {
             $table->string('body');
+            $table->jsonb('custom_fields')->nullable();
             $table->timestampsTz();
         });
 

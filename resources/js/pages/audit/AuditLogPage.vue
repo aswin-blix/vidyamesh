@@ -125,6 +125,7 @@ const KNOWN_EVENTS = [
     'number_series.updated', 'number_series.advanced',
     'approval.requested', 'approval.approved', 'approval.rejected', 'approval.cancelled', 'approval.expired', 'approval.escalated',
     'approval_workflow.updated', 'approval_delegation.created', 'approval_delegation.deleted',
+    'custom_field.created', 'custom_field.updated',
     'file.infected',
 ];
 const HIDDEN = '[hidden]';

@@ -3,6 +3,7 @@
 use App\Platform\Access\AccessServiceProvider;
 use App\Platform\Approvals\ApprovalsServiceProvider;
 use App\Platform\Audit\AuditServiceProvider;
+use App\Platform\CustomFields\CustomFieldsServiceProvider;
 use App\Platform\Files\FilesServiceProvider;
 use App\Platform\Identity\IdentityServiceProvider;
 use App\Platform\Sequences\SequencesServiceProvider;
@@ -18,4 +19,5 @@ return [
     SequencesServiceProvider::class,
     FilesServiceProvider::class,
     ApprovalsServiceProvider::class,
+    CustomFieldsServiceProvider::class,
 ];
