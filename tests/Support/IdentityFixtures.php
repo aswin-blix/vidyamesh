@@ -117,6 +117,24 @@ trait IdentityFixtures
         return $browser;
     }
 
+    /**
+     * Signs a platform person in on the admin address, with two-step sign-in on and the given
+     * platform roles.
+     *
+     * @param  list<string>  $roles
+     */
+    protected function signInToConsole(User $person, array $roles): Browser
+    {
+        $secret = $this->giveTwoFactor($person);
+        app(AssignRoles::class)->handle($this->membershipOf($person), $roles);
+
+        $browser = $this->browser(self::HOST_ADMIN);
+        $challenge = $browser->post('/api/v1/auth/login', ['login' => $person->email, 'password' => self::PASSWORD])->json('challenge');
+        $browser->post('/api/v1/auth/two-factor', ['challenge' => $challenge, 'code' => $this->totp($secret)])->assertOk();
+
+        return $browser;
+    }
+
     /** Turns on two-step sign-in directly. Returns the secret, for making codes. */
     protected function giveTwoFactor(User $user): string
     {

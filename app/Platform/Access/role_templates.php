@@ -14,9 +14,9 @@
 
 return [
     // Platform (used only on the admin host, with two-step sign-in)
-    'super_admin' => ['level' => 'platform', 'name' => 'Super Admin', 'description' => 'Runs the Vidyamesh platform.', 'permissions' => ['access.role.view', 'access.role.manage', 'audit.log.view']],
-    'platform_support' => ['level' => 'platform', 'name' => 'Platform Support', 'description' => 'Helps schools; reads platform records.', 'permissions' => ['access.role.view']],
-    'platform_finance' => ['level' => 'platform', 'name' => 'Platform Finance', 'description' => 'Subscriptions, invoices and credit wallets.', 'permissions' => []],
+    'super_admin' => ['level' => 'platform', 'name' => 'Super Admin', 'description' => 'Runs the Vidyamesh platform.', 'permissions' => ['access.role.view', 'access.role.manage', 'audit.log.view', 'platform.organization.view', 'platform.organization.manage']],
+    'platform_support' => ['level' => 'platform', 'name' => 'Platform Support', 'description' => 'Helps schools; reads platform records.', 'permissions' => ['access.role.view', 'platform.organization.view']],
+    'platform_finance' => ['level' => 'platform', 'name' => 'Platform Finance', 'description' => 'Subscriptions, invoices and credit wallets.', 'permissions' => ['platform.organization.view']],
     'channel_partner' => ['level' => 'platform', 'name' => 'Channel Partner', 'description' => 'Sees only the schools it brought in.', 'permissions' => []],
 
     // Organization (applies inside every school of the organization)

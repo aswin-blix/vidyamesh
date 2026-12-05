@@ -85,7 +85,7 @@ it('gives platform staff their platform roles on the admin address', function ()
     $challenge = $browser->post('/api/v1/auth/login', ['login' => 'meena@vidyamesh.example', 'password' => self::PASSWORD])->json('challenge');
     $browser->post('/api/v1/auth/two-factor', ['challenge' => $challenge, 'code' => $this->totp($secret)])
         ->assertOk()
-        ->assertJsonPath('data.permissions', ['access.role.manage', 'access.role.view', 'audit.log.view']);
+        ->assertJsonPath('data.permissions', ['access.role.manage', 'access.role.view', 'audit.log.view', 'platform.organization.manage', 'platform.organization.view']);
 });
 
 it('makes a member set up two-step sign-in when the school requires it for their role', function () {

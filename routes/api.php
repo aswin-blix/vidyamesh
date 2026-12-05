@@ -8,6 +8,9 @@ use App\Platform\Approvals\Http\Controllers\ApprovalController;
 use App\Platform\Approvals\Http\Controllers\DelegationController;
 use App\Platform\Approvals\Http\Controllers\WorkflowController;
 use App\Platform\Audit\Http\Controllers\AuditLogController;
+use App\Platform\Console\Http\Controllers\DomainController;
+use App\Platform\Console\Http\Controllers\OrganizationController;
+use App\Platform\Console\Http\Controllers\SchoolController;
 use App\Platform\CustomFields\Http\Controllers\CustomFieldController;
 use App\Platform\Documents\Http\Controllers\DocumentTemplateController;
 use App\Platform\Documents\Http\Controllers\GeneratedDocumentController;
@@ -182,6 +185,25 @@ Route::middleware('tenant')->group(function () {
 
     // Anyone holding a printed document can check it, without signing in.
     Route::get('/verify/{code}', VerificationController::class)->middleware('throttle:verify')->name('documents.verify');
+
+    // The Super Admin console (decision 72). Its permissions exist only at the platform scope, on the admin host.
+    Route::middleware(['auth:sanctum', 'member'])->prefix('platform')->name('platform.')->group(function () {
+        Route::middleware('can:platform.organization.view')->group(function () {
+            Route::get('/organizations', [OrganizationController::class, 'index'])->name('organizations.index');
+            Route::get('/organizations/{organization}', [OrganizationController::class, 'show'])->name('organizations.show');
+        });
+        Route::middleware('can:platform.organization.manage')->group(function () {
+            Route::post('/organizations', [OrganizationController::class, 'store'])->name('organizations.store');
+            Route::put('/organizations/{organization}', [OrganizationController::class, 'update'])->name('organizations.update');
+            Route::post('/organizations/{organization}/status', [OrganizationController::class, 'status'])->name('organizations.status');
+            Route::post('/organizations/{organization}/schools', [SchoolController::class, 'store'])->name('schools.store');
+            Route::put('/schools/{school}', [SchoolController::class, 'update'])->name('schools.update');
+            Route::post('/schools/{school}/domains', [DomainController::class, 'store'])->name('domains.store');
+            Route::post('/domains/{host}/verify', [DomainController::class, 'verify'])->name('domains.verify');
+            Route::post('/domains/{host}/primary', [DomainController::class, 'primary'])->name('domains.primary');
+            Route::delete('/domains/{host}', [DomainController::class, 'destroy'])->name('domains.destroy');
+        });
+    });
 
     // Files. Who may upload is set by each file category; who may read, by the record the file belongs to.
     Route::middleware(['auth:sanctum', 'member', 'throttle:uploads'])->prefix('files')->name('files.')->group(function () {

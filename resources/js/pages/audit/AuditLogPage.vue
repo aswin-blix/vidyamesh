@@ -127,6 +127,9 @@ const KNOWN_EVENTS = [
     'approval_workflow.updated', 'approval_delegation.created', 'approval_delegation.deleted',
     'custom_field.created', 'custom_field.updated',
     'file.infected',
+    'document_template.created', 'document_template.updated', 'generated_document.created', 'generated_document.updated',
+    'organization.created', 'organization.updated', 'organization.status_changed', 'school.created', 'school.updated',
+    'domain.added', 'domain.verified', 'domain.made_primary', 'domain.removed',
 ];
 const HIDDEN = '[hidden]';
 

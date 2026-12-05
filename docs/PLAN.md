@@ -145,8 +145,8 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 - [x] Document template engine with Gotenberg, QR verification page _(the editor screen stays behind the `documents` flag until the first module issues a document; Tamil amounts in words wait for a native reader)_
 
 ### M3 – Super Admin
-- [ ] Platform console (`admin` host), 2FA enforced
-- [ ] Organizations, schools, domains (including custom domain verification)
+- [x] Platform console (`admin` host), 2FA enforced
+- [x] Organizations, schools, domains (including custom domain verification) _(DNS is checked when staff press **Check now**; a scheduled re-check comes with sign-up in part C)_
 - [ ] Plans, feature flags, usage limits (sample plans), subscriptions, trial and suspension
 - [ ] Sign-up → verification → approval flow
 - [ ] Implementation tracker (go-live checklist)

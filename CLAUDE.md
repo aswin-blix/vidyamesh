@@ -103,6 +103,13 @@ Tests run on the PostgreSQL database `vidyamesh_test`, never SQLite, with the re
 - To audit custom field changes, list `custom_fields` in `auditedFields()`; each field is logged separately and sensitive ones are hidden.
 - In forms, use `<CustomFieldInputs v-model="form.custom_fields" :fields entity :errors />` with `fetchCustomFields(entity)`.
 
+## Console in practice
+
+- The Super Admin console is the same app on the `admin` host (decision 72). Code lives in `app/Platform/Console` (controllers in `Console/Http`), routes under `/api/v1/platform/*`, screens in `resources/js/pages/console`.
+- Read and write organizations, schools and domains only through the `platform` connection (`Organization::on('platform')`); find rows by `ulid` in the controller, not by route-model binding.
+- Permissions are `platform.<resource>.<action>`; every change is audited, and a status change needs a reason.
+- DNS goes through `DnsLookup`; tests bind `Tests\Support\FakeDns`. In tests, `$this->signInToConsole($person, ['super_admin'])` gives two-step sign-in and a signed-in browser on the admin host.
+
 ## Permissions in practice
 
 - A module declares its permissions in `app/Modules/<Module>/permissions.php` (name `module.resource.action`, levels, sensitive) with labels in `lang/en/permissions.php`, then adds them to `app/Platform/Access/role_templates.php` from `docs/architecture/08`. Run `php artisan access:sync`.

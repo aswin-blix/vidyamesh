@@ -3,6 +3,7 @@
 use App\Platform\Access\AccessServiceProvider;
 use App\Platform\Approvals\ApprovalsServiceProvider;
 use App\Platform\Audit\AuditServiceProvider;
+use App\Platform\Console\ConsoleServiceProvider;
 use App\Platform\CustomFields\CustomFieldsServiceProvider;
 use App\Platform\Documents\DocumentsServiceProvider;
 use App\Platform\Files\FilesServiceProvider;
@@ -24,4 +25,5 @@ return [
     CustomFieldsServiceProvider::class,
     MessagingServiceProvider::class,
     DocumentsServiceProvider::class,
+    ConsoleServiceProvider::class,
 ];

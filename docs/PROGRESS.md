@@ -3,7 +3,15 @@
 _Last updated: 05/12/2026_
 
 ## Current phase
-**Phase 1b – Platform**, M2 (platform engines, part 2). M1 is complete. M2 parts A (messaging pipeline), B (push and live updates) and C (document templates and the QR verification page) are done. Next: M3 (Super Admin console).
+**Phase 1b – Platform**, M2 (platform engines, part 2). M1 is complete. M2 is complete. M3 (Super Admin console, decision 72) is being built in parts A–F; part A (organizations, schools and domains) is done. Next: part B (plans, features, subscriptions, trial and suspension).
+
+### Phase 1b M3 so far
+- **Part A – organizations, schools and domains** (decision 72). The console is part of the same app on the `admin` host, under **Organizations** in the menu. Permissions `platform.organization.view` (Super Admin, Platform Support, Platform Finance) and `platform.organization.manage` (Super Admin). Code in `app/Platform/Console` (controllers under `Console/Http`); every read and write goes through the `platform` connection.
+  - A list with search (organization or school name or address) and status filter; a new organization is created with its first school in one step (billing name, GSTIN, billing address; school affiliation number and UDISE code).
+  - Organization details and billing can be changed; schools can be added and changed.
+  - A status change (active, grace, suspended, back to pending) needs a reason, which goes to the platform audit log. Suspending makes the schools read-only, as before.
+  - Custom domains: added per school, then verified by a CNAME to `domains.{base}` or a TXT record `_vidyamesh.{host}` holding a token, checked when staff press **Check now** (`DnsLookup`; tests use `FakeDns`). A verified domain can become the main address (used for verification links). Custom domains that are not the main address can be removed; platform addresses cannot.
+  - Every change is audited (`organization.*`, `school.*`, `domain.*`).
 
 ### Phase 1b M2 so far
 - **Messaging pipeline** (decisions 65, 66): tables `message_templates`, `message_batches`, `messages` and `notifications` (both partitioned by month), `notification_preferences`, `credit_wallets` and `credit_transactions` (append-only). The last two use a new table kind, `OrganizationOrSchool`: a school sees its own rows and its trust's. Modules declare messages in code with default wording in en, ta and hi. A send makes one batch and one queued job per person, on the `messaging` queue (`critical` for urgent ones). For each person, in order:
@@ -96,7 +104,11 @@ _Last updated: 05/12/2026_
   - English, Tamil and Hindi have the same 218 keys; `npm run i18n:check` (in CI) also fails on a key the code uses that English lacks
   - Playwright (decision 53): 10 journeys against a separate `vidyamesh_e2e` database, reset each run; added to CI
 
-## Test results (05/12/2026, local)
+## Test results (05/12/2026, local, M3 part A)
+- Pest: 301 passed (2155 assertions). Larastan level 8: no errors. Pint: passed. ESLint: no errors. Translations: 657 keys, same in en, ta and hi. Initial JavaScript 122.4 KB gzip (budget 250 KB).
+- Playwright: 16 passed, including a new console journey (Meena signs in with two-step, adds an organization with its school, adds a custom domain whose DNS is not there, removes it, and suspends the organization with a reason).
+
+## Earlier test results (05/12/2026, local)
 - Pest: 202 passed (885 assertions), of which 71 are isolation and architecture tests. Larastan level 8: no errors. Pint: passed. ESLint: no errors. Translations: 218 keys, same in en, ta and hi. Initial JavaScript 101.5 KB gzip (budget 250 KB). `composer audit` and `npm audit`: no advisories.
 - Playwright: 10 passed, three runs in a row (password sign-in, wrong password, parent one-time code, return to the page asked for, sign-out, two-step setup then sign-in with a recovery code, switcher handoff Chennai to Madurai with the roles page refused there, finding a person and changing their roles, phone drawer, Tamil).
 - Checked by hand in a browser: the shell at desktop and phone widths, the People table and drawer, the gallery, the account page, and the screen in Tamil.

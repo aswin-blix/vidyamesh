@@ -54,6 +54,19 @@ const appRoutes = [
         meta: { title: 'documents.editorTitle', parent: 'document-templates', permission: 'documents.template.view', feature: 'documents' },
     },
     {
+        path: 'console/organizations',
+        name: 'console-organizations',
+        component: () => import('@/pages/console/OrganizationsPage.vue'),
+        meta: { title: 'nav.organizations', parent: 'home', nav: { icon: 'users', order: 10 }, permission: 'platform.organization.view' },
+    },
+    {
+        path: 'console/organizations/:id',
+        name: 'console-organization',
+        component: () => import('@/pages/console/OrganizationPage.vue'),
+        props: true,
+        meta: { title: 'console.organization.title', parent: 'console-organizations', permission: 'platform.organization.view' },
+    },
+    {
         path: 'audit-log',
         name: 'audit',
         component: () => import('@/pages/audit/AuditLogPage.vue'),
