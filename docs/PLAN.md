@@ -158,6 +158,13 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 - [ ] School settings pages
 - [ ] Import and export framework (engine only; first importers arrive in Phase 2)
 
+### M5 – Module switches _(decision 80, confirmed 05/12/2026. Built before M4 part C, so everything school setup still adds is declared the new way)_
+- [x] Module manifests and registry (core or optional, requires, works with); each optional module is a plan flag _(part A)_
+- [x] The school's own choice (`school_feature_periods`; everything optional starts off) and **Settings → Modules**, behind the `modules` switch until the first optional module _(parts A and E)_
+- [x] Enforcement by ownership: permissions, routes _(part A)_, engine definitions _(part B)_, scheduled work, queued jobs, listeners, contracts between modules _(part C)_
+- [x] Switching on and off: requirements offered together, blocks and warnings, frozen data _(part D, with the API)_
+- [ ] Architecture tests, the switch-off suite over every optional module, and a browser journey _(tests and suite done in parts C and E; the browser journey comes with the first optional module, when the `modules` switch is turned on: before then the screen has nothing to show)_
+
 **Exit criteria:** the demo script shows sign-up to a configured, branded workspace; an impersonation session appears in the audit log; a templated PDF with Hindi text prints correctly.
 
 ---

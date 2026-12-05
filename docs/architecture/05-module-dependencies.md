@@ -4,7 +4,7 @@ Phase 0 deliverable 5. Which modules depend on which. An arrow from A to B means
 
 _Updated 05/12/2026 to match what is built (Phase 1a, Phase 1b M1–M2) and decisions 63–65, 71._
 
-The architecture tests (`tests/Arch/ArchTest.php`) enforce this diagram. Today they check the foundation only: `App\Platform` never uses `App\Modules`, and `App\Integrations` uses neither. No business module exists yet; each module adds its own rules when it is built, so that a dependency that is not in the diagram, or a cycle, fails the build.
+The architecture tests (`tests/Arch/ArchTest.php`) enforce this diagram: `App\Platform` never uses `App\Modules`, and `App\Integrations` uses neither. Between business modules, each module's `module.php` is the diagram (decision 80): the registry refuses a circle of requirements, and `tests/Feature/Modules/ModuleRulesTest.php` refuses a module that uses another one its manifest does not name, or uses more of it than its `Contracts` and `Events` (a core module's `Models` may also be read).
 
 ## 1. Diagram
 
@@ -148,3 +148,37 @@ Some needs run against the arrows. They are met with contracts and events so tha
 Foundation → School Setup → Students, Guardians, Staff → Accounting core → Fees → Attendance, Communication → Academics, Homework → Accounting statements → Examinations → the rest.
 
 This is the order in `PLAN.md`. Fees comes before attendance in the plan for a business reason (a school will not switch without fee collection), and the diagram shows nothing technical stops that order.
+
+## 5. Which modules a school can switch off
+
+**Status: confirmed by the product owner on 05/12/2026 (decision 80; design in document 11, Section 14). Each module's manifest carries its row when the module is built.**
+
+A **core** module is always on. An **optional** module starts off, and is on when the plan includes it and the school has switched it on. **Requires** is a hard need: the module cannot be on without it. **Works with** is a soft one: the module uses it when it is on and does without when it is off. The table in Section 2.2 does not yet tell the two apart; this one does.
+
+| Module | Kind | Requires | Works with | Without the "works with" module |
+|---|---|---|---|---|
+| School Setup | core | | | |
+| Students | core | | | |
+| Guardians | core | | | |
+| Staff | core | | | |
+| Accounting | optional | | | |
+| Fees | optional | | | |
+| Attendance | optional | | | |
+| Communication | optional | | | |
+| Academics | optional | | | |
+| Homework | optional | Academics | | |
+| Examinations | optional | Academics | Attendance, Fees | Report cards leave attendance out; hall tickets are never held back for dues |
+| Admissions | optional | | Fees | No application fee is taken |
+| Transport | optional | Fees | | |
+| Hostel | optional | Fees | | |
+| Library | optional | | Fees | Fines are recorded in the library and not charged to the student's ledger |
+| Inventory and Purchase | optional | | | |
+| HR and Payroll | optional | | Attendance | Loss of pay is entered by hand |
+| Pre-primary | optional | Attendance | | |
+| Front Office | optional | | | |
+| Website | optional | | Admissions | No public admission form |
+| Reports | core | | every module | Shows only the reports of modules that are on |
+
+A core module is never named under Requires, since it is always there.
+
+**Fees stands on its own.** A school can run its term fees (structures, term-wise installments, receipts) without using Accounting. The journal still gets every receipt from the first day (decision 4), because the posting service is a platform engine that is always on (document 11, Section 5), with the posting rules and a default chart of accounts beside it. The optional Accounting module is the bookkeeper's side: vouchers, statements, bank reconciliation and closing. A school that switches it on later finds its books already complete. The same holds for Inventory and Payroll. Where the posting rules and the default chart live is settled in the Phase 4a design (document 10).

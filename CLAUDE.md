@@ -115,6 +115,18 @@ Tests run on the PostgreSQL database `vidyamesh_test`, never SQLite, with the re
 - The console dashboard (decision 77) reads small platform tables live; a figure from a large tenant table (messages, later students or fees) is summarised nightly into a platform table, never counted across schools on each page load.
 - DNS goes through `DnsLookup`; tests bind `Tests\Support\FakeDns`. In tests, `$this->signInToConsole($person, ['super_admin'])` gives two-step sign-in and a signed-in browser on the admin host.
 
+## Modules in practice
+
+- Every folder under `app/Modules` has a `module.php`: `['key' => 'transport', 'kind' => 'optional'|'core', 'requires' => ['fees'], 'works_with' => []]` (decision 80; the table is document 05, Section 5). Its provider extends `App\Platform\Modules\ModuleServiceProvider` and puts everything in `declarations()` (it cannot override `boot()`): routes and every engine definition. What is defined there belongs to the module, so the engines leave it out and refuse it (`ModuleOff`, 403 `module_off`) where the module is off.
+- A module's routes go in its own `routes.php`, loaded with `$this->routes(__DIR__.'/routes.php')` in the provider, never in `routes/api.php`. That puts them behind `module:<key>`.
+- An optional module is already a plan flag of the same key; do not declare it in `plan_features.php`. A part of a module that a school may switch by itself is a flag there marked `'school' => true`, and a permission of that part names it: `'feature' => 'transport_gps'`.
+- Scheduled work for every school: `$this->everySchool('transport:reminders', 'purpose', fn (TenantContext $c) => …, fn ($event) => $event->dailyAt('07:00')->timezone('Asia/Kolkata'))`. Listeners: `$this->listen(Event::class, Listener::class)`. A contract for other modules: `$this->contract(DuesCheck::class, Answer::class, whenOff: NoDues::class)`. A module class never uses `Route`, `Event`, `Schedule`, `Artisan` or `SchoolFanOut` itself (architecture test); its jobs are dropped by the bus where it is off.
+- Unfinished work that must stop a switch-off (money, a waiting person): `$this->switchOffCheck(MyCheck::class)`, a `SwitchOffCheck` returning `SwitchOffFinding`s as blocks or warnings. Approvals still waiting are checked for every module already.
+- Another module is used only if `module.php` names it, and only through its `Contracts` and `Events` (a core module's `Models` may be read).
+- Never ask in a module's own code whether the module is on. Permissions and routes are closed by the platform; to ask about another module or a part, use `app(Modules::class)->enabled('key')`.
+- Everything optional starts off. Switch only through `Modules::switchOn()` / `switchOff($key, $reason)`; never write `school_feature_periods` yourself.
+- In tests, `$this->useProbeModules()` adds the test-only modules `probe` and `probe_extra`, and `$this->switchModule($school, 'probe')` switches one. A test that defines engine entries must remove them afterwards (see `tests/Feature/Modules/ModuleEnginesTest.php`).
+
 ## Plans in practice
 
 - A feature a plan can switch on or limit is declared beside the code that checks it: `app/Modules/<Module>/plan_features.php` (`'key' => ['kind' => 'flag'|'limit', 'default' => …]`), with a label under `plans.features.<key>` in `en.js`, `ta.js` and `hi.js`. `php artisan access:sync` adds it to every plan with its default (decision 73).

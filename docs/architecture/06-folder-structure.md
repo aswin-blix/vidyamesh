@@ -58,6 +58,8 @@ app/
 │   │   └── Rendering/           Twig sandbox, filters, amounts in words, Gotenberg client
 │   ├── Plans/                   Plan feature catalogue, Entitlements (what the current plan allows),
 │   │                            the organization's own subscription page (decision 73)
+│   ├── Modules/                 Module switches (decision 80): the module registry, which modules
+│   │                            are on for a school, the route gate, the provider modules extend
 │   ├── System/                  Health check, feature flags sent to the screen
 │   ├── Console/                 Super Admin console (decision 72): organizations, schools, domains,
 │   │   │                        plans and subscriptions, sign-ups, implementation tracker, starting
@@ -109,9 +111,11 @@ Modules/Fees/
 │   └── Resources/
 ├── Imports/             Importers and exporters for this module
 ├── Reports/
-├── FeesServiceProvider.php   Registers permissions, file categories, message templates, document types,
+├── FeesServiceProvider.php   Extends `ModuleServiceProvider`; in `declarations()` registers routes, file categories, message templates, document types,
 │                             workflows and custom field entities with the platform engines
-├── routes.php
+├── module.php           The module's key, core or optional, and what it requires and works with (decision 80)
+├── routes.php           Loaded only by the provider's `routes()`, which puts it behind `module:<key>`
+├── plan_features.php    Limits, and parts of the module a school can switch (decision 73, 80)
 └── permissions.php      The permissions this module defines (feeds the matrix and the role templates)
 ```
 
@@ -130,7 +134,7 @@ Tables are created with `TenantSchema::tenantTable()` or `platformTable()`, neve
 
 ### Routes
 
-All HTTP routes are in `routes/api.php` under `/api/v1`, grouped by area. Public routes (health, document verification, and later the admission form, pay-by-link and webhooks) sit in the same file outside the signed-in group. Super Admin routes are under `/api/v1/platform/*` and need platform permissions, which only exist on the `admin` host. `routes/web.php` returns the HTML shell for every other address. `routes/console.php` holds scheduled commands. When business modules arrive, each module's `routes.php` is loaded from `api.php`.
+All HTTP routes are in `routes/api.php` under `/api/v1`, grouped by area. Public routes (health, document verification, and later the admission form, pay-by-link and webhooks) sit in the same file outside the signed-in group. Super Admin routes are under `/api/v1/platform/*` and need platform permissions, which only exist on the `admin` host. `routes/web.php` returns the HTML shell for every other address. `routes/console.php` holds scheduled commands. A business module's routes are not there: they are in the module's own `routes.php`, loaded by its provider behind `module:<key>` (decision 80). A test refuses a module route anywhere else.
 
 ### Module boundary rules
 
@@ -139,6 +143,7 @@ Checked by `tests/Arch` where marked ✓; the rest are review rules until busine
 1. A module may **read** another module's models through relationships.
 2. A module may **change** another module's data only by calling that module's Actions or Contracts, or by raising an event the other module listens to. `Library` does not create fee rows; it calls `Fees\Contracts\ChargePoster`.
 3. ✓ `Platform/*` never depends on `Modules/*`.
+3a. ✓ A module never registers routes, listeners or scheduled work itself; only through `ModuleServiceProvider` (decision 80). It uses another module only if its `module.php` names it, through that module's `Contracts` and `Events`.
 4. ✓ `Integrations/*` never depends on `Platform` or `Modules`.
 5. Controllers contain no business logic and never touch models directly except through an Action or a query class.
 6. ✓ Only `Platform/Console`, `Platform/Identity/Store`, `DomainResolver` and `SchoolFanOut` may use the platform database connection (decisions 32, 37). No application code uses the owner connection.

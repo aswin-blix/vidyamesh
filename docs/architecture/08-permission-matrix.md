@@ -77,6 +77,7 @@ Cell format: actions, then scope. A dash means no access.
 |---|---|---|---|---|---|---|---|
 | **Setup** | | | | | | | |
 | School profile, branding, settings (custom fields: `custom_fields.field.*`) | VE | V | VCE | — | — | — | — |
+| Modules the school uses (decision 80) | VE | — | VE | — | — | — | — |
 | Academic years, terms, rollover | VCEA | V | VCE | V | — | — | V |
 | Classes, sections, subjects, batches | VCED | VCE | VCED | VCE grp | V sec | V sub | V |
 | Calendar and holidays | VCED | VCED | VCED | VCE | V | V | V |
@@ -243,6 +244,8 @@ The areas built so far and the keys they registered. "Row" is the matrix row the
 | `documents.template.view` | school | Number series, templates, workflows | Principal, Vice Principal, School Admin |
 | `documents.template.edit` | school | Number series, templates, workflows | Principal, School Admin |
 | `school.profile.view` | school | School profile, branding, settings | Principal, Vice Principal, School Admin (decision 78) |
+| `school.module.view` | school | Modules the school uses | Principal, School Admin (decision 80) |
+| `school.module.manage` | school | Modules the school uses | Principal, School Admin; switching off needs a reason, and is refused while another module needs it or work is unfinished (decision 80) |
 | `school.legal_entity.view` | organization, school | Schools, legal entities, bank accounts | Chairman, Group Admin; numbers masked (decision 79) |
 | `school.legal_entity.manage` | organization | Schools, legal entities, bank accounts | Group Admin (decision 79) |
 | `school.bank_account.manage` (sensitive; not during support sessions) | organization | Schools, legal entities, bank accounts | Group Admin; the password is asked again (decision 79) |

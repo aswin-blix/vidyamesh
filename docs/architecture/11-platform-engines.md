@@ -4,7 +4,7 @@ Phase 0 deliverable 11. The shared services every module uses (SPEC Section 6). 
 
 Updated 05/12/2026 to match what Phase 1b M1, M2 and M3 part B built (decisions 55 to 71, 73).
 
-Each engine lives in its own folder under `app/Platform/<Engine>/` (one Laravel project at the repository root, decision 30) and is used through a small class. A module declares what it needs from an engine in its own service provider (`Approvals::define`, `CustomFields::entity`, `MessageTemplates::define`, `DocumentTypes::define`, `FileCategories::define`, `Sequences::define`), and calls the engine from its Actions. Engines own their tables; no module writes them.
+Each engine lives in its own folder under `app/Platform/<Engine>/` (one Laravel project at the repository root, decision 30) and is used through a small class. A module declares what it needs from an engine in its own service provider, inside `declarations()` (`Approvals::define`, `CustomFields::entity`, `MessageTemplates::define`, `DocumentTypes::define`, `FileCategories::define`, `Sequences::define`, `GoLiveChecks::define`), and calls the engine from its Actions. What is declared there belongs to the module and is held back where the module is off (Section 14). Engines own their tables; no module writes them.
 
 | Engine | Section | Status |
 |---|---|---|
@@ -21,8 +21,9 @@ Each engine lives in its own folder under `app/Platform/<Engine>/` (one Laravel 
 | Parent service requests | 11 | Design |
 | Batch runs | 12 | Design |
 | Plans and features | 13 | Built, Phase 1b M3 part B (decision 73) |
+| Module switches | 14 | Built, Phase 1b M5 (decision 80). **Settings → Modules** behind the `modules` switch until the first optional module |
 
-Two switches decide whether a feature is on (Section 13): `config/features.php` says whether it is built yet (decision 52), and the organization's plan says whether it is included (decision 73).
+Two switches decide whether a feature is on (Section 13): `config/features.php` says whether it is built yet (decision 52), and the organization's plan says whether it is included (decision 73). Section 14 adds a third, the school's own choice, and one place that enforces all three for a whole module (decision 80, Phase 1b M5).
 
 For each engine: what it is for, how a module uses it, and the rules it enforces.
 
@@ -500,3 +501,123 @@ $limit = $plan->limit('vehicles');   // null when there is none
 - Built checks: schools (console, adding a school), `storage_gb` (upload start), `custom_domains` (adding a domain), `whatsapp` and `voice` (messaging pipeline).
 - Subscriptions and overrides can be read by the application role but changed only by the console (`TenantSchema::readOnlyForApplication`). The daily `subscriptions:advance` moves trials and paid periods to grace and then to expired (document 03, Section 11).
 - The console's home page shows the platform's figures (decision 77): small platform tables are read live, and message counts come from `platform_usage_days`, filled nightly by `usage:summarise`.
+
+---
+
+## 14. Module switches
+
+**Status: confirmed by the product owner on 05/12/2026 (decision 80); built as Phase 1b M5, parts A to E.**
+
+**Built (part A):** manifests and `ModuleRegistry`; each optional module as a plan flag; `school_feature_periods` and `Modules` (`enabled`, `available`, `switchOn`, `switchOff`); the permission gate in `PermissionResolver` and the role editor; the route gate `module:<key>` through `ModuleServiceProvider::routes()`; module and part keys in `/me`. School Setup is declared as a core module.
+
+**Built (part B):** engine definitions. A module's provider declares everything in `declarations()`, which the base provider runs inside `Ownership::declaring()`, so each document type, message template, workflow, custom field entity (with its file category), file category, number series and go-live check is recorded as the module's. Each registry leaves the module's entries out of its lists and throws `ModuleOff` (answered as 403 `module_off`) when one is used where the module is off. Outside a school nothing is held back. An issued document keeps its type's name on the public check (`DocumentTypes::declared`). A message already queued when its module went off is skipped with the reason `module_off`. A waiting approval of a module that is off leaves every inbox, is not escalated and cannot be decided, and carries on as it was when the module is back.
+
+**Built (part C):** background work. `everySchool($name, $purpose, $work, $when)` makes a scheduled command that visits only the schools using the module; `listen($event, $listener)` skips a listener where the module is off; `contract($contract, $answer, $whenOff)` binds the owner's answer or its answer for when it is off. The job bus has one pipe, `SkipJobsOfModulesOff`, which drops (logs, does not fail or retry) a job, or a queued listener, whose class sits in the folder of a module that is off in the job's school. The architecture test refuses a module class that uses `Route`, `Event`, `Schedule`, `Artisan` or `SchoolFanOut` itself, and a rules test refuses one module using another beyond its manifest (only its `Contracts` and `Events`, or a core module's `Models`).
+
+**Built (part D):** switching off and the API. `Modules::review()` gives what is on and needs the module, the blocks and the warnings; the platform blocks on the module's approvals still waiting, and a module adds its own with `switchOffCheck(Class::class)` (a `SwitchOffCheck` returning `SwitchOffFinding`s). `switchOff` is refused while anything blocks; `switchOnWithRequirements` switches on what is missing, nearest first, in one transaction. API under `/api/v1/school/modules` (`school.module.view`, `school.module.manage`, school addresses only): the list (on, available in the plan, since when, requires, works with, missing, needed by), `GET {key}/review`, `POST {key}/on` (`with_requirements`), `POST {key}/off` (`reason` required). A refusal answers 422 with `code` and the `modules` in the way, which the screen names. The answer of `Modules` is kept per tenant context, so nothing carries over between requests or jobs.
+
+**Built (part E):** **Settings → Modules** (`resources/js/pages/settings/ModulesPage.vue`): each module with its parts, on or off or not in the plan, since when, what it needs and works with; switching on offers what it needs; switching off shows the review, refuses while anything blocks and asks for a reason. It sits behind the `modules` build switch, off until the first optional module. The switch-off suite (`tests/Feature/Modules/SwitchOffSuiteTest.php`) runs over every optional module in the registry: off, none of its permissions is held, every route answers `module_off`, no engine definition is usable and its scheduled work visits no school; on, all of them are back. It was checked by hand that the suite fails when a route escapes the gate.
+
+**Waiting:** the browser journey for Settings → Modules, with the first optional module, when the `modules` switch is turned on.
+
+**For:** letting each school use only the modules it needs. The plan says what a school may use (Section 13); the school's own administrator then switches off what it does not want. A module that is off is off everywhere: screens, API, messages, documents, scheduled work.
+
+### 14.1 What is wrong today
+
+Section 13 decides well whether a feature is on. It does not enforce it for a whole module:
+
+| Gap | What would go wrong |
+|---|---|
+| Each check is written by hand inside one service (four today) | A module has dozens of routes; one is missed and stays open |
+| Permissions do not know about features | With Transport off, `transport.route.edit` still passes on the server; only the menu is hidden |
+| Engine registries are global (document types, message templates, workflows, custom field entities, number series, file categories, go-live checks) | A school without Transport still sees Transport's templates and workflows in Settings |
+| Scheduled work, queued jobs and listeners are not gated | Reminders and nightly runs keep going for a school that switched the module off |
+| No dependency rule | Hostel can be on while Fees, which it bills through, is off |
+| No rule for switching off with data | Nobody knows what happens to records, open approvals or unpaid charges |
+| The school app can only read overrides | A school administrator has nowhere to record a choice |
+
+### 14.2 The design in one paragraph
+
+A module becomes a declared thing with a key. Everything a module owns (permissions, routes, engine definitions, jobs, listeners, scheduled work, screens) is tied to that key **by where it is declared, not by a check someone must remember to write**. One class, `Modules`, answers "is this module on for this school?", and the platform's own choke points ask it. A module's own code never asks whether it is on.
+
+### 14.3 The manifest
+
+Every folder under `app/Modules/` has a `module.php`:
+
+```php
+// app/Modules/Examinations/module.php
+return [
+    'key' => 'examinations',
+    'kind' => 'optional',                    // 'core': always on, never listed as a switch
+    'requires' => ['academics'],             // cannot be on unless these are on
+    'works_with' => ['attendance', 'fees'],  // used when on; the module does without when off
+];
+```
+
+- `ModuleRegistry` reads the manifests at start-up and refuses an unknown key, a `requires` cycle, or a core module that requires an optional one.
+- Each optional module is automatically a plan flag with the same key, so it appears in the console's plans and overrides (Section 13) with no second declaration. Its label is `plans.features.<key>` as today.
+- A module may also have **parts** a school can switch on their own (say, GPS tracking inside Transport). A part is an ordinary flag in the module's `plan_features.php` marked `'school' => true`. Parts and modules use the same switch, the same table and the same rules.
+- The platform areas under `app/Platform/` are not modules and are always on.
+
+A module switch is not a setting. "Charge a late fee after 10 days" is a setting inside Fees (settings pages, M4 part E). A switch only says whether the module or part exists for this school.
+
+### 14.4 When a module is on
+
+All three must hold:
+
+1. **Built:** its build switch in `config/features.php` is on, or it has none (decision 52).
+2. **In the plan:** the plan's value, replaced by an organization override, replaced by a school override (decision 73, unchanged). An organization with no subscription is not limited.
+3. **Chosen by the school:** the school has switched it on, and everything it `requires` is on.
+
+**Everything optional starts off.** A new school chooses its modules in the setup wizard and can change them later in **Settings → Modules**. A module the plan gains later appears there as available, not as on. Core modules are always on and are never listed.
+
+The school's choice is a new school table, `school_feature_periods`: one row for each stretch of time a feature was on (feature, switched on at and by whom, switched off at and by whom, reason). A feature is on while it has a row with no end. The table is therefore both the switch and its history, which is what charging by modules used will need; that pricing belongs to SaaS billing, which is not in any phase yet, so nothing is charged by it today. The school can only choose among what the plan gives. The plan's tables stay read-only to the application role.
+
+`Modules::enabled('transport')` and `Modules::all()` work this out once per request from the entitlement snapshot plus one small query.
+
+### 14.5 Where it is enforced
+
+| What | How it is tied to the module | What happens when off |
+|---|---|---|
+| Permissions | The file's folder (`app/Modules/Transport/permissions.php`), not the name's first word as today. A permission of a part names it: `'feature' => 'transport_gps'` | `PermissionResolver` leaves them out, in the same place it already leaves out permissions during a support session. So every `can:` route, every policy, `me.permissions`, `v-can` and the menu close together. The role editor does not list them; roles keep their grants for when the module returns |
+| Routes | A module's routes are loaded only by its provider's `routes()` helper, which wraps them in `module:<key>` | Refused with 403 and the code `module_off`; a public page (admission form) answers 404. This also covers routes that have no permission, such as a parent's own pages under `member:personal` |
+| Engine definitions | A module's provider extends `ModuleServiceProvider`; whatever it defines while it boots is recorded as that module's | Lists for a school leave them out (templates, workflows, custom field entities, series, file categories). Using one is refused: documents, approvals, sequences and uploads throw `ModuleOff`; messaging skips with the reason `module_off`, beside today's `not_in_plan` |
+| Scheduled work | Declared with the provider's `schedule()` helper; per-school work already goes through `SchoolFanOut` | The fan-out skips schools where the module is off |
+| Queued jobs | The job's namespace (`App\Modules\Transport\…`), read where the tenant context is already put back on the worker (`TenantQueueBridge`) | Dropped with a log line, not failed and retried |
+| Listeners | Registered with the provider's `listen()` helper, never `Event::listen` directly | Not called. A withdrawn student still raises `StudentWithdrawn`; Transport's listener is simply skipped |
+| Contracts between modules (`ChargePoster`, `DuesCheck`, metrics) | The owner declares the contract together with its answer for "I am off" (no dues, no figures) | A module that `works_with` the owner gets that answer. A module that `requires` the owner can never see it off |
+| Go-live checks (decision 79) | Defined in the module's provider | Shown as "not used" and not counted against go-live |
+| Screens | `/me` lists module and part keys in `features`, as it lists plan flags today. Routes in `resources/js/modules/<module>/` get `meta.feature` from their folder | Menu items, pages, dashboard cards and report entries of the module are not shown. `session.feature()` and the router guard need no change |
+| Mobile app | The same `/me` | The same |
+
+### 14.6 Switching off, and on again
+
+- **Off means hidden and frozen.** No screens, no API, no new records, no messages, no scheduled work. Nothing is deleted or changed (rule 7). Switching on brings everything back as it was.
+- **Refused while something needs it.** Switching off Fees while Hostel is on is refused, and the message names Hostel. Switching on Hostel while Fees is off offers both together ("Hostel needs Fees. Switch on both?") and does nothing until the person agrees. Nothing is switched on or off silently on the school's behalf.
+- **Unfinished work blocks; everything else warns.** A module declares a `SwitchOffCheck` (like a go-live check) that looks at the school's records and returns two lists, shown before the switch:
+  - **Blocks** are work someone started that would be left hanging halfway, where money or a waiting person is involved: an approval still waiting (decide or withdraw it), a batch run in progress (let it finish or cancel it), a payment started and not yet settled, a document run half issued. The switch is refused until each is cleared, and the screen links to each one.
+  - **Warnings** are what will stop: reminders, recurring charges, what parents and staff will no longer see, how many records will be frozen. The person reads them and confirms with a reason.
+  - A module with no check has nothing in flight and switches off at once.
+- **Money coming in is always recorded.** A payment provider's notice for a module that is off is still accepted and recorded, never refused, so no payment is lost. These callback routes are the one exception to the route gate, and the architecture test lists them by name.
+- **Money already charged stays owed.** A charge another module posted is a row in the Fees ledger (rule 8), so it stays due and can be collected or cancelled in Fees. Only new charges stop.
+- **Issued documents stay verifiable.** The public verification page does not depend on the module.
+- **The data can always be taken out.** The school's full export (import and export framework, M4 part F) includes modules that are off.
+- **When the plan takes a module away** (downgrade, lapse, override), it is off at once whatever the checks say; console staff see the same blocks as warnings. Work in flight is frozen, not lost: waiting approvals keep their place and their deadline clock stops until the module is back. The school's own choice is left alone, so the module returns as the school had it when the plan includes it again.
+- **Who:** `school.module.view` and `school.module.manage` (Principal and School Admin), on **Settings → Modules**. Every change is audited. Support staff signed in as someone may do it; the audit entry names them.
+
+### 14.7 How it is proved
+
+- **Architecture tests:** every folder under `app/Modules` has a manifest; no module route exists outside `routes()`; no module calls `Event::listen` or the scheduler directly; a module uses another module's classes only if the manifest lists it, and then only its contracts and events. This last rule is the dependency check document 05 has been waiting for.
+- **One switch-off suite for all modules.** For each optional module in turn: switch it off, then check that every one of its routes is refused, none of its permissions is in `/me`, none of its definitions is in any engine list, its jobs and scheduled work do nothing, and nothing it `works_with` breaks; switch it on and check everything is back. The suite reads the registry, so a new module is covered the day it is added, with no new test.
+- **One browser journey:** the School Admin switches a module off, its menu item goes, its address is refused, and it returns when switched on.
+- Until the first optional module exists (Phase 2), the suite runs against a test-only module, as the isolation tests do with their test-only tables, and **Settings → Modules** stays behind a `modules` build switch, because an empty list is a dead page (rule 2).
+
+### 14.8 What changes in code that exists
+
+Small, and all in the platform: `PermissionRegistry` takes the module from the folder; `PermissionResolver`, `SchoolFanOut`, `TenantQueueBridge`, `Features::all()` and the six engine registries ask `Modules`; `SchoolSetupServiceProvider` extends `ModuleServiceProvider` and gets a manifest (`core`). The four hand-written checks of Section 13 stay; they are limits and channel flags, not modules.
+
+### 14.9 Not settled
+
+- **Charging by modules used.** The on and off periods are recorded from the first day; prices per module and the invoice belong to SaaS billing.
+- **Reports across modules.** Each report will declare the modules it reads and is hidden when a required one is off; the rule for a report that merely gets thinner is decided report by report.
+- **Organization-wide choice.** A Group Admin switching a module for all their schools at once is left out; the console's organization override already does it on request.

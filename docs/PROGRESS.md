@@ -1,9 +1,61 @@
 # Progress
 
-_Last updated: 05/12/2026_
+_Last updated: 06/12/2026_
 
 ## Current phase
-**Phase 1b – Platform**, M4 (school setup) has started. M1, M2 and M3 are done. M4 (decision 78) is the first business module, `app/Modules/SchoolSetup`, built in parts A–F: A (profile and branding, done), B (legal entities and bank accounts, done), C (academic years and terms), D (setup wizard), E (settings pages) and F (import and export engine). Next: part C.
+**Phase 1b – Platform**, M4 (school setup) has started. M1, M2 and M3 are done. M4 (decision 78) is the first business module, `app/Modules/SchoolSetup`, built in parts A–F: A (profile and branding, done), B (legal entities and bank accounts, done), C (academic years and terms), D (setup wizard), E (settings pages) and F (import and export engine). M5 (module switches, decision 80) is being built before M4 part C: M5 is built (parts A to E); only its browser journey waits for the first optional module. Next: M4 part C (academic years and terms), declared the new way.
+
+### Where to pick up (06/12/2026)
+- M5 is on the branch `feat/module-switches`, committed in batches and waiting for the product owner's review before it is merged to `main`.
+- Next: M4 part C (academic years and terms). School setup is a core module, so its new routes go in `app/Modules/SchoolSetup/routes.php` and its definitions in the provider's `declarations()` (CLAUDE.md, "Modules in practice").
+- When the first optional module is built (Phase 2 or 3): give it a `module.php`, turn on the `modules` switch, and add the Settings → Modules browser journey.
+
+### Phase 1b M5 – module switches (decision 80)
+- **Why:** the product owner asked that most of a school's features be switched on and off from an admin setting, and not as patchwork. The plan engine (decision 73) decided correctly whether a feature was on, but enforced it by hand in four places; for a whole module that would leave the API open behind a hidden menu.
+- **Decided (confirmed 05/12/2026):** everything optional starts off and the school chooses (setup wizard, later Settings → Modules), only among what its plan includes; Principal and School Admin hold the switch; core modules are School Setup, Students, Guardians, Staff and Reports; unfinished work involving money or a waiting person blocks switching off, everything else warns; Transport and Hostel require Fees, Library works with it, Fees stands on its own (the accounting posting service is always on; the Accounting module is the bookkeeper's screens). Design: document 11, Section 14; module table: document 05, Section 5.
+- **Order:** M5 is built before M4 part C, so what school setup still adds is declared the new way.
+- **Part E – the screen and the switch-off suite** (built).
+  - **Settings → Modules** lists each module with its parts: on (since when), off, or not in the plan, with what it needs and works with. Principal and School Admin switch them; switching on offers what the module needs ("Hostel needs Fees. Switch them on too?"); switching off shows what stands in the way, refuses while anything blocks, and asks why. The menu and permissions refresh at once. Wording in English, Tamil and Hindi (Tamil and Hindi are drafts for a native reader, like the rest).
+  - **Hidden for now** behind the `modules` switch in `config/features.php`: no optional module exists yet, so the page would be empty (rule 2). It is turned on with the first optional module, together with its browser journey.
+  - **The switch-off suite** runs over every optional module in the registry: switched off, none of its permissions is held, every one of its routes answers `module_off`, nothing it defined in the engines can be used, and its scheduled work visits no school; switched on, all of it is back. It also checks that it actually looked at a permission, a route and scheduled work, and it was checked by hand that it fails when a route escapes the switch.
+  - Tests (end of part E, the end of M5): Pest 406 passed (1 new: the suite). Larastan, Pint and ESLint clean. Translations: 1249 keys in en, ta and hi. Initial JavaScript 152.4 KB gzip. Playwright: 22 passed (no new journey: the screen is behind its switch).
+
+- **Part D – switching off safely, and the API** (built).
+  - **Before switching off,** the school sees what stands in the way: modules that are on and need this one, **blocks** (unfinished work: today, the module's approval requests still waiting; each module adds its own, such as payments not settled) and **warnings** (what will stop). Blocks must be cleared first, and each links to where to clear it; warnings are read and confirmed with a reason.
+  - **Switching on** a module whose requirements are off is refused with the list of what it needs; asked again with "switch on those too", all are switched on together.
+  - **API** for the coming screen and the setup wizard, at the school's own address only: list, review, switch on, switch off. New permissions `school.module.view` and `school.module.manage` for Principal and School Admin (document 08 updated).
+  - **Fixed on the way:** the answer to "is this module on" was kept per process step and could carry a stale answer from one request to the next inside one test; it is now kept per tenant context, which every request and job starts afresh.
+  - Tests (end of part D): Pest 405 passed (7 new; four existing tests list the two new permissions). Larastan and Pint clean. Translations 1224 keys (server wording in the three languages too). No screen changed.
+
+- **Part C – background work and the rules** (built).
+  - **Scheduled work:** a module declares work for every school through its provider (`everySchool`); the command visits only the schools that use the module.
+  - **Jobs:** every job passes one check on the job bus when it runs. A job whose class is in a module that is off in its school is dropped and logged, not failed or retried. This also catches a job queued while the module was on that runs after it went off, and queued listeners.
+  - **Listeners:** declared through the provider (`listen`) and not called where the module is off.
+  - **Contracts between modules:** the owner declares the answer others get when it is off (for example, no dues); a module that requires the owner never sees it.
+  - **Rules:** the architecture test refuses a module class that registers routes, listeners or scheduled work itself (checked by hand that it catches one). A second test refuses a module using another module its manifest does not name, or anything of it but its contracts and events. This is the module dependency check document 05 had been waiting for.
+  - Tests (end of part C): Pest 398 passed (7 new). Larastan and Pint clean. No screen changed.
+
+- **Part B – the engines' side** (built).
+  - **Everything a module defines belongs to it** without the module saying so: its provider puts its declarations in `declarations()`, and whatever document type, message template, approval workflow, custom field entity, file category, number series or go-live check is defined there is recorded as the module's.
+  - **Where the module is off,** none of these appears in Settings lists, an upload into its file categories is refused, and using one (issuing a document, sending a message, asking for approval, taking a number) is refused with 403 `module_off`. Console pages and commands outside a school see everything.
+  - **Work already under way is frozen, not lost:** a message queued before the module went off is recorded as skipped (`module_off`, worded in the three languages); a waiting approval leaves the inboxes, is not escalated and cannot be decided until the module is back, then goes on as before. A go-live check of a module that is off is left off the checklist.
+  - **An issued document** still shows its kind on the public verification page after its module went off.
+  - **Fixed on the way:** a test that defined engine entries could leave them behind for later tests; the new tests take theirs out again.
+  - Tests (end of part B): Pest 391 passed (7 new). Larastan and Pint clean. ESLint clean; translations 1224 keys in en, ta and hi; the web build passes its size check. The 22 Playwright journeys were not run again: the only screen change is one new skip-reason wording.
+
+- **Part A – the registry and the two main gates** (built).
+  - **A module is a declared thing.** Each folder under `app/Modules` has a `module.php` (key, core or optional, requires, works with). A folder without one, an unknown or circular requirement, or a core module requiring an optional one stops the application from starting.
+  - **Each optional module is a plan flag** of the same key, off in every plan until the console includes it. A part of a module that a school may switch by itself is a flag marked `'school' => true`.
+  - **The school's choice** is kept as on-periods (`school_feature_periods`): who switched it on and when, who switched it off, when and why. They cannot be deleted, and are the record charging by modules used will need.
+  - **On means** built, in the plan, switched on by the school, and everything it requires on. `Modules::enabled()` is the one place that answers.
+  - **Permission gate:** the permissions declared in a module's folder are left out while the module is off, so every `can:` route, policy, `me.permissions`, menu entry and button of it closes together, and the role editor does not offer them. Roles keep what they hold, so switching on brings everything back.
+  - **Route gate:** a module's routes are loaded only through its provider and carry `module:<key>`; while off they answer 403 with the code `module_off`. This covers routes that have no permission.
+  - **Switching:** on is refused when the plan does not include it or something it requires is off; off is refused while something that is on needs it. Both are audited.
+  - **At an organization's own address** a module counts as on when any of its schools uses it.
+  - **School Setup** is now declared as a core module; its routes moved from `routes/api.php` to `app/Modules/SchoolSetup/routes.php`. Nothing changes for its users.
+  - **Not built yet:** the browser journey for Settings → Modules (with the first optional module). A public page of an optional module (no signed-in person) is treated as off until the first one exists.
+  - **No optional module exists yet,** so nothing changes on screen. The tests use two test-only modules (`tests/Support/Modules`).
+  - Tests (end of part A): Pest 384 passed (17 new: 11 for switching, 6 for the rules). Larastan and Pint clean. No screen or translation key for the web app changed, so the frontend checks and the 22 Playwright journeys were not run again.
 
 ### Phase 1b M4
 - **Part B – legal entities and bank accounts** (decision 79).
