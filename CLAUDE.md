@@ -33,7 +33,8 @@ One Laravel project at the repository root; the Vue app is in `resources/js` (de
 - Start services: `docker compose up -d --wait`
 - Start the app: `php artisan serve` (and `npm run dev` while editing the web app)
 - Backend checks: `composer lint`, `composer analyse`, `composer test`
-- Frontend checks: `npm run lint`, `npm run build && npm run size`
+- Frontend checks: `npm run lint`, `npm run i18n:check`, `npm run build && npm run size`
+- Browser journeys: `npm run build && npm run e2e` (Playwright, own server on port 8010 and database `vidyamesh_e2e`)
 - Fix code style: `vendor/bin/pint`
 
 Tests run on the PostgreSQL database `vidyamesh_test`, never SQLite, with the real database roles.
@@ -55,6 +56,13 @@ Tests run on the PostgreSQL database `vidyamesh_test`, never SQLite, with the re
 - The web app uses a session cookie on the school's own address; the mobile app uses a token on `app.{base}` plus the `X-School` header (decision 38).
 - In tests, use `$this->browser($host)` for anything with a session: it keeps a cookie jar per browser. Plain `postJson` sends no cookies.
 - Demo data: `php artisan db:seed` (local only). People and passwords are in the README.
+
+## Screens in practice
+
+- Signed-in pages are children of `AppLayout` in `resources/js/router/index.js`. Route meta drives the shell: `title` (i18n key), `parent` (breadcrumbs), `nav: { icon, order }` (menu), `permission`, `feature`.
+- Build pages from `resources/js/components` (see the gallery at `/dev/components`): `DataTable` for lists, `AppDrawer`/`AppModal`, `confirmAction()` never `window.confirm`, `notifySuccess`/`notifyError`, `InrField` and `formatInr` for money, `DateField` for dates.
+- An unfinished feature gets a flag in `config/features.php` (off) and the screen checks `session.feature('name')`.
+- Every new string goes into `en.js`, `ta.js` and `hi.js`; `npm run i18n:check` fails otherwise.
 
 ## Permissions in practice
 

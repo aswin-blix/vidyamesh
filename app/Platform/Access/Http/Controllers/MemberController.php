@@ -19,15 +19,29 @@ class MemberController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         $scope = $this->scope();
-        $request->validate(['type' => ['nullable', Rule::enum(MemberType::class)]]);
+        $request->validate([
+            'type' => ['nullable', Rule::enum(MemberType::class)],
+            'search' => ['nullable', 'string', 'max:100'],
+            'sort' => ['nullable', Rule::in(['name', '-name'])],
+            'per_page' => ['nullable', 'integer', Rule::in([25, 50, 100])],
+        ]);
         $type = $request->input('type', $scope->school_id === null ? MemberType::Organization->value : MemberType::Staff->value);
+        $search = trim((string) $request->input('search', ''));
 
         $members = Membership::query()
             ->where('access_scope_id', $scope->id)
             ->where('member_type', $type)
+            // Only public columns of users are readable here, so the subquery selects just the ID.
+            ->when($search !== '', fn ($q) => $q->whereIn('user_id', User::query()->select('id')->where(
+                'name', 'ilike', '%'.addcslashes($search, '%_\\').'%',
+            )))
             ->with(['user', 'roles' => fn ($q) => $q->where('roles.access_scope_id', $scope->id)])
-            ->orderBy(User::query()->select('name')->whereColumn('users.id', 'memberships.user_id'))
-            ->paginate(50);
+            ->orderBy(
+                User::query()->select('name')->whereColumn('users.id', 'memberships.user_id'),
+                $request->input('sort') === '-name' ? 'desc' : 'asc',
+            )
+            ->orderBy('memberships.id')
+            ->paginate((int) $request->input('per_page', 50));
 
         return MemberResource::collection($members);
     }

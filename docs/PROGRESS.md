@@ -3,7 +3,7 @@
 _Last updated: 05/12/2026_
 
 ## Current phase
-**Phase 1a – Foundation.** M1 to M4 are done locally: repository and pipeline, tenancy core, identity and login, roles and permissions. Next is M5, the app shell and component library, the last milestone of Phase 1a.
+**Phase 1a – Foundation: all five milestones done locally, waiting for the Phase 1a review.** M1 repository and pipeline, M2 tenancy core, M3 identity and login, M4 roles and permissions, M5 app shell and component library. Nothing of Phase 1b has been started (CLAUDE.md, rule 1).
 
 ## Done
 - **Phase 0** approved on 05/12/2026, merged to `main`, tagged `phase-0-approved`.
@@ -33,12 +33,36 @@ _Last updated: 05/12/2026_
   - API to list permissions, create, change and delete roles, and set each member's roles. Nobody grants what they do not hold; no change may remove the last role manager (decision 46)
   - Policy base class, `Gate` answering permission names, `v-can`, permission route guards, a "no access" page, and a plain Roles screen (roles and people)
 
+- **Phase 1a M5 – app shell and component library:**
+  - Theme from the brand tokens; Inter, Noto Sans Tamil and Noto Sans Devanagari self-hosted (decision 49). Status colours use darker shades where white text sits on them, for contrast (decision 54)
+  - Shell: sidebar (collapsible; a drawer on phones with focus kept inside and Escape to close), top bar with breadcrumbs, a school and role switcher (in place on the same address, handoff to another), and a profile menu with the account page, language and sign-out. Skip link. The menu is built from route meta and permissions, so each module adds its own entries
+  - Search, notifications, approvals and the year switcher are feature flags (`config/features.php`), all off, sent to the screen in `/me` as `features`; nothing is shown for them (decision 52)
+  - Components: DataTable (server-side pages and sort, search slot, column chooser remembered per browser, row selection with bulk actions, export event), pagination, dropdown, modal, drawer, tabs, page header, stat card, chart wrapper (ApexCharts loaded only when a chart is shown, with the figures also as a table; decision 50), loading, empty, error and no-access states, confirm dialog, toasts, text, select, date (DD/MM/YYYY; decision 51), INR (decimal string, never a float) and file upload fields, form error summary, icons; formatters for INR with lakh grouping, dates and IST times
+  - Gallery of every component with how to use it, at `/dev/components`, on a developer's machine only
+  - Pages moved into the shell: Home (where your role can go; no figures), Your account (details, two-step sign-in, devices; replaces the interim home page of decision 42), Roles and access (people in a DataTable with search and sort, roles given in a drawer, confirmations in the app's own dialog)
+  - Members API: `search`, `sort=name|-name`, `per_page=25|50|100`
+  - API client: a request ID on every call, two retries of reads after a dropped connection or a 502/503/504, sign-in page when the session ends, a message with a short reference when the server fails. The server takes or makes `X-Request-Id`, puts it on every log line and returns it
+  - English, Tamil and Hindi have the same 218 keys; `npm run i18n:check` (in CI) also fails on a key the code uses that English lacks
+  - Playwright (decision 53): 10 journeys against a separate `vidyamesh_e2e` database, reset each run; added to CI
+
 ## Test results (05/12/2026, local)
-- Pest: 191 passed (853 assertions), of which 71 are isolation and architecture tests. Larastan level 8: no errors. Pint: passed. ESLint: no errors. Initial JavaScript 82.3 KB gzip. `composer audit` and `npm audit`: no advisories.
+- Pest: 202 passed (885 assertions), of which 71 are isolation and architecture tests. Larastan level 8: no errors. Pint: passed. ESLint: no errors. Translations: 218 keys, same in en, ta and hi. Initial JavaScript 101.5 KB gzip (budget 250 KB). `composer audit` and `npm audit`: no advisories.
+- Playwright: 10 passed, three runs in a row (password sign-in, wrong password, parent one-time code, return to the page asked for, sign-out, two-step setup then sign-in with a recovery code, switcher handoff Chennai to Madurai with the roles page refused there, finding a person and changing their roles, phone drawer, Tamil).
+- Checked by hand in a browser: the shell at desktop and phone widths, the People table and drawer, the gallery, the account page, and the screen in Tamil.
+
+### M4 results (for reference)
+- Pest: 191 passed (853 assertions) at the end of M4.
 - Checked by hand in a browser with the demo data:
   - Priya (School Admin) opens **Manage roles**, sees Chennai's 24 roles and the trust's 2, gives Divya the Vice Principal role, and is refused when she tries to remove her own School Admin role as the last role manager
   - Divya (Vice Principal) sees the roles but gets no **New role** or **Edit** buttons
 - M3 checks by hand (sign-in by password and code, handoff, reset, two-step) were repeated for sign-in only.
+
+## What building M5 found
+- Searching people by name failed with a permission error: `whereHas` selects every column of `users`, and the application role may read only the public ones. The search now selects only IDs; a test covers it, and another checks that `%` and `_` are searched as plain characters.
+- The first e2e log path was relative, and `php artisan serve` runs from `public/`, so the log (with sign-in codes) was written where the web server could serve it. Deleted at once and made absolute; it never left this machine.
+- Long Tamil menu labels were cut off, and an icon shrank beside wrapped text. Fixed.
+- The toast library's own green made white text hard to read (2.5:1). Brand shades now give 6:1 or more.
+- The full PHP test run now needs more than PHP's default 128 MB (about 250 MB at peak); `phpunit.xml` sets 512 MB.
 
 ## What building M4 found
 - The application role could write the `migrations` table. Found by a new catalogue test that checks every table the application role can write; closed (decision 48).
@@ -54,8 +78,8 @@ _Last updated: 05/12/2026_
 - With no SMS provider, sign-in codes were written to the log whenever debug mode was on, which can be left on by mistake on a server. Now only in the `local` environment.
 
 ## Next
-1. M5 – App shell and component library (replaces the interim home page and restyles the Roles screen); Playwright with the login journey
-2. Phase 1a review
+1. **Phase 1a review by the product owner.** Then merge `phase-1a/foundation` to `main`.
+2. After approval: Phase 1b – Platform (docs/PLAN.md).
 
 ## Waiting on the product owner
 - Hosting provider (decided after the system runs locally; decision 28). Until then there is no deployed server, deploy pipeline, or backup drill.
@@ -74,14 +98,18 @@ _Last updated: 05/12/2026_
 - The framework's queue tables (`jobs`, `failed_jobs`) are readable by the application role across tenants; payloads hold IDs, not records.
 - No SMS is sent; codes go to the log (decision 40). Reset emails are really sent (Mailpit locally).
 - Two-step setup shows the key as text and an `otpauth:` link, not a QR code. A QR code needs a small library and a decision entry.
-- Tamil and Hindi have no text yet for the sign-in screens; they show English. All Tamil and Hindi text is unreviewed.
-- `GET /me` has no branding or feature flags yet (M5 and Phase 1b).
+- All Tamil and Hindi text is a machine-assisted draft that a native reader must review before schools use it.
+- `GET /me` has no school branding yet (Phase 1b); the shell shows the school's name and a letter mark.
+- The chosen language is remembered in the browser, not saved to the person's account (`users.locale` exists but nothing writes it yet).
+- When the server fails, a page shows its own error and a toast also appears with the reference. Slightly repetitive; to revisit with real modules.
+- The DataTable's export only raises an event; the first real export comes with a module.
 - Signing out ends only the session on that address; the other schools' sessions stay until signed out from the device list. This matches document 07.
 - Storage paths and WebSocket channels are not tenant-scoped yet; neither exists until Phase 1b.
 - The per-model API isolation tests need a real module; today two test-only tables stand in for one.
 - Locally the owner role is a PostgreSQL superuser (the Docker default). Production should use a non-superuser owner.
 - If the database connection drops and reconnects in the middle of a request, the tenant settings are lost and the rest of that request sees no rows. It fails closed, but it is not handled gracefully.
 - The CI workflow has not run on GitHub yet.
-- No frontend unit tests yet; the sign-in screens were checked by hand in a browser, not by automated browser tests.
+- No frontend unit tests; the screens are covered by the 10 Playwright journeys and checks by hand.
+- The Playwright CI job has never run (no GitHub repository yet).
 - No local S3-compatible store yet (needed in Phase 1b).
 - Gaps carried from Phase 0: Mermaid diagrams unrendered; compliance register and accounting rules unreviewed; estimates unverified.

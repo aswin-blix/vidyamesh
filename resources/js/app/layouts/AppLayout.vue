@@ -1,0 +1,134 @@
+<template>
+    <div v-if="me" class="vm-shell" :class="{ 'vm-collapsed': ui.sidebarCollapsed, 'vm-drawer-open': ui.drawerOpen }">
+        <a href="#vm-content" class="vm-skip-link btn btn-primary btn-sm" @click.prevent="skipToContent">{{ $t('shell.skipToContent') }}</a>
+
+        <SideNav
+            :items="items"
+            :collapsed="ui.sidebarCollapsed"
+            :place-name="placeName"
+            :active-section="activeSection"
+            :inert="isSmall && !ui.drawerOpen ? '' : null"
+            @toggle-collapse="ui.toggleSidebar()"
+        />
+        <div v-if="ui.drawerOpen" class="vm-backdrop d-lg-none" @click="closeDrawer" />
+
+        <div class="vm-main">
+            <header class="vm-topbar">
+                <button
+                    type="button"
+                    class="btn btn-light btn-sm d-lg-none"
+                    aria-controls="vm-sidebar"
+                    :aria-expanded="ui.drawerOpen"
+                    :aria-label="$t('shell.openMenu')"
+                    @click="openDrawer"
+                >
+                    <AppIcon name="menu" />
+                </button>
+                <AppBreadcrumbs class="flex-grow-1 min-w-0" />
+                <div class="ms-auto d-flex align-items-center gap-2">
+                    <!-- Search, notifications, approvals and the year switcher arrive behind feature flags (decision 52). -->
+                    <PlaceSwitcher :me="me" />
+                    <ProfileMenu :me="me" />
+                </div>
+            </header>
+
+            <div v-if="me.two_factor_required && !me.two_factor_enabled" class="alert alert-warning rounded-0 border-0 border-bottom mb-0 px-4" role="status">
+                {{ $t('account.twoFactor.requiredHere') }}
+                <RouterLink :to="{ name: 'account' }" class="alert-link ms-1">{{ $t('shell.setUpNow') }}</RouterLink>
+            </div>
+
+            <main id="vm-content" ref="content" class="vm-content" tabindex="-1">
+                <RouterView />
+            </main>
+        </div>
+    </div>
+</template>
+
+<script>
+import { mapState, mapStores } from 'pinia';
+import AppIcon from '@/components/ui/AppIcon.vue';
+import { useSessionStore } from '@/stores/session';
+import { useUiStore } from '@/stores/ui';
+import { trapFocus } from '@/utils/focusTrap';
+import { menuItems } from '../navigation';
+import { placeName } from '../places';
+import AppBreadcrumbs from '../shell/AppBreadcrumbs.vue';
+import PlaceSwitcher from '../shell/PlaceSwitcher.vue';
+import ProfileMenu from '../shell/ProfileMenu.vue';
+import SideNav from '../shell/SideNav.vue';
+
+const SMALL = window.matchMedia('(max-width: 991.98px)');
+
+/** The frame around every signed-in page: menu, top bar, and the page itself. */
+export default {
+    name: 'AppLayout',
+    components: { AppBreadcrumbs, AppIcon, PlaceSwitcher, ProfileMenu, SideNav },
+    data() {
+        return { isSmall: SMALL.matches, releaseFocus: null };
+    },
+    computed: {
+        ...mapState(useSessionStore, ['me', 'activeMembership']),
+        ...mapStores(useUiStore),
+        ui() {
+            return this.uiStore;
+        },
+        items() {
+            return menuItems(this.$router.getRoutes(), useSessionStore());
+        },
+        placeName() {
+            return this.activeMembership ? placeName(this.activeMembership, this.$t) : null;
+        },
+        /** The top-level menu item a page belongs to: itself, or the first ancestor in the menu. */
+        activeSection() {
+            const names = this.items.map((i) => i.name);
+            let route = this.$route.matched.at(-1);
+            while (route) {
+                // Home is every page's ancestor; it is lit only on itself.
+                if (route.name === 'home') return this.$route.name === 'home' ? 'home' : null;
+                if (names.includes(route.name)) return route.name;
+                const parent = route.meta.parent;
+                route = parent ? this.$router.getRoutes().find((r) => r.name === parent) : null;
+            }
+            return null;
+        },
+    },
+    watch: {
+        $route: {
+            immediate: true,
+            handler(route) {
+                this.closeDrawer();
+                document.title = route.meta.title ? `${this.$t(route.meta.title)} · ${this.$t('auth.productName')}` : this.$t('auth.productName');
+            },
+        },
+    },
+    mounted() {
+        SMALL.addEventListener('change', this.onResize);
+    },
+    beforeUnmount() {
+        SMALL.removeEventListener('change', this.onResize);
+        this.releaseFocus?.();
+    },
+    methods: {
+        onResize(event) {
+            this.isSmall = event.matches;
+            if (!event.matches) this.closeDrawer();
+        },
+        openDrawer() {
+            this.ui.drawerOpen = true;
+            this.$nextTick(() => {
+                this.releaseFocus = trapFocus(document.getElementById('vm-sidebar'), () => this.closeDrawer(true));
+            });
+        },
+        closeDrawer(returnFocus = false) {
+            if (!this.ui.drawerOpen) return;
+            this.ui.drawerOpen = false;
+            this.releaseFocus?.();
+            this.releaseFocus = null;
+            if (returnFocus) this.$el.querySelector('[aria-controls="vm-sidebar"]')?.focus();
+        },
+        skipToContent() {
+            this.$refs.content.focus();
+        },
+    },
+};
+</script>

@@ -15,6 +15,8 @@ export const useSessionStore = defineStore('session', {
         activeMembership: (state) => state.me?.memberships.find((m) => m.id === state.me.active_membership) ?? null,
         /** Whether the person may do this here. The server decides; this only shapes the screen. */
         can: (state) => (permission) => Boolean(state.me?.permissions?.includes(permission)),
+        /** Whether a feature that is built in steps is switched on (config/features.php). */
+        feature: (state) => (name) => Boolean(state.me?.features?.[name]),
     },
 
     actions: {
@@ -44,6 +46,12 @@ export const useSessionStore = defineStore('session', {
 
         setMe(me) {
             this.me = me;
+            this.checked = true;
+        },
+
+        /** The server ended the session (signed out elsewhere, or idle too long). */
+        ended() {
+            this.me = null;
             this.checked = true;
         },
 

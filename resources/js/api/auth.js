@@ -20,6 +20,7 @@ import client from './client';
  * @property {string|null} active_membership
  * @property {string[]} permissions what the active membership allows here
  * @property {boolean} two_factor_required
+ * @property {Object<string, boolean>} features what is switched on (config/features.php)
  * @property {Membership[]} memberships
  */
 

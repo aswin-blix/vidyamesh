@@ -48,6 +48,7 @@
 <script>
 import { createRole, deleteRole, updateRole } from '@/api/access';
 import { errorMessage } from '@/api/client';
+import { confirmAction } from '@/utils/confirm';
 
 /** Create or change a role: its name, description, two-step rule and permissions. */
 export default {
@@ -89,14 +90,20 @@ export default {
                 const saved = this.role ? await updateRole(this.role.id, this.form) : await createRole(this.form);
                 this.$emit('saved', saved);
             } catch (error) {
-                this.error = errorMessage(error) || this.$t('auth.errors.generic');
+                this.error = errorMessage(error) || this.$t('errors.generic');
             } finally {
                 this.busy = false;
             }
         },
 
         async remove() {
-            if (!window.confirm(this.$t('access.roles.confirmDelete', { name: this.role.name }))) return;
+            const ok = await confirmAction({
+                title: this.$t('access.roles.delete'),
+                message: this.$t('access.roles.confirmDelete', { name: this.role.name }),
+                confirmLabel: this.$t('access.roles.delete'),
+                danger: true,
+            });
+            if (!ok) return;
 
             this.busy = true;
             this.error = null;
@@ -104,7 +111,7 @@ export default {
                 await deleteRole(this.role.id);
                 this.$emit('deleted', this.role);
             } catch (error) {
-                this.error = errorMessage(error) || this.$t('auth.errors.generic');
+                this.error = errorMessage(error) || this.$t('errors.generic');
             } finally {
                 this.busy = false;
             }

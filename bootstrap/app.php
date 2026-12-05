@@ -1,6 +1,7 @@
 <?php
 
 use App\Platform\Identity\Http\Middleware\EnsureMembership;
+use App\Platform\System\Http\Middleware\AssignRequestId;
 use App\Platform\Tenancy\Http\Middleware\ResolveTenant;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
@@ -20,6 +21,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Session cookies and CSRF protection for the web app; tokens for the mobile app.
         $middleware->statefulApi();
+
+        // First of all, so that every log line of the request carries its ID.
+        $middleware->prepend(AssignRequestId::class);
 
         $middleware->alias([
             'member' => EnsureMembership::class,

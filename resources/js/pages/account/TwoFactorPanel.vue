@@ -1,5 +1,5 @@
 <template>
-    <section class="mb-5">
+    <section>
         <h2 class="h5">{{ $t('account.twoFactor.title') }}</h2>
         <p class="text-body-secondary small">{{ $t('account.twoFactor.help') }}</p>
 

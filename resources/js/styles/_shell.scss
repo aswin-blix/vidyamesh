@@ -1,0 +1,184 @@
+// App shell: sidebar, top bar, content.
+.vm-shell {
+    min-height: 100vh;
+}
+
+.vm-skip-link {
+    position: absolute;
+    left: -999px;
+    z-index: 1080;
+
+    &:focus {
+        left: 1rem;
+        top: 0.5rem;
+    }
+}
+
+.vm-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: var(--vm-sidebar-width);
+    background: var(--vm-surface);
+    border-right: 1px solid var(--vm-border);
+    display: flex;
+    flex-direction: column;
+    z-index: 1030;
+    transition: transform 0.2s ease, width 0.2s ease;
+
+    .vm-brand {
+        height: var(--vm-topbar-height);
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0 1rem;
+        border-bottom: 1px solid var(--vm-border);
+        font-weight: 600;
+        color: var(--vm-accent);
+        text-decoration: none;
+        overflow: hidden;
+        white-space: nowrap;
+
+        img {
+            max-height: 2rem;
+        }
+    }
+
+    .vm-nav {
+        padding: 0.75rem 0.5rem;
+        overflow-y: auto;
+        flex: 1;
+    }
+
+    .vm-nav-link {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.5rem 0.75rem;
+        border-radius: $border-radius-sm;
+        color: $vm-text;
+        text-decoration: none;
+        line-height: 1.3;
+
+        &:hover {
+            background: $vm-background;
+        }
+
+        &.router-link-exact-active,
+        &.vm-active {
+            background: rgba($vm-primary, 0.08);
+            color: $vm-primary;
+            font-weight: 600;
+        }
+
+        .vm-icon {
+            flex: none;
+        }
+    }
+}
+
+.vm-main {
+    margin-left: var(--vm-sidebar-width);
+    transition: margin-left 0.2s ease;
+}
+
+.vm-topbar {
+    position: sticky;
+    top: 0;
+    height: var(--vm-topbar-height);
+    background: var(--vm-surface);
+    border-bottom: 1px solid var(--vm-border);
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0 1rem;
+    z-index: 1020;
+}
+
+.vm-content {
+    padding: 1.5rem;
+    max-width: 1280px;
+}
+
+// Collapsed sidebar on wide screens: icons only.
+.vm-shell.vm-collapsed {
+    --vm-sidebar-width: 4.25rem;
+
+    .vm-nav-label,
+    .vm-brand-name {
+        display: none;
+    }
+}
+
+// Small screens: the sidebar is a drawer over the page.
+@include media-breakpoint-down(lg) {
+    .vm-sidebar {
+        transform: translateX(-100%);
+        width: $vm-sidebar-width;
+        box-shadow: 0 0 2rem rgba(0, 0, 0, 0.15);
+    }
+
+    .vm-shell.vm-drawer-open .vm-sidebar {
+        transform: none;
+    }
+
+    .vm-main {
+        margin-left: 0;
+    }
+
+    .vm-content {
+        padding: 1rem;
+    }
+}
+
+.vm-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba($vm-text, 0.4);
+    z-index: 1025;
+}
+
+.vm-brand-mark {
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    border-radius: $border-radius;
+    background: $vm-primary;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+}
+
+.vm-collapse-toggle {
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    color: var(--vm-muted);
+    text-decoration: none;
+    white-space: nowrap;
+    border-top: 1px solid var(--vm-border);
+    border-radius: 0;
+}
+
+.vm-avatar {
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    background: rgba($vm-primary, 0.12);
+    color: $vm-primary;
+    font-size: 0.75rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.min-w-0 {
+    min-width: 0;
+}
+
+.vm-topbar .breadcrumb-item + .breadcrumb-item::before {
+    content: '›';
+}

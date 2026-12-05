@@ -53,9 +53,16 @@ export async function deleteRole(id) {
     await client.delete(`/access/roles/${id}`);
 }
 
-/** @returns {Promise<{data: Member[], meta: {current_page: number, last_page: number, total: number}}>} */
-export async function fetchMembers(page = 1, type = null) {
-    return (await client.get('/access/members', { params: { page, ...(type ? { type } : {}) } })).data;
+/**
+ * @param {{page?: number, perPage?: number, search?: string|null, sort?: 'name'|'-name', type?: string|null}} query
+ * @returns {Promise<{data: Member[], meta: {current_page: number, last_page: number, per_page: number, total: number}}>}
+ */
+export async function fetchMembers({ page = 1, perPage = 50, search = null, sort = 'name', type = null } = {}) {
+    const params = { page, per_page: perPage, sort };
+    if (search) params.search = search;
+    if (type) params.type = type;
+
+    return (await client.get('/access/members', { params })).data;
 }
 
 /** @returns {Promise<Member>} */

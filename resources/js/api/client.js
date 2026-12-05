@@ -32,8 +32,33 @@ export function ensureCsrfCookie() {
     return csrfReady;
 }
 
+const SAFE_METHODS = ['get', 'head', 'options'];
+const RETRY_STATUSES = [502, 503, 504];
+const MAX_RETRIES = 2;
+
+/** Hooks the app sets once at start-up, so this file needs no router or store. */
+const hooks = {
+    /** Called when the server says the session has ended. */
+    onSignedOut: null,
+    /** Called with a message when the server fails (5xx) or cannot be reached. */
+    onServerError: null,
+};
+
+export function setClientHooks(newHooks) {
+    Object.assign(hooks, newHooks);
+}
+
+function newRequestId() {
+    return window.crypto?.randomUUID ? window.crypto.randomUUID() : `${Date.now().toString(16)}-${Math.random().toString(16).slice(2, 10)}`;
+}
+
+const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
 client.interceptors.request.use(async (config) => {
-    if (!['get', 'head', 'options'].includes((config.method || 'get').toLowerCase())) {
+    // One ID per request, kept across retries, so it can be found in the server logs.
+    config.headers['X-Request-Id'] ??= newRequestId();
+
+    if (!SAFE_METHODS.includes((config.method || 'get').toLowerCase())) {
         await ensureCsrfCookie();
     }
 
@@ -42,10 +67,33 @@ client.interceptors.request.use(async (config) => {
 
 client.interceptors.response.use(
     (response) => response,
-    (error) => {
+    async (error) => {
+        const { config, response } = error;
+        const status = response?.status;
+
         // A new session gets a new CSRF token; fetch it again next time.
-        if (error.response?.status === 419) {
+        if (status === 419) {
             csrfReady = null;
+        }
+
+        // Reading is safe to repeat: try again after a dropped connection or a busy server.
+        const retryable = config && SAFE_METHODS.includes((config.method || 'get').toLowerCase())
+            && (!response || RETRY_STATUSES.includes(status)) && error.code !== 'ERR_CANCELED';
+
+        if (retryable && (config.retryCount ?? 0) < MAX_RETRIES) {
+            config.retryCount = (config.retryCount ?? 0) + 1;
+            await wait(400 * 2 ** (config.retryCount - 1));
+
+            return client(config);
+        }
+
+        // A signed-in screen whose session has ended. /me answers 401 for nobody, which is normal.
+        if (status === 401 && !config?.url?.endsWith('/me') && !config?.skipSignedOutHook) {
+            hooks.onSignedOut?.();
+        }
+
+        if (!config?.quiet && (status >= 500 || (!response && error.code !== 'ERR_CANCELED'))) {
+            hooks.onServerError?.(status ? response.headers?.['x-request-id'] : null);
         }
 
         return Promise.reject(error);

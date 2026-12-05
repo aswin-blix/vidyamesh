@@ -1,0 +1,20 @@
+// Brand tokens (specification, Section 9). Change colours here and nowhere else.
+$vm-primary: #244b9b;
+$vm-secondary: #4169d8;
+$vm-background: #f7f9fc;
+$vm-text: #202b3c;
+$vm-border: #e5eaf2;
+$vm-success: #16a36a;
+$vm-warning: #f2a93b;
+$vm-danger: #dc4c4c;
+
+// Derived, not brand colours: muted text and surfaces.
+$vm-surface: #ffffff;
+$vm-muted: #5b6678; // 5.9:1 on white
+$vm-sidebar-width: 15.5rem;
+$vm-topbar-height: 3.5rem;
+
+// Inter for Latin; Noto for Tamil and Devanagari. The browser fetches a script's
+// file only when text in that script appears (decision 49).
+$vm-font-family: "Inter Variable", "Noto Sans Tamil", "Noto Sans Devanagari", system-ui, -apple-system,
+    "Segoe UI", Roboto, sans-serif;

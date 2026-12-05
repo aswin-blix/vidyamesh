@@ -117,13 +117,14 @@ Delivered in three review batches, because the later documents depend on decisio
 - [x] Policy base classes; `v-can` directive and route guards
 
 ### M5 – App shell and component library
-- [ ] SCSS theme from the brand tokens; fonts with Indic fallbacks
-- [ ] Shell: sidebar, top bar, switchers, breadcrumbs, notification center placeholder behind a flag
-- [ ] DataTable, forms, modal, drawer, stat card, chart wrapper, uploader, date picker, INR input, state components, confirm dialog
-- [ ] i18n setup (English, Hindi), API client with interceptors
-- [ ] Playwright set up with the login journey
+- [x] SCSS theme from the brand tokens; fonts with Indic fallbacks _(Inter, Noto Sans Tamil and Noto Sans Devanagari, self-hosted; decision 49)_
+- [x] Shell: sidebar, top bar, switchers, breadcrumbs, notification center placeholder behind a flag _(search, notifications, approvals and the year switcher are flags in `config/features.php`, all off, so nothing is shown yet; decision 52)_
+- [x] DataTable, forms, modal, drawer, stat card, chart wrapper, uploader, date picker, INR input, state components, confirm dialog _(gallery at `/dev/components`, local only)_
+- [x] i18n setup (English, Hindi), API client with interceptors _(Tamil too; all three have the same keys, checked in CI; Tamil and Hindi still need a native reader's review)_
+- [x] Playwright set up with the login journey _(10 journeys: password, OTP, 2FA with recovery code, switcher and handoff, roles, phone drawer, Tamil; decision 53)_
 
 **Exit criteria:** two seeded organizations cannot see each other in any test; login, 2FA, switcher, and handoff pass end to end locally (and on the deployed server once hosting is chosen); component library documented on an internal page.
+_Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (three runs in a row). Switching role on the same address is covered by the PHP tests, since no demo person has two memberships on one address. The deployed-server part waits for hosting (decision 28)._
 
 ---
 

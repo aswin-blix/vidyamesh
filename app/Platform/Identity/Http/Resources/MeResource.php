@@ -6,6 +6,7 @@ use App\Platform\Identity\Enums\MemberType;
 use App\Platform\Identity\Models\Membership;
 use App\Platform\Identity\Models\User;
 use App\Platform\Identity\Store\UserDirectory;
+use App\Platform\System\Features;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
@@ -48,6 +49,8 @@ class MeResource extends JsonResource
             // What the screen may show here. Hiding a button is a convenience; the server still decides.
             'permissions' => $this->access['permissions'],
             'two_factor_required' => $this->active?->member_type === MemberType::Platform || $this->access['two_factor'],
+            // Features still being built are off, and the screen hides them (decision 52).
+            'features' => Features::all(),
             'memberships' => $this->memberships->map(fn (Membership $m) => [
                 'id' => $m->ulid,
                 'type' => $m->member_type->value,

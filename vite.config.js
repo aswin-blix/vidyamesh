@@ -20,6 +20,11 @@ export default defineConfig({
             '@': fileURLToPath(new URL('./resources/js', import.meta.url)),
         },
     },
+    build: {
+        // ApexCharts (about 950 KB) is its own chunk, downloaded only when a chart is shown
+        // (decision 50). What the first page needs is held to a budget by `npm run size`.
+        chunkSizeWarningLimit: 1000,
+    },
     css: {
         preprocessorOptions: {
             scss: {
