@@ -25,7 +25,7 @@ class VerificationController
         return response()->json(['data' => [
             'status' => $document->isCancelled() ? 'cancelled' : 'genuine',
             'school' => School::query()->whereKey($context->schoolId)->value('name'),
-            'type_name' => DocumentTypes::has($document->type_key) ? __(DocumentTypes::get($document->type_key)->label) : null,
+            'type_name' => ($type = DocumentTypes::declared($document->type_key)) === null ? null : __($type->label),
             'number' => $document->document_no,
             'holder_name' => $document->holder_name,
             'issued_on' => $document->issued_at->setTimezone('Asia/Kolkata')->toDateString(),

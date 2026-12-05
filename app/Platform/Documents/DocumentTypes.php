@@ -2,12 +2,16 @@
 
 namespace App\Platform\Documents;
 
+use App\Platform\Modules\Ownership;
 use InvalidArgumentException;
 
 /** The document types modules declare. */
 final class DocumentTypes
 {
     public const LANGUAGES = ['en', 'ta', 'hi'];
+
+    /** A module's document types are left out and refused while the module is off (decision 80). */
+    public const KIND = 'document_type';
 
     /** @var array<string, DocumentType> */
     private static array $types = [];
@@ -24,16 +28,26 @@ final class DocumentTypes
         }
 
         self::$types[$type->key] = $type;
+        Ownership::record(self::KIND, $type->key);
     }
 
     public static function get(string $key): DocumentType
     {
-        return self::$types[$key] ?? throw new InvalidArgumentException("No document type [{$key}] is defined.");
+        $type = self::$types[$key] ?? throw new InvalidArgumentException("No document type [{$key}] is defined.");
+        Ownership::require(self::KIND, $key);
+
+        return $type;
+    }
+
+    /** The type whether or not its module is on: only for naming a document already issued. */
+    public static function declared(string $key): ?DocumentType
+    {
+        return self::$types[$key] ?? null;
     }
 
     public static function has(string $key): bool
     {
-        return isset(self::$types[$key]);
+        return isset(self::$types[$key]) && Ownership::usable(self::KIND, $key);
     }
 
     /** @return array<string, DocumentType> */
@@ -41,7 +55,7 @@ final class DocumentTypes
     {
         ksort(self::$types);
 
-        return self::$types;
+        return Ownership::only(self::KIND, self::$types);
     }
 
     /** @return ?array{html: string, css: ?string} the shipped default for a language, or null if there is none */

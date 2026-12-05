@@ -11,6 +11,7 @@ use App\Platform\Files\FileCategories;
 use App\Platform\Files\FileCategory;
 use App\Platform\Files\FileStorage;
 use App\Platform\Files\Models\StoredFile;
+use App\Platform\Modules\Ownership;
 use App\Platform\Tenancy\Tenancy;
 use Brick\Math\BigDecimal;
 use Brick\Math\Exception\MathException;
@@ -34,6 +35,9 @@ final class CustomFields
 
     private const LONG_TEXT_MAX = 5000;
 
+    /** A module's entities are left out and refused while the module is off (decision 80). */
+    public const KIND = 'custom_field_entity';
+
     /** @var array<string, CustomFieldEntity> */
     private static array $entities = [];
 
@@ -53,23 +57,27 @@ final class CustomFields
     public static function entity(CustomFieldEntity $entity): void
     {
         self::$entities[$entity->key] = $entity;
+        Ownership::record(self::KIND, $entity->key);
         FileCategories::define(new FileCategory($entity->fileCategory(), self::FILE_TYPES, self::FILE_MAX_BYTES, $entity->editPermission, thumbnails: true));
     }
 
     public static function entityDefinition(string $key): CustomFieldEntity
     {
-        return self::$entities[$key] ?? throw new InvalidArgumentException("No custom field entity [{$key}] is registered.");
+        $entity = self::$entities[$key] ?? throw new InvalidArgumentException("No custom field entity [{$key}] is registered.");
+        Ownership::require(self::KIND, $key);
+
+        return $entity;
     }
 
     public static function has(string $key): bool
     {
-        return isset(self::$entities[$key]);
+        return isset(self::$entities[$key]) && Ownership::usable(self::KIND, $key);
     }
 
     /** @return array<string, CustomFieldEntity> */
     public static function entities(): array
     {
-        return self::$entities;
+        return Ownership::only(self::KIND, self::$entities);
     }
 
     /**

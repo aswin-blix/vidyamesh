@@ -2,6 +2,7 @@
 
 namespace App\Platform\Sequences;
 
+use App\Platform\Modules\Ownership;
 use App\Platform\Sequences\Enums\ResetRule;
 use App\Platform\Sequences\Models\NumberSequence;
 use Carbon\CarbonImmutable;
@@ -22,6 +23,9 @@ final class Sequences
 {
     private const TIMEZONE = 'Asia/Kolkata';
 
+    /** A module's series are left out and refused while the module is off (decision 80). */
+    public const KIND = 'number_series';
+
     /** @var array<string, SeriesDefinition> */
     private static array $series = [];
 
@@ -29,11 +33,15 @@ final class Sequences
     public static function define(SeriesDefinition $definition): void
     {
         self::$series[$definition->key] = $definition;
+        Ownership::record(self::KIND, $definition->key);
     }
 
     public static function definition(string $key): SeriesDefinition
     {
-        return self::$series[$key] ?? throw new InvalidArgumentException("No number series [{$key}] is defined.");
+        $definition = self::$series[$key] ?? throw new InvalidArgumentException("No number series [{$key}] is defined.");
+        Ownership::require(self::KIND, $key);
+
+        return $definition;
     }
 
     /** @return array<string, SeriesDefinition> */
@@ -41,7 +49,7 @@ final class Sequences
     {
         ksort(self::$series);
 
-        return self::$series;
+        return Ownership::only(self::KIND, self::$series);
     }
 
     /** Take the next number. Must be called inside the transaction that stores it. */

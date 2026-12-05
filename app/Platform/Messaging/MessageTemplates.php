@@ -4,6 +4,7 @@ namespace App\Platform\Messaging;
 
 use App\Platform\Messaging\Enums\Channel;
 use App\Platform\Messaging\Models\MessageTemplate;
+use App\Platform\Modules\Ownership;
 use Illuminate\Support\Facades\Lang;
 use InvalidArgumentException;
 
@@ -12,28 +13,41 @@ final class MessageTemplates
 {
     public const LANGUAGES = ['en', 'ta', 'hi'];
 
+    /** A module's messages are left out, and not sent, while the module is off (decision 80). */
+    public const KIND = 'message_template';
+
     /** @var array<string, TemplateDefinition> */
     private static array $definitions = [];
 
     public static function define(TemplateDefinition $definition): void
     {
         self::$definitions[$definition->key] = $definition;
+        Ownership::record(self::KIND, $definition->key);
     }
 
     public static function definition(string $key): TemplateDefinition
+    {
+        $definition = self::declared($key);
+        Ownership::require(self::KIND, $key);
+
+        return $definition;
+    }
+
+    /** The definition whether or not its module is on: the pipeline records why it did not send. */
+    public static function declared(string $key): TemplateDefinition
     {
         return self::$definitions[$key] ?? throw new InvalidArgumentException("No message template [{$key}] is defined.");
     }
 
     public static function has(string $key): bool
     {
-        return isset(self::$definitions[$key]);
+        return isset(self::$definitions[$key]) && Ownership::usable(self::KIND, $key);
     }
 
     /** @return array<string, TemplateDefinition> */
     public static function definitions(): array
     {
-        return self::$definitions;
+        return Ownership::only(self::KIND, self::$definitions);
     }
 
     /** The default text shipped in the language files, or null if there is none for this channel. */

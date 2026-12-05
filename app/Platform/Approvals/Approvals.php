@@ -14,6 +14,7 @@ use App\Platform\Approvals\Models\ApprovalRequest;
 use App\Platform\Approvals\Models\ApprovalStep;
 use App\Platform\Approvals\Models\ApprovalWorkflow;
 use App\Platform\Audit\AuditLogger;
+use App\Platform\Modules\Ownership;
 use App\Platform\Tenancy\Tenancy;
 use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
@@ -42,6 +43,9 @@ final class Approvals
     /** Who a request goes to when nobody holds the role its step names. */
     public const FALLBACK_ROLE = 'principal';
 
+    /** A module's workflows are left out, and its requests frozen, while the module is off (decision 80). */
+    public const KIND = 'approval_workflow';
+
     /** @var array<string, WorkflowDefinition> */
     private static array $definitions = [];
 
@@ -54,16 +58,20 @@ final class Approvals
     public static function define(WorkflowDefinition $definition): void
     {
         self::$definitions[$definition->key] = $definition;
+        Ownership::record(self::KIND, $definition->key);
     }
 
     public static function definition(string $key): WorkflowDefinition
     {
-        return self::$definitions[$key] ?? throw new InvalidArgumentException("No approval workflow [{$key}] is defined.");
+        $definition = self::$definitions[$key] ?? throw new InvalidArgumentException("No approval workflow [{$key}] is defined.");
+        Ownership::require(self::KIND, $key);
+
+        return $definition;
     }
 
     public static function has(string $key): bool
     {
-        return isset(self::$definitions[$key]);
+        return isset(self::$definitions[$key]) && Ownership::usable(self::KIND, $key);
     }
 
     /** @return array<string, WorkflowDefinition> */
@@ -71,7 +79,7 @@ final class Approvals
     {
         ksort(self::$definitions);
 
-        return self::$definitions;
+        return Ownership::only(self::KIND, self::$definitions);
     }
 
     /**
@@ -215,6 +223,7 @@ final class Approvals
 
         return ApprovalRequest::query()
             ->where('status', RequestStatus::Pending->value)
+            ->whereNotIn('workflow_key', Ownership::off(self::KIND))
             ->where('requested_by', '<>', $userId)
             ->where(function ($query) use ($people, $roles): void {
                 $query->whereIn('current_user_id', $people)
@@ -230,6 +239,8 @@ final class Approvals
 
         ApprovalRequest::query()
             ->where('status', RequestStatus::Pending->value)
+            // Requests of a module that is off wait as they are until it is back.
+            ->whereNotIn('workflow_key', Ownership::off(self::KIND))
             ->whereNull('escalated_to_role_id')
             ->whereNotNull('step_started_at')
             ->orderBy('id')

@@ -12,6 +12,7 @@ use App\Platform\Messaging\Events\AddressReportedInvalid;
 use App\Platform\Messaging\Models\CreditTransaction;
 use App\Platform\Messaging\Models\Message;
 use App\Platform\Messaging\Models\MessageBatch;
+use App\Platform\Modules\Ownership;
 use App\Platform\Plans\Entitlements;
 use App\Platform\Tenancy\Support\TenantCache;
 use Brick\Money\Money;
@@ -112,11 +113,16 @@ final class Pipeline
     /** One try on one channel. Null when the person cannot be reached on it at all. */
     private function attempt(MessageBatch $batch, MessageRecipient $recipient, string $language, Channel $channel, ?int $fallbackOf = null): ?Message
     {
-        $definition = MessageTemplates::definition($batch->template_key);
+        $definition = MessageTemplates::declared($batch->template_key);
         $address = $recipient->addressFor($channel);
 
         if (! $definition->allows($channel) || $address === null || $address === '') {
             return null;
+        }
+
+        // Asked for while the module was on, or by something that should not have (decision 80).
+        if (! Ownership::usable(MessageTemplates::KIND, $definition->key)) {
+            return $this->skipped($batch, $recipient, $channel, $language, 'module_off');
         }
 
         $feature = $channel->planFeature();
