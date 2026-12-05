@@ -76,7 +76,7 @@ Delivered in three review batches, because the later documents depend on decisio
 - [x] 17. Threat model → `architecture/17-threat-model.md`
 - [x] 18. Detailed roadmap with sizes and risks → `architecture/18-detailed-roadmap.md`
 - [x] 19. Open decisions list → `architecture/19-open-decisions.md`
-- [ ] **Review of Phase 0 by the product owner → merge to `main`, tag `phase-0-approved`**
+- [x] **Review of Phase 0 by the product owner → merge to `main`, tag `phase-0-approved`**
 
 **Exit criteria:** all 19 documents reviewed; open questions in document 1 answered or given a default; no feature code written.
 
@@ -90,7 +90,7 @@ Delivered in three review batches, because the later documents depend on decisio
 - [ ] Monorepo with `backend/`, `frontend/`, `infra/` as in the folder-structure document
 - [ ] Docker Compose for local development (PostgreSQL, Redis, Gotenberg, Mailpit, MinIO)
 - [ ] CI: Pint, Larastan, Pest, frontend lint, build, bundle-size budget, dependency audit
-- [ ] Lite server provisioned; deploy on merge to `main`; backup and a first restore drill
+- [ ] Lite server provisioned; deploy on merge to `main`; backup and a first restore drill _(deferred: hosting is chosen after the system runs locally, decision 28; does not block M2–M5)_
 - [ ] Sentry and health check endpoint
 
 ### M2 – Tenancy core
@@ -122,7 +122,7 @@ Delivered in three review batches, because the later documents depend on decisio
 - [ ] i18n setup (English, Hindi), API client with interceptors
 - [ ] Playwright set up with the login journey
 
-**Exit criteria:** two seeded organizations cannot see each other in any test; login, 2FA, switcher, and handoff pass end to end on the deployed server; component library documented on an internal page.
+**Exit criteria:** two seeded organizations cannot see each other in any test; login, 2FA, switcher, and handoff pass end to end locally (and on the deployed server once hosting is chosen); component library documented on an internal page.
 
 ---
 

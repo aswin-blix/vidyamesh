@@ -8,11 +8,11 @@ These are the defaults that Phase 1a builds on. Approving Phase 0 confirms them 
 
 | # | Decision | Default | If you choose differently |
 |---|---|---|---|
-| 1 | Language for code | JavaScript with JSDoc on the front end | TypeScript adds safety and some setup time; changing after Phase 1a is costly |
+| 1 | Language for code | **Decided 05/12/2026:** JavaScript with JSDoc on the front end | TypeScript adds safety and some setup time; changing after Phase 1a is costly |
 | 2 | Repository layout | One repository: `backend/`, `frontend/`, `infra/` | Two repositories make matching API and screen changes harder |
-| 3 | Hosting | Lite profile on DigitalOcean, Bangalore | AWS Lightsail Mumbai is the alternative (INR billing, less CPU) |
+| 3 | Hosting | **Deferred 05/12/2026** until the system runs locally. Proposal: Lite profile on DigitalOcean, Bangalore | AWS Lightsail Mumbai is the alternative (INR billing, less CPU) |
 | 4 | School addresses | `{school}.vidyamesh.in`; custom domains offered after go-live | — |
-| 5 | Mobile app | One Vidyamesh app for all schools (Capacitor), Android first | Per-school branded apps from the start add weeks and a store listing per school |
+| 5 | Mobile app | **Confirmed 05/12/2026:** one Vidyamesh app for all schools (Capacitor), Android first | Per-school branded apps from the start add weeks and a store listing per school |
 | 6 | Roles design | Three scopes (platform, organization, school) with a resolver, as in document 03 | — |
 | 7 | Launch languages | English, Tamil, Hindi | Dropping Hindi from launch saves a little translation work |
 | 8 | Board presets | Tamil Nadu State board, Matriculation, CBSE first; ICSE next | — |
