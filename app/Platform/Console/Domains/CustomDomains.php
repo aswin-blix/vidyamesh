@@ -94,6 +94,27 @@ class CustomDomains
         return true;
     }
 
+    /**
+     * Check DNS again for unverified custom domains added since a time (`domains:check`, hourly,
+     * decision 74). A school sets its DNS record after adding the domain; nobody need press Check now.
+     *
+     * @return int how many became verified
+     */
+    public function checkRecent(CarbonImmutable $since): int
+    {
+        $verified = 0;
+
+        Domain::on('platform')->where('kind', DomainKind::Custom->value)->whereNull('verified_at')
+            ->where('created_at', '>=', $since)->orderBy('id')
+            ->each(function (Domain $domain) use (&$verified) {
+                if ($this->verify($domain)) {
+                    $verified++;
+                }
+            });
+
+        return $verified;
+    }
+
     /** Make a verified custom domain, or the platform subdomain again, the school's main address. */
     public function makePrimary(Domain $domain): void
     {

@@ -90,6 +90,12 @@ class User extends Authenticatable
         return $this->two_factor_confirmed_at !== null;
     }
 
+    /** Only meaningful on a row read through the platform connection, which sees the column. */
+    public function hasPassword(): bool
+    {
+        return $this->getRawOriginal('password') !== null;
+    }
+
     public function isActive(): bool
     {
         return $this->status === UserStatus::Active;

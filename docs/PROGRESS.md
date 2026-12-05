@@ -3,9 +3,22 @@
 _Last updated: 05/12/2026_
 
 ## Current phase
-**Phase 1b – Platform**, M3 (Super Admin console). M1 and M2 are complete. M3 (Super Admin console, decision 72) is being built in parts A–F; parts A (organizations, schools and domains) and B (plans, features, subscriptions, trial and suspension) are done. Next: part C (sign-up and approval).
+**Phase 1b – Platform**, M3 (Super Admin console). M1 and M2 are complete. M3 (Super Admin console, decision 72) is being built in parts A–F; parts A (organizations, schools and domains), B (plans, features, subscriptions, trial and suspension) and C (sign-up, verification and approval) are done. Next: part D (implementation tracker).
 
 ### Phase 1b M3 so far
+- **Part C – sign-up, verification and approval** (decision 74).
+  - **Public form** at `app.{base}/sign-up`, in en, ta and hi: trust or society (name, type), school (name, board, affiliation or recognition number, UDISE+ code, address, PIN code), the address it wants, the contact person (name, role, mobile, email) and a plan on sale or "not decided". A hidden field catches bots; five new sign-ups an hour per IP address. A second sign-up from an email with an open one re-sends the link instead, and the reply is the same either way.
+  - **Verification:** the form emails a private link (`/sign-up/{id}#key`; the key is stored hashed, sent in a header, and taken out of the address bar). Opening it proves the email. There the applicant confirms the mobile number with a six-digit text code (the sign-in code service, with sign-up codes kept apart and worded for sign-up), uploads the three documents (PDF, JPEG or PNG, 5 MB; a new file replaces the old one, which is kept), can correct the details, and sends the sign-up for review. The wished address is checked when the form is sent and again on sending for review.
+  - **Documents** are stored through new `FileStorage` methods for files that belong to no school (`platform/signups/{id}/…`), checked on confirm like every upload (real type, size), scanned by a platform-scope job, with rows in the private `signup_documents` table. Staff open only clean ones.
+  - **Console → Sign-ups** (`platform.signup.view`: Super Admin, Support; `.approve`: Super Admin), opening on the ones waiting, oldest first, with a count. The detail shows the details, which checks are done, and the documents (replaced ones marked). Super Admin can:
+    - **Approve:** choose the plan (default: the applicant's) and the two addresses. In one transaction this creates the organization (active), its host and the school (setup), then starts the trial. It finds the contact person by email or mobile or creates them, as Group Admin of the organization and School Admin of the school. A welcome email (or text, without an email) goes to the school's address. It has a link to choose a password, valid 72 hours, or a plain sign-in link for someone who already has a password. The reset-password page reads "Choose your password" for it.
+    - **Ask for changes** with a note: emailed with a fresh link; the applicant corrects and sends again (a changed mobile number must be confirmed again).
+    - **Reject** with a reason: emailed; the sign-up is closed.
+    - Every step is audited (the applicant's in the platform log with no person).
+  - **Housekeeping:** `signups:prune` (daily 03:00) deletes sign-ups whose email was never confirmed after 7 days, and drafts never sent after 60, with their documents. Sent, approved and rejected ones are kept.
+  - **Also done:** `domains:check` (hourly) re-checks custom domains added in the last 7 days, promised in part A. The notification bell no longer shows on the console, where it caused a server error on every page; the console has no in-app notifications.
+  - Not built: acceptance of the terms of service and the DPA (checklist A4) waits for their texts (open decision 21); the implementation tracker that starts at sign-up is part D; channel partner referrals; no message to staff when a sign-up arrives (the console list and its count are the signal). Server emails are in English only, like the other server messages.
+  - Tests (end of part C): Pest 330 passed (12 new for sign-ups and the domain check). Larastan, Pint and ESLint clean. Translations: 915 keys in en, ta and hi. Initial JavaScript 134.4 KB gzip. Playwright: 19 passed, three runs in a row (new journey: a school signs up on the public form, confirms its mobile, uploads its documents and sends the sign-up; the super admin approves it; the new administrator chooses a password from the welcome email and signs in). Screens checked in screenshots: the form, the page behind the link, the console list, the detail and the approve drawer.
 - **Part B – plans, features and subscriptions** (decision 73).
   - **Features are code, plans are data.** Each area declares the features it checks in a `plan_features.php` file; `access:sync` copies them into `features` and gives every plan a row with the default. Built now: limits `schools` and `storage_gb`, flags `custom_domains`, `whatsapp` and `voice`.
   - **Console → Plans** (`platform.plan.view`: Super Admin, Support, Finance; `.manage`: Super Admin): name, code, price per student per year or per year, trial days, sample and on-sale marks, and each feature's value. A plan that has been used can only be retired, not deleted. Every change is audited with old and new values.
@@ -156,9 +169,10 @@ _Last updated: 05/12/2026_
 - With no SMS provider, sign-in codes were written to the log whenever debug mode was on, which can be left on by mistake on a server. Now only in the `local` environment.
 
 ## Next
-1. Phase 1b M3 part C: sign-up, verification and approval (approval starts the trial of decision 73).
-2. Then parts D–F (implementation tracker, impersonation, dashboard), then M4 (school setup). Stop for review at the end of Phase 1b.
-3. For the product owner: SaaS billing (GST invoices, payments, proration, dunning) is in the specification (Section 7A) but in no phase of `docs/PLAN.md`; it needs a place before the first paying school.
+1. Phase 1b M3 part D: implementation tracker (the go-live checklist, started at approval).
+2. Then parts E and F (impersonation, dashboard), then M4 (school setup). Stop for review at the end of Phase 1b.
+3. For the product owner: the texts of the terms of service and the Data Processing Agreement, so the sign-up can record their acceptance (checklist A4).
+4. For the product owner: SaaS billing (GST invoices, payments, proration, dunning) is in the specification (Section 7A) but in no phase of `docs/PLAN.md`; it needs a place before the first paying school.
 
 Phase 1b is being committed straight to `main`, not to a `phase-1b/platform` branch as the branching rule in docs/PLAN.md asks. To settle at the Phase 1b review: keep it that way (and change the rule), or move the work to a branch.
 
@@ -178,8 +192,6 @@ Code and decisions disagree, or a planned control is missing. None is fixed yet;
 - The Twig filter `number_in` is allowed in `DocumentFilters` but is not in decision 69's list.
 - Approval reminders for waiting steps are not built (decision 63 deferred them to M2; M2 added only the waiting, decided and no-approver messages).
 - Decision 63 names fee concessions as "Phase 3"; fees are Phase 4a.
-- File storage is counted per school (`FileStorage::usedBytes()`); plan limits are meant per organization. Settle in M3 part B.
-- Sign-up approval (M3 part C) cannot use the approvals engine, which needs a school and a person; it needs its own flow.
 - Security headers (CSP, HSTS, nosniff, frame-ancestors) are not sent; document 17 planned them for Phase 1a.
 - No route-coverage test that every signed-in route has a permission or a policy check.
 - Moving to another school by handoff does not ask for the two-step code again; document 07 says it should. Harmless today (the person passed it at sign-in), but different from the design.

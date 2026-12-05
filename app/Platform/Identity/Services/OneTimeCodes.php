@@ -24,9 +24,11 @@ final class OneTimeCodes
      * The limits apply either way, so the reply time and the limits do not reveal
      * whether the number is registered.
      *
+     * A purpose other than sign-in keeps its codes apart: a sign-up code never signs anyone in.
+     *
      * @return bool whether a code was sent
      */
-    public function request(string $mobile, string $ip, string $tenantKey, bool $eligible): bool
+    public function request(string $mobile, string $ip, string $tenantKey, bool $eligible, string $purpose = 'sign-in'): bool
     {
         $this->throttle("otp:resend:{$mobile}", 1, (int) config('identity.otp.resend_seconds'));
         $this->throttle("otp:number:{$mobile}", (int) config('identity.otp.per_number_per_hour'), 3600);
@@ -49,16 +51,16 @@ final class OneTimeCodes
         $code = str_pad((string) random_int(0, 10 ** $digits - 1), $digits, '0', STR_PAD_LEFT);
         $minutes = (int) config('identity.otp.minutes');
 
-        $this->cache->put($this->key($mobile), ['hash' => hash('sha256', $code), 'attempts' => 0], $minutes * 60);
-        $this->notifier->sendOtp($mobile, $code, $minutes);
+        $this->cache->put($this->key($mobile, $purpose), ['hash' => hash('sha256', $code), 'attempts' => 0], $minutes * 60);
+        $this->notifier->sendOtp($mobile, $code, $minutes, $purpose);
 
         return true;
     }
 
     /** True if the code is right. A right code is deleted at once; so is one tried too often. */
-    public function verify(string $mobile, string $code): bool
+    public function verify(string $mobile, string $code, string $purpose = 'sign-in'): bool
     {
-        $key = $this->key($mobile);
+        $key = $this->key($mobile, $purpose);
         /** @var array{hash: string, attempts: int}|null $stored */
         $stored = $this->cache->get($key);
 
@@ -94,8 +96,8 @@ final class OneTimeCodes
         RateLimiter::hit($key, $decaySeconds);
     }
 
-    private function key(string $mobile): string
+    private function key(string $mobile, string $purpose): string
     {
-        return 'identity:otp:'.hash('sha256', $mobile);
+        return 'identity:otp:'.($purpose === 'sign-in' ? '' : $purpose.':').hash('sha256', $mobile);
     }
 }

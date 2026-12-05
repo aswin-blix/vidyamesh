@@ -42,7 +42,7 @@ Not decisions, but only the product owner can arrange them.
 
 | # | Item | Needed before |
 |---|---|---|
-| 21 | A data protection lawyer for the compliance register, terms, DPA, and parent notice | Phase 2 stores real data |
+| 21 | A data protection lawyer for the compliance register, terms, DPA, and parent notice. The sign-up will record acceptance of the terms and DPA once their texts exist (decision 74) | Phase 2 stores real data, and before the first real sign-up |
 | 22 | A chartered accountant who audits school trusts, to review document 10 | Phase 4a |
 | 23 | Sample files from two or three schools: student Excel, fee structure, receipt, TC, admission register, report cards | Phases 2, 4a, 5 |
 | 24 | A native Tamil reader to review the interface and printed documents | Phase 1b onward |

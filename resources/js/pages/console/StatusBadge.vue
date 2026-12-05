@@ -15,9 +15,15 @@ const TONES = {
     trial: 'text-bg-info',
     expired: 'text-bg-danger',
     cancelled: 'text-bg-secondary',
+    // Sign-ups (decision 74).
+    draft: 'text-bg-light border',
+    submitted: 'text-bg-warning',
+    changes_requested: 'text-bg-info',
+    approved: 'text-bg-success',
+    rejected: 'text-bg-secondary',
 };
 
-/** An organization's, school's or subscription's status, coloured by how much it needs attention. */
+/** An organization's, school's, subscription's or sign-up's status, coloured by how much it needs attention. */
 export default {
     name: 'StatusBadge',
     props: {

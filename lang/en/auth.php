@@ -25,6 +25,8 @@ return [
         'otp' => ':code is your Vidyamesh sign-in code. It is valid for :minutes minutes. Do not share it with anyone.',
         'reset' => 'Reset your Vidyamesh password: :url (valid for :minutes minutes).',
         'locked' => 'Your Vidyamesh sign-in is locked for :minutes minutes after too many wrong attempts.',
+        'welcome' => 'Your Vidyamesh workspace :workspace is ready: :url',
+        'signup_otp' => ':code is your code to confirm this number for your Vidyamesh sign-up. It is valid for :minutes minutes.',
     ],
     'mail' => [
         'greeting' => 'Hello :name,',
@@ -34,5 +36,9 @@ return [
         'locked_subject' => 'Your Vidyamesh sign-in is locked',
         'locked_line' => 'Your sign-in was locked for :minutes minutes after too many wrong attempts.',
         'locked_action' => 'If this was not you, reset your password and tell your school administrator.',
+        'welcome_subject' => 'Your Vidyamesh workspace is ready',
+        'welcome_line' => 'Your workspace for :workspace is ready.',
+        'welcome_set_password' => 'Use this link to choose your password. It is valid for :hours hours and works once.',
+        'welcome_sign_in' => 'Sign in here with your existing Vidyamesh password:',
     ],
 ];

@@ -3,6 +3,8 @@
 use App\Platform\Approvals\Approvals;
 use App\Platform\Console\Actions\SyncAccessCatalog;
 use App\Platform\Console\Actions\TopUpCredit;
+use App\Platform\Console\Domains\CustomDomains;
+use App\Platform\Console\SignUps\SignUps;
 use App\Platform\Console\Subscriptions\OrganizationPlan;
 use App\Platform\Console\Subscriptions\Subscriptions;
 use App\Platform\Files\FileStorage;
@@ -119,7 +121,20 @@ Artisan::command('subscriptions:advance', function (Tenancy $tenancy, Subscripti
     $this->info("Subscriptions moved to grace: {$result['grace']}. Expired: {$result['expired']}.");
 })->purpose('Move ended trials and paid periods to grace, and lapsed grace periods to expired (organization read-only)');
 
+Artisan::command('signups:prune', function (SignUps $signUps) {
+    $result = $signUps->prune(CarbonImmutable::now('UTC'));
+    $this->info("Unfinished sign-ups deleted: {$result['signups']}. Abandoned uploads deleted: {$result['uploads']}.");
+})->purpose('Delete sign-ups whose email was never confirmed (7 days) or that were never sent (60 days)');
+
+Artisan::command('domains:check', function (Tenancy $tenancy, CustomDomains $domains) {
+    // In the platform's context, so each verification is audited, with no person.
+    $verified = $tenancy->run(TenantContext::platform(), fn () => $domains->checkRecent(CarbonImmutable::now('UTC')->subDays(7)));
+    $this->info("Custom domains verified: {$verified}.");
+})->purpose('Check DNS again for custom domains added in the last 7 days and not yet verified');
+
 Schedule::command('partitions:ensure')->dailyAt('01:00');
+Schedule::command('signups:prune')->dailyAt('03:00');
+Schedule::command('domains:check')->hourly();
 Schedule::command('subscriptions:advance')->dailyAt('00:30')->timezone('Asia/Kolkata');
 Schedule::command('approvals:escalate')->hourly();
 Schedule::command('files:prune')->dailyAt('02:00');

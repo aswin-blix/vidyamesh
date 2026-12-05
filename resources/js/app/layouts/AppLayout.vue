@@ -27,7 +27,8 @@
                 <AppBreadcrumbs class="flex-grow-1 min-w-0" />
                 <div class="ms-auto d-flex align-items-center gap-2">
                     <!-- Search and the year switcher arrive behind feature flags (decision 52). -->
-                    <NotificationBell v-if="session.feature('notifications')" />
+                    <!-- The console belongs to no school, so it has no in-app notifications. -->
+                    <NotificationBell v-if="session.feature('notifications') && session.activeMembership?.type !== 'platform'" />
                     <PlaceSwitcher :me="me" />
                     <ProfileMenu :me="me" />
                 </div>

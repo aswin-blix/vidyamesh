@@ -11,8 +11,11 @@ use App\Platform\Audit\Http\Controllers\AuditLogController;
 use App\Platform\Console\Http\Controllers\DomainController;
 use App\Platform\Console\Http\Controllers\OrganizationController;
 use App\Platform\Console\Http\Controllers\PlanController;
+use App\Platform\Console\Http\Controllers\PublicSignUpController;
 use App\Platform\Console\Http\Controllers\SchoolController;
+use App\Platform\Console\Http\Controllers\SignUpController;
 use App\Platform\Console\Http\Controllers\SubscriptionController;
+use App\Platform\Console\Http\Middleware\OnlyOnAppHost;
 use App\Platform\CustomFields\Http\Controllers\CustomFieldController;
 use App\Platform\Documents\Http\Controllers\DocumentTemplateController;
 use App\Platform\Documents\Http\Controllers\GeneratedDocumentController;
@@ -225,6 +228,34 @@ Route::middleware('tenant')->group(function () {
             Route::post('/subscription/cancel', [SubscriptionController::class, 'cancel'])->name('subscriptions.cancel');
             Route::put('/overrides', [SubscriptionController::class, 'setOverride'])->name('overrides.set');
             Route::delete('/overrides', [SubscriptionController::class, 'removeOverride'])->name('overrides.remove');
+        });
+
+        // Sign-ups and the decision on each (decision 74).
+        Route::middleware('can:platform.signup.view')->group(function () {
+            Route::get('/signups', [SignUpController::class, 'index'])->name('signups.index');
+            Route::get('/signups/{signup}', [SignUpController::class, 'show'])->name('signups.show');
+            Route::get('/signups/{signup}/documents/{document}', [SignUpController::class, 'document'])->name('signups.document');
+        });
+        Route::middleware('can:platform.signup.approve')->group(function () {
+            Route::post('/signups/{signup}/approve', [SignUpController::class, 'approve'])->name('signups.approve');
+            Route::post('/signups/{signup}/request-changes', [SignUpController::class, 'requestChanges'])->name('signups.request-changes');
+            Route::post('/signups/{signup}/reject', [SignUpController::class, 'reject'])->name('signups.reject');
+        });
+    });
+
+    // The public sign-up, only on the app address (decision 74). The private link's key comes in a header.
+    Route::middleware(OnlyOnAppHost::class)->prefix('signups')->name('signups.')->group(function () {
+        Route::get('/options', [PublicSignUpController::class, 'options'])->name('options');
+        Route::post('/', [PublicSignUpController::class, 'store'])->middleware('throttle:signups')->name('store');
+        Route::middleware('throttle:signup-steps')->group(function () {
+            Route::get('/{signup}', [PublicSignUpController::class, 'show'])->name('show');
+            Route::put('/{signup}', [PublicSignUpController::class, 'update'])->name('update');
+            Route::post('/{signup}/mobile-code', [PublicSignUpController::class, 'sendCode'])->name('mobile-code');
+            Route::post('/{signup}/mobile-verify', [PublicSignUpController::class, 'verifyCode'])->name('mobile-verify');
+            Route::post('/{signup}/documents', [PublicSignUpController::class, 'startDocument'])->name('documents.store');
+            Route::post('/{signup}/documents/{document}/confirm', [PublicSignUpController::class, 'confirmDocument'])->name('documents.confirm');
+            Route::get('/{signup}/documents/{document}', [PublicSignUpController::class, 'downloadDocument'])->name('documents.show');
+            Route::post('/{signup}/submit', [PublicSignUpController::class, 'submit'])->name('submit');
         });
     });
 

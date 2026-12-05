@@ -1,12 +1,9 @@
 <?php
 
-use App\Platform\Access\PermissionResolver;
 use App\Platform\Audit\Models\AuditLog;
-use App\Platform\Console\Actions\AssignRoles;
 use App\Platform\Console\Domains\DnsLookup;
 use App\Platform\Files\FileCategories;
 use App\Platform\Files\FileCategory;
-use App\Platform\Identity\Models\Membership;
 use App\Platform\Plans\Entitlements;
 use App\Platform\Plans\Models\Plan;
 use App\Platform\Plans\Models\Subscription;
@@ -48,15 +45,6 @@ function planPayload(array $overrides = []): array
     ], $overrides);
 }
 
-/** Takes the person's platform roles away and gives them this one. */
-function switchConsoleRole(Membership $membership, string $role): void
-{
-    DB::connection('owner')->table('role_assignments')->where('membership_id', $membership->id)->delete();
-    app(AssignRoles::class)->handle($membership, [$role]);
-    // The test client shares one application between requests; a real request starts afresh.
-    app()->forgetInstance(PermissionResolver::class);
-}
-
 function orgId(Organization $organization): string
 {
     return $organization->ulid;
@@ -82,7 +70,7 @@ it('lists plans with the feature catalogue; support and finance may look but not
     $support->post('/api/v1/platform/plans', planPayload())->assertForbidden();
 
     // The same person with another role; permissions are read on every request.
-    switchConsoleRole($this->membershipOf($this->meena), 'platform_finance');
+    $this->switchConsoleRole($this->membershipOf($this->meena), 'platform_finance');
     $support->post('/api/v1/platform/plans', planPayload())->assertForbidden();
 });
 
@@ -196,7 +184,7 @@ it('starts, changes, renews and cancels a subscription, each with a reason in th
     expect(AuditLog::on('platform')->where('event', 'organization.status_changed')->value('reason'))->toBe('Trust closed its schools');
 
     // Support may look; only Super Admin and Finance change subscriptions.
-    switchConsoleRole($this->membershipOf($this->meena), 'platform_support');
+    $this->switchConsoleRole($this->membershipOf($this->meena), 'platform_support');
     $support = $finance;
     $support->get("/api/v1/platform/organizations/{$id}/subscription")->assertOk();
     $support->post("/api/v1/platform/organizations/{$id}/subscription", ['plan' => $standard->ulid, 'mode' => 'trial', 'reason' => 'x'])->assertForbidden();

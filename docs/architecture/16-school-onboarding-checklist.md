@@ -56,6 +56,8 @@ gantt
 | A4 | Terms of service and Data Processing Agreement accepted | S | Yes |
 | A5 | School names its data-protection contact and its administrator | S | Yes |
 
+_Built (decision 74):_ A1 to A3 are the public sign-up at `app.{base}/sign-up`, with the email and mobile confirmed and the three documents uploaded, and the console's **Sign-ups** page, where approval starts the trial and makes the contact person the first administrator. A4 waits for the texts of the terms and the DPA. The administrator part of A5 is the contact person; the data-protection contact comes with school settings (M4).
+
 ### B. Approvals to start on day one
 | # | Item | Owner | Blocks go-live |
 |---|---|---|---|

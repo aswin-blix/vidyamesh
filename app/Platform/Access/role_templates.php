@@ -14,8 +14,8 @@
 
 return [
     // Platform (used only on the admin host, with two-step sign-in)
-    'super_admin' => ['level' => 'platform', 'name' => 'Super Admin', 'description' => 'Runs the Vidyamesh platform.', 'permissions' => ['access.role.view', 'access.role.manage', 'audit.log.view', 'platform.organization.view', 'platform.organization.manage', 'platform.plan.view', 'platform.plan.manage', 'platform.subscription.view', 'platform.subscription.manage']],
-    'platform_support' => ['level' => 'platform', 'name' => 'Platform Support', 'description' => 'Helps schools; reads platform records.', 'permissions' => ['access.role.view', 'platform.organization.view', 'platform.plan.view', 'platform.subscription.view']],
+    'super_admin' => ['level' => 'platform', 'name' => 'Super Admin', 'description' => 'Runs the Vidyamesh platform.', 'permissions' => ['access.role.view', 'access.role.manage', 'audit.log.view', 'platform.organization.view', 'platform.organization.manage', 'platform.plan.view', 'platform.plan.manage', 'platform.subscription.view', 'platform.subscription.manage', 'platform.signup.view', 'platform.signup.approve']],
+    'platform_support' => ['level' => 'platform', 'name' => 'Platform Support', 'description' => 'Helps schools; reads platform records.', 'permissions' => ['access.role.view', 'platform.organization.view', 'platform.plan.view', 'platform.subscription.view', 'platform.signup.view']],
     'platform_finance' => ['level' => 'platform', 'name' => 'Platform Finance', 'description' => 'Subscriptions, invoices and credit wallets.', 'permissions' => ['platform.organization.view', 'platform.plan.view', 'platform.subscription.view', 'platform.subscription.manage']],
     'channel_partner' => ['level' => 'platform', 'name' => 'Channel Partner', 'description' => 'Sees only the schools it brought in.', 'permissions' => []],
 

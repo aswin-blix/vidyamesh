@@ -108,6 +108,7 @@ Tests run on the PostgreSQL database `vidyamesh_test`, never SQLite, with the re
 - The Super Admin console is the same app on the `admin` host (decision 72). Code lives in `app/Platform/Console` (controllers in `Console/Http`), routes under `/api/v1/platform/*`, screens in `resources/js/pages/console`.
 - Read and write organizations, schools and domains only through the `platform` connection (`Organization::on('platform')`); find rows by `ulid` in the controller, not by route-model binding.
 - Permissions are `platform.<resource>.<action>`; every change is audited, and a status change needs a reason.
+- Sign-ups (decision 74) live in `app/Platform/Console/SignUps`: the public API answers only on the app host (`OnlyOnAppHost`), and the private link's key travels in `X-Signup-Key`. Approval is `SignUps::approve()`, which creates the organization, school and first administrator and starts the trial; never create them another way for a sign-up. Their documents are loose files: `FileStorage::startLooseUpload()` and the other `*Loose` methods, never a path built by hand.
 - DNS goes through `DnsLookup`; tests bind `Tests\Support\FakeDns`. In tests, `$this->signInToConsole($person, ['super_admin'])` gives two-step sign-in and a signed-in browser on the admin host.
 
 ## Plans in practice

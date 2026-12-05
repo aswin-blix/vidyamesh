@@ -305,6 +305,116 @@ final class FileStorage
         }
     }
 
+    /*
+    | Files that belong to no school: a sign-up's documents, before the organization exists
+    | (decision 74). The caller keeps its own row; FileStorage still names the path, signs
+    | the upload, checks what arrived, scans it and serves it.
+    */
+
+    /**
+     * @return array{path: string, url: string, headers: array<string, string>, expires_at: CarbonImmutable}
+     */
+    public function startLooseUpload(string $area, string $owner, string $mime, int $size): array
+    {
+        if (preg_match('/^[a-z_]+$/', $area) !== 1 || preg_match('/^[0-9a-z]+$/i', $owner) !== 1) {
+            throw new LogicException('A loose file needs a plain area and owner.');
+        }
+
+        $now = CarbonImmutable::now('UTC');
+        $path = "platform/{$area}/".strtolower($owner).'/'.$now->format('Y/m').'/'.strtolower((string) Str::ulid());
+        $expires = $now->addMinutes(self::UPLOAD_MINUTES);
+        $signed = $this->adapter()->temporaryUploadUrl($path, $expires, ['ContentType' => $mime, 'ContentLength' => $size]);
+
+        return ['path' => $path, 'url' => $signed['url'], 'headers' => ['Content-Type' => $mime], 'expires_at' => $expires];
+    }
+
+    /**
+     * Check what arrived for a loose upload against the category's rules. A file that breaks
+     * them is removed.
+     *
+     * @return array{mime: string, size: int, checksum: string}
+     */
+    public function confirmLoose(FileCategory $category, string $path, string $name): array
+    {
+        $disk = $this->disk();
+
+        if (! $disk->exists($path)) {
+            throw ValidationException::withMessages(['file' => __('files.not_uploaded')]);
+        }
+
+        $size = $disk->size($path);
+
+        if ($size > $category->maxBytes || $size === 0) {
+            $disk->delete($path);
+            throw ValidationException::withMessages(['file' => __('files.too_large', ['size' => $this->megabytes($category->maxBytes)])]);
+        }
+
+        [$mime, $checksum] = $this->inspect($path);
+
+        if (! $category->allows($mime) || ! $category->allowsName($mime, $name)) {
+            $disk->delete($path);
+            throw ValidationException::withMessages(['file' => __('files.wrong_type')]);
+        }
+
+        return ['mime' => $mime, 'size' => $size, 'checksum' => $checksum];
+    }
+
+    /**
+     * Scan a loose file. An infected one is removed from the bucket.
+     *
+     * @return bool whether the file is clean
+     */
+    public function scanLoose(string $path): bool
+    {
+        $stream = $this->disk()->readStream($path) ?? throw new RuntimeException("{$path} cannot be read.");
+
+        try {
+            $result = $this->scanner->scan($stream);
+        } finally {
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+        }
+
+        if ($result->infected) {
+            $this->disk()->delete($path);
+            Log::warning('An uploaded file outside any school was infected and has been removed.', ['path' => $path, 'signature' => $result->signature]);
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /** @return array{url: string, expires_at: CarbonImmutable} */
+    public function looseDownloadUrl(string $path, string $mime, string $name): array
+    {
+        $expires = CarbonImmutable::now('UTC')->addMinutes(self::DOWNLOAD_MINUTES);
+        $inline = str_starts_with($mime, 'image/') || $mime === 'application/pdf';
+
+        $url = $this->adapter()->temporaryUrl($path, $expires, [
+            'ResponseContentType' => $mime,
+            'ResponseContentDisposition' => ($inline ? 'inline' : 'attachment')."; filename*=UTF-8''".rawurlencode($this->safeName($name)),
+        ]);
+
+        return ['url' => $url, 'expires_at' => $expires];
+    }
+
+    public function deleteLoose(string $path): void
+    {
+        if (! str_starts_with($path, 'platform/')) {
+            throw new LogicException('Only loose files are deleted this way.');
+        }
+
+        $this->disk()->delete($path);
+    }
+
+    /** A file name safe to keep and show. */
+    public function cleanName(string $name): string
+    {
+        return $this->safeName($name);
+    }
+
     /** Remove uploads that were started and never confirmed. */
     public function pruneAbandoned(CarbonImmutable $before): int
     {

@@ -17,7 +17,10 @@ class FakeIdentityNotifier implements IdentityNotifier
     /** @var list<int> */
     public array $lockedNotices = [];
 
-    public function sendOtp(string $mobile, string $code, int $validMinutes): void
+    /** @var array<int, array{workspace: string, url: string, hours: ?int}> */
+    public array $welcomes = [];
+
+    public function sendOtp(string $mobile, string $code, int $validMinutes, string $purpose = 'sign-in'): void
     {
         $this->codes[$mobile][] = $code;
     }
@@ -30,6 +33,11 @@ class FakeIdentityNotifier implements IdentityNotifier
     public function sendLockedNotice(User $user, int $minutes): void
     {
         $this->lockedNotices[] = $user->id;
+    }
+
+    public function sendWelcome(User $user, string $workspace, string $url, ?int $validHours): void
+    {
+        $this->welcomes[$user->id] = ['workspace' => $workspace, 'url' => $url, 'hours' => $validHours];
     }
 
     public function lastCode(string $mobile): ?string

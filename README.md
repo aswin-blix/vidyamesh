@@ -46,7 +46,9 @@ SMS, WhatsApp and calls cost credit. To try them locally, add some to a school, 
 | Arun Prakash | `bharathi-coimbatore.vidyamesh.localhost:8000` | `arun@bharathi.example` | Principal at another trust's school |
 | Meena Iyer | `admin.vidyamesh.localhost:8000` | `meena@vidyamesh.example` | Super Admin; must set up two-step sign-in first |
 
-No SMS provider is set up yet, so one-time codes are written to `storage/logs/laravel.log`. Password reset emails arrive in Mailpit.
+No SMS provider is set up yet, so one-time codes (sign-in and sign-up) are written to `storage/logs/laravel.log`. Password reset, sign-up and welcome emails arrive in Mailpit.
+
+To try the sign-up, open `app.vidyamesh.localhost:8000/sign-up`, fill in the form, and open the link from Mailpit. Uploaded documents are checked by the queue worker. Then approve the sign-up in the console (**Sign-ups**) as Meena; the welcome email in Mailpit has the new administrator's link to choose a password.
 
 | Service | Local address |
 |---|---|

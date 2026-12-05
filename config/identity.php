@@ -5,6 +5,8 @@ return [
     'password' => [
         'min_length' => 10,
         'reset_minutes' => 30,
+        // A first password, set from the welcome email of a new workspace (decision 74).
+        'welcome_hours' => 72,
     ],
 
     // Wrong passwords or codes before a login is locked, and for how long.

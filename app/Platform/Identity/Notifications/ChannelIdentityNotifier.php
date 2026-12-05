@@ -19,9 +19,9 @@ final class ChannelIdentityNotifier implements IdentityNotifier
 {
     public function __construct(private readonly ChannelDrivers $drivers) {}
 
-    public function sendOtp(string $mobile, string $code, int $validMinutes): void
+    public function sendOtp(string $mobile, string $code, int $validMinutes, string $purpose = 'sign-in'): void
     {
-        $this->text($mobile, __('auth.sms.otp', ['code' => $code, 'minutes' => $validMinutes]));
+        $this->text($mobile, __($purpose === 'sign-up' ? 'auth.sms.signup_otp' : 'auth.sms.otp', ['code' => $code, 'minutes' => $validMinutes]));
     }
 
     public function sendPasswordReset(User $user, string $url, int $validMinutes): void
@@ -44,6 +44,17 @@ final class ChannelIdentityNotifier implements IdentityNotifier
         }
 
         $this->text((string) $user->mobile, __('auth.sms.locked', ['minutes' => $minutes]), $user->locale);
+    }
+
+    public function sendWelcome(User $user, string $workspace, string $url, ?int $validHours): void
+    {
+        if ($user->email !== null) {
+            Mail::to($user->email)->send(new WelcomeMail($user->name, $workspace, $url, $validHours));
+
+            return;
+        }
+
+        $this->text((string) $user->mobile, __('auth.sms.welcome', ['workspace' => $workspace, 'url' => $url]), $user->locale);
     }
 
     private function text(string $mobile, string $body, string $language = 'en'): void

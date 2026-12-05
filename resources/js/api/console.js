@@ -194,3 +194,31 @@ export async function setFeatureOverride(organizationId, { feature, school, valu
 export async function removeFeatureOverride(organizationId, { feature, school, reason }) {
     return (await client.delete(`/platform/organizations/${organizationId}/overrides`, { data: { feature, school, reason } })).data.data;
 }
+
+/* Sign-ups from schools (decision 74). */
+
+/** @returns {Promise<{data: Array, meta: {total: number, waiting: number}}>} */
+export async function fetchSignUps(params = {}) {
+    return (await client.get('/platform/signups', { params })).data;
+}
+
+export async function fetchConsoleSignUp(id) {
+    return (await client.get(`/platform/signups/${id}`)).data.data;
+}
+
+/** @returns {Promise<string>} a short-lived address to open the document */
+export async function consoleSignUpDocumentUrl(id, documentId) {
+    return (await client.get(`/platform/signups/${id}/documents/${documentId}`)).data.data.url;
+}
+
+export async function approveSignUp(id, { plan, organizationSlug, schoolSlug }) {
+    return (await client.post(`/platform/signups/${id}/approve`, { plan, organization_slug: organizationSlug, school_slug: schoolSlug })).data.data;
+}
+
+export async function requestSignUpChanges(id, reason) {
+    return (await client.post(`/platform/signups/${id}/request-changes`, { reason })).data.data;
+}
+
+export async function rejectSignUp(id, reason) {
+    return (await client.post(`/platform/signups/${id}/reject`, { reason })).data.data;
+}

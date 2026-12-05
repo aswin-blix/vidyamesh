@@ -2,12 +2,14 @@
 
 namespace Tests\Support;
 
+use App\Platform\Access\PermissionResolver;
 use App\Platform\Console\Actions\AssignRoles;
 use App\Platform\Identity\Enums\MemberType;
 use App\Platform\Identity\Models\Membership;
 use App\Platform\Identity\Models\User;
 use App\Platform\Tenancy\Models\Organization;
 use App\Platform\Tenancy\Models\School;
+use Illuminate\Support\Facades\DB;
 use PragmaRX\Google2FA\Google2FA;
 
 /**
@@ -133,6 +135,15 @@ trait IdentityFixtures
         $browser->post('/api/v1/auth/two-factor', ['challenge' => $challenge, 'code' => $this->totp($secret)])->assertOk();
 
         return $browser;
+    }
+
+    /** Takes the person's platform roles away and gives them this one. */
+    protected function switchConsoleRole(Membership $membership, string $role): void
+    {
+        DB::connection('owner')->table('role_assignments')->where('membership_id', $membership->id)->delete();
+        app(AssignRoles::class)->handle($membership, [$role]);
+        // The test client shares one application between requests; a real request starts afresh.
+        app()->forgetInstance(PermissionResolver::class);
     }
 
     /** Turns on two-step sign-in directly. Returns the secret, for making codes. */

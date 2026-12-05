@@ -22,6 +22,35 @@ export async function lastOtp(mobileEnding) {
     return code;
 }
 
+/** The last sign-up code texted to this number (decision 74). */
+export async function lastSignUpCode(mobileEnding) {
+    let code = null;
+    await expect.poll(() => {
+        if (!existsSync(LOG_FILE)) return null;
+        const lines = readFileSync(LOG_FILE, 'utf8').split('\n').filter((l) => l.includes(mobileEnding));
+        code = lines.at(-1)?.match(/(\d{6}) is your code to confirm this number/)?.[1] ?? null;
+        return code;
+    }, { timeout: 10_000 }).not.toBeNull();
+    return code;
+}
+
+/**
+ * The last link matching the pattern in an email the e2e server wrote to its log. Plain-text
+ * bodies are searched as they are; a body sent as quoted-printable only after undoing its soft
+ * line breaks and =XX escapes (undoing them on plain text would break a token such as "=30…").
+ */
+export async function lastMailLink(pattern) {
+    let link = null;
+    const last = (text) => [...text.matchAll(new RegExp(pattern.source, 'g'))].at(-1)?.[0] ?? null;
+    await expect.poll(() => {
+        if (!existsSync(LOG_FILE)) return null;
+        const raw = readFileSync(LOG_FILE, 'utf8');
+        link = last(raw) ?? last(raw.replace(/=\r?\n/g, '').replace(/=([0-9A-F]{2})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16))));
+        return link;
+    }, { timeout: 10_000 }).not.toBeNull();
+    return link;
+}
+
 function base32Decode(text) {
     const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
     let bits = '';

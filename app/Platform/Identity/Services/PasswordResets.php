@@ -6,7 +6,7 @@ use App\Platform\Identity\Contracts\IdentityNotifier;
 use App\Platform\Identity\Models\User;
 
 /**
- * Single-use password reset links, valid for 30 minutes. A reset signs the
+ * Single-use password reset links, valid for 30 minutes (72 hours for a first password). A reset signs the
  * person out everywhere.
  */
 final class PasswordResets
@@ -23,10 +23,30 @@ final class PasswordResets
         $minutes = (int) config('identity.password.reset_minutes');
         $token = $this->tickets->issue(self::TICKET, ['user_id' => $user->id], $minutes * 60);
 
-        $url = request()->getScheme().'://'.$host.(in_array(request()->getPort(), [80, 443], true) ? '' : ':'.request()->getPort())
-            .'/reset-password?token='.$token;
+        $this->notifier->sendPasswordReset($user, self::address($host, '/reset-password?token='.$token), $minutes);
+    }
 
-        $this->notifier->sendPasswordReset($user, $url, $minutes);
+    /**
+     * Welcome someone to a new workspace (decision 74). A person with no password yet gets a
+     * link to set one, valid for longer than a reset; anyone else gets the sign-in address.
+     */
+    public function sendWelcome(User $user, string $host, string $workspace): void
+    {
+        if ($user->hasPassword()) {
+            $this->notifier->sendWelcome($user, $workspace, self::address($host, '/sign-in'), null);
+
+            return;
+        }
+
+        $hours = (int) config('identity.password.welcome_hours');
+        $token = $this->tickets->issue(self::TICKET, ['user_id' => $user->id], $hours * 3600);
+
+        $this->notifier->sendWelcome($user, $workspace, self::address($host, '/reset-password?welcome=1&token='.$token), $hours);
+    }
+
+    private static function address(string $host, string $path): string
+    {
+        return request()->getScheme().'://'.$host.(in_array(request()->getPort(), [80, 443], true) ? '' : ':'.request()->getPort()).$path;
     }
 
     /** The user the token was issued to, without using the token up. */

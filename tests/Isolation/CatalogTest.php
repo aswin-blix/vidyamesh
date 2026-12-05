@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 const PLATFORM_TABLES_WITH_ORGANIZATION = ['domains', 'access_scopes'];
 
 // Global identity tables only the platform role may use (docs/DECISIONS.md, decision 37).
-const PRIVATE_TABLES = ['user_devices', 'personal_access_tokens', 'login_events'];
+const PRIVATE_TABLES = ['user_devices', 'personal_access_tokens', 'login_events', 'signups', 'signup_documents'];
 
 function appRoleCanTouch(string $table): bool
 {

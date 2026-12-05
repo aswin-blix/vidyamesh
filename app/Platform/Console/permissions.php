@@ -15,4 +15,7 @@ return [
     // Each organization's subscription and its feature overrides (decision 73).
     'platform.subscription.view' => ['levels' => ['platform']],
     'platform.subscription.manage' => ['levels' => ['platform'], 'sensitive' => true],
+    // Sign-ups from schools, and the decision on each (decision 74).
+    'platform.signup.view' => ['levels' => ['platform']],
+    'platform.signup.approve' => ['levels' => ['platform'], 'sensitive' => true],
 ];

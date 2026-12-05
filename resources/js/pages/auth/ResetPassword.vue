@@ -1,9 +1,9 @@
 <template>
-    <AuthLayout :heading="$t('auth.reset.title')">
+    <AuthLayout :heading="welcome ? $t('auth.reset.welcomeTitle') : $t('auth.reset.title')">
         <div v-if="!token" class="alert alert-danger" role="alert">{{ $t('auth.reset.missing') }}</div>
 
         <div v-else-if="done" class="alert alert-success" role="status">
-            <p class="mb-3">{{ $t('auth.reset.done') }}</p>
+            <p class="mb-3">{{ welcome ? $t('auth.reset.welcomeDone') : $t('auth.reset.done') }}</p>
             <RouterLink :to="{ name: 'sign-in' }" class="btn btn-primary btn-sm">{{ $t('auth.signIn') }}</RouterLink>
         </div>
 
@@ -36,6 +36,8 @@ export default {
     data() {
         return {
             token: typeof this.$route.query.token === 'string' ? this.$route.query.token : null,
+            // From the welcome email of a new workspace: a first password, not a reset (decision 74).
+            welcome: this.$route.query.welcome === '1',
             password: '',
             confirmation: '',
             busy: false,

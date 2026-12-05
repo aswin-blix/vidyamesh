@@ -73,6 +73,19 @@ const appRoutes = [
         meta: { title: 'nav.plans', parent: 'home', nav: { icon: 'grid', order: 11 }, permission: 'platform.plan.view' },
     },
     {
+        path: 'console/signups',
+        name: 'console-signups',
+        component: () => import('@/pages/console/SignUpsPage.vue'),
+        meta: { title: 'nav.signups', parent: 'home', nav: { icon: 'inbox', order: 12 }, permission: 'platform.signup.view' },
+    },
+    {
+        path: 'console/signups/:id',
+        name: 'console-signup',
+        component: () => import('@/pages/console/SignUpPage.vue'),
+        props: true,
+        meta: { title: 'console.signups.detailTitle', parent: 'console-signups', permission: 'platform.signup.view' },
+    },
+    {
         path: 'subscription',
         name: 'subscription',
         component: () => import('@/pages/billing/SubscriptionPage.vue'),
@@ -126,6 +139,19 @@ const routes = [
         path: '/auth/handoff',
         name: 'handoff',
         component: () => import('@/pages/auth/HandoffLanding.vue'),
+    },
+    {
+        // The public sign-up, on the app address (decision 74). No sign-in.
+        path: '/sign-up',
+        name: 'sign-up',
+        component: () => import('@/pages/public/signup/SignUpStart.vue'),
+    },
+    {
+        // The private link from the email; its key follows # in the address.
+        path: '/sign-up/:id',
+        name: 'sign-up-continue',
+        component: () => import('@/pages/public/signup/SignUpContinue.vue'),
+        props: true,
     },
     {
         // A printed document's QR code opens this, on the school's own address. No sign-in.

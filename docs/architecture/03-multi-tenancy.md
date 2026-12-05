@@ -54,7 +54,7 @@ The context is worked out on the server from things the client cannot forge.
 
 Special hosts:
 - `admin.vidyamesh.in` → platform scope, Super Admin and platform staff only. The Super Admin console lives here (decision 72).
-- `app.vidyamesh.in` → no tenant; used by the mobile app (decision 38, below).
+- `app.vidyamesh.in` → no tenant; used by the mobile app (decision 38, below) and by the public sign-up at `/sign-up` (decision 74).
 - `{org-slug}.vidyamesh.in` for an organization with several campuses → organization scope (consolidated dashboards and organization-level operations). An organization with one school has only the school host.
 - Reserved slugs can never be taken by a school or organization. The list is in `config/tenancy.php` (`admin`, `api`, `www`, `app`, `mail`, `status`, `docs`, `domains`, `verify`, `reverb` and others).
 
@@ -64,6 +64,7 @@ There is no school host. The app talks to `app.{base domain}` and, after sign-in
 ### Public pages
 Public pages have no logged-in user. The school comes from the host.
 - **Document check** (built): `/verify/{code}` on the school's own address calls `GET /api/v1/verify/{code}`. The 16-character code is the only key; it is limited to 20 checks a minute per address, and another school's address or the app address knows nothing of it (decision 71).
+- **Sign-up** (built): `/sign-up` on the app address, which has no tenant. Its API answers only there. Everything after the first form needs the key of the private link emailed to the applicant, sent in an `X-Signup-Key` header; the key follows `#` in the link, so it never reaches a server log. The records are platform tables only the console reaches (decision 74).
 - **Admission form and pay-by-link** (Phases 6 and 4a): the single record comes from a signed, expiring token. The context is set to that school with a restricted `public` ability that can read and write only what that page needs.
 
 ## 4. Layer one: application scoping
@@ -204,7 +205,7 @@ Design:
 
 ### Addresses
 - `*.vidyamesh.in` is one wildcard DNS record and one wildcard certificate, served through Cloudflare. A school's platform subdomain always keeps working.
-- A **custom domain** is added in the Super Admin console (and, from M4, by the school admin) as unverified, with a random token. It is verified when its DNS has either a CNAME to `domains.vidyamesh.in` or, for a bare domain that cannot have a CNAME, a TXT record `_vidyamesh.{host}` holding the token (decision 72). The check goes through a `DnsLookup` interface. A verified custom domain can become the school's primary address. Unverified or non-primary custom domains can be removed; platform subdomains cannot.
+- A **custom domain** is added in the Super Admin console (and, from M4, by the school admin) as unverified, with a random token. Staff can check it at once with **Check now**, and `domains:check` checks every unverified custom domain added in the last 7 days each hour (decision 74). It is verified when its DNS has either a CNAME to `domains.vidyamesh.in` or, for a bare domain that cannot have a CNAME, a TXT record `_vidyamesh.{host}` holding the token (decision 72). The check goes through a `DnsLookup` interface. A verified custom domain can become the school's primary address. Unverified or non-primary custom domains can be removed; platform subdomains cannot.
 - From then on Caddy issues and renews its certificate automatically. Before issuing, Caddy asks an internal endpoint whether the host is a verified domain, so nobody can make the server request certificates for arbitrary names (decision 14; the endpoint is built with the first deploy).
 - When a custom domain is verified, it must also be added to the bucket's CORS rules for browser uploads (decision 60) and to Reverb's allowed origins, which today cover only `*.{base domain}`.
 - Custom domains reach the server directly, not through Cloudflare's free plan, which does not cover other people's domains.
@@ -248,6 +249,8 @@ The subscription moves the organization's status (decision 73). Every day at 00:
 | Suspended | Read-only for staff (built: every write is refused with 403 except sign-in routes, and every screen says so); parents can still see past receipts and report cards; no messages sent. Scheduled work skips it. |
 | Leaving | Read-only, as suspended. Full export produced in open formats (CSV, JSON, original files) |
 | Deleted | Hidden at once; data removed after the retention period, with a deletion certificate; backups age out on their normal schedule |
+
+A sign-up becomes an organization only when staff approve it, so it starts active, with a trial (decision 74). `pending` remains for an organization staff create and hold back.
 
 A status change is made in the Super Admin console and needs a reason, which goes to the platform audit log (decision 72). The state is checked in the tenancy middleware, so it cannot be bypassed by any single module.
 

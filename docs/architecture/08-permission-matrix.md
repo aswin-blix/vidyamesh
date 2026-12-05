@@ -202,7 +202,7 @@ Used only on the admin host, with 2FA: the console refuses platform staff until 
 | Resource | Super Admin | Platform Support | Platform Finance | Channel Partner |
 |---|---|---|---|---|
 | Organizations and schools (`platform.organization.view` / `.manage`, includes schools and domains) | VCEDA | V | V | V (own referrals; nothing until referrals exist, decision 72) |
-| Sign-up approval | A | V | — | C (refer) |
+| Sign-ups (`platform.signup.view` / `.approve`; approve includes asking for changes and rejecting, decision 74) | VA | V | — | C (refer; nothing until referrals exist) |
 | Plans, features, limits (`platform.plan.view` / `.manage`) | VCED | V | V | — |
 | Subscriptions and feature overrides (`platform.subscription.view` / `.manage`) | VCED | V | VCE | V (own referrals; nothing until referrals exist) |
 | SaaS invoices and payments | VCEX | — | VCEX | V commission |

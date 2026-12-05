@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { schoolUrl } from './support/env.js';
-import { signInWithPassword, signOut, totp } from './support/helpers.js';
+import { lastMailLink, lastSignUpCode, signInWithPassword, signOut, totp } from './support/helpers.js';
 
 // The console journey needs the two-step sign-in the first journey turns on.
 test.describe.configure({ mode: 'serial' });
 let secret = null;
+let spareRecoveryCode = null;
 
 test('the super admin turns on two-step sign-in, then signs in with a recovery code', async ({ page }) => {
     await signInWithPassword(page, 'admin', 'meena@vidyamesh.example');
@@ -25,6 +26,8 @@ test('the super admin turns on two-step sign-in, then signs in with a recovery c
     const codes = page.locator('ul.font-monospace li');
     await expect(codes.first()).toBeVisible();
     const recoveryCode = (await codes.first().textContent()).trim();
+    // Another for the sign-up journey below: an authenticator code cannot be used twice in a row.
+    spareRecoveryCode = (await codes.nth(1).textContent()).trim();
     await page.getByRole('button', { name: 'I have saved them' }).click();
     await expect(page.getByText('On', { exact: true })).toBeVisible();
 
@@ -119,4 +122,82 @@ test('the super admin adds an organization on a trial, with a custom domain, rec
     await modal.getByRole('button', { name: 'Change status' }).click();
     await expect(page.getByText('The status is changed.')).toBeVisible();
     await expect(page.getByRole('main').getByText('Suspended').first()).toBeVisible();
+});
+
+test('a school signs up on the public form, and the super admin approves it', async ({ page }) => {
+    test.skip(spareRecoveryCode === null, 'needs the two-step sign-in from the first journey');
+
+    // The applicant, on the app address.
+    await page.goto(schoolUrl('app', '/sign-up'));
+    await page.getByLabel('Name of the trust, society or company').fill('Thamirabarani Educational Trust');
+    await page.getByLabel('Type').selectOption('trust');
+    await page.getByLabel('School name').fill('Thamirabarani Public School, Tirunelveli');
+    await page.getByLabel('Board').selectOption('state');
+    await page.getByLabel('Affiliation or recognition number').fill('TN-MS-2011-0457');
+    await page.getByRole('textbox', { name: /^Address/ }).fill('22, High Ground Road, Palayamkottai');
+    await page.getByLabel('City or town').fill('Tirunelveli');
+    await page.getByRole('textbox', { name: /^State/ }).fill('Tamil Nadu');
+    await page.getByLabel('PIN code').fill('627002');
+    await page.getByLabel('Your school\'s address').fill('thamirabarani-tvl');
+    await page.getByLabel('Your name').fill('Muthulakshmi Pandian');
+    await page.getByLabel('Your role').fill('Secretary');
+    await page.getByLabel('Mobile number').fill('94433 12345');
+    await page.getByRole('textbox', { name: /^Email/ }).fill('muthulakshmi@thamirabarani.example');
+    await page.getByLabel(/Basic \(sample\)/).check();
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+
+    // The private link from the email proves the address.
+    await page.goto(await lastMailLink(/http:\/\/app\.vidyamesh\.localhost:8010\/sign-up\/[0-9A-Z]{26}#[A-Za-z0-9]{40}/));
+    await expect(page.getByRole('heading', { name: 'Almost there' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Send code' }).click();
+    await page.getByLabel('Code', { exact: true }).fill(await lastSignUpCode('XXXXX345'));
+    await page.getByRole('button', { name: 'Confirm' }).click();
+    await expect(page.getByText('+919443312345 is confirmed.')).toBeVisible();
+
+    const pdf = (name) => ({ name, mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n') });
+    for (const [heading, file] of [
+        ['Registration of the trust, society or company', 'trust-deed.pdf'],
+        ['Recognition or affiliation letter', 'recognition-order.pdf'],
+        ['Letter authorising you', 'authorisation.pdf'],
+    ]) {
+        const box = page.locator('.border.rounded').filter({ has: page.getByRole('heading', { name: heading }) });
+        await box.locator('input[type=file]').setInputFiles(pdf(file));
+        await expect(box.getByRole('button', { name: file })).toBeVisible();
+    }
+
+    await page.getByRole('button', { name: 'Send for review' }).click();
+    await expect(page.getByRole('heading', { name: 'Sent for review' })).toBeVisible();
+
+    // Vidyamesh staff, in the console.
+    await signInWithPassword(page, 'admin', 'meena@vidyamesh.example');
+    await page.getByRole('button', { name: 'Use a recovery code instead' }).click();
+    await page.getByLabel('Recovery code').fill(spareRecoveryCode);
+    await page.getByRole('button', { name: 'Continue' }).click();
+
+    await page.getByRole('navigation').getByRole('link', { name: 'Sign-ups' }).click();
+    await expect(page.getByText('Waiting for a decision: 1')).toBeVisible();
+    await page.getByRole('link', { name: 'Thamirabarani Educational Trust' }).click();
+    await expect(page.getByText('muthulakshmi@thamirabarani.example')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Approve' }).click();
+    const drawer = page.getByRole('dialog');
+    await expect(drawer.getByLabel('Trial of plan')).toHaveValue(/.+/);
+    await expect(drawer.getByLabel('School\'s address')).toHaveValue('thamirabarani-tvl');
+    await drawer.getByLabel('Organization\'s address').fill('thamirabarani-trust');
+    await drawer.getByRole('button', { name: 'Approve' }).click();
+    await expect(page.getByText(/Approved by Meena Iyer/)).toBeVisible();
+    await signOut(page);
+
+    // The new administrator chooses a password from the welcome email and signs in to the new school.
+    await page.goto(await lastMailLink(/http:\/\/thamirabarani-tvl\.vidyamesh\.localhost:8010\/reset-password\?welcome=1&token=[A-Za-z0-9]+/));
+    await expect(page.getByRole('heading', { name: 'Choose your password' })).toBeVisible();
+    await page.getByLabel('New password').fill('Porunai-River-2027');
+    await page.getByLabel('Type it again').fill('Porunai-River-2027');
+    await page.getByRole('button', { name: 'Save password' }).click();
+    await expect(page.getByText('Your password is set.')).toBeVisible();
+
+    await signInWithPassword(page, 'thamirabarani-tvl', 'muthulakshmi@thamirabarani.example', 'Porunai-River-2027');
+    await expect(page.getByRole('heading', { name: 'Welcome, Muthulakshmi Pandian' })).toBeVisible();
 });

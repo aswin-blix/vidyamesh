@@ -413,7 +413,7 @@ The browser asks for an upload (`POST /api/v1/files`) and gets a signed URL, PUT
 - Each file is scanned by a queued job (`ScanFile`) through the `VirusScanner` contract and marked pending, clean, or infected. Servers use ClamAV (`clamd`, INSTREAM over TCP); the `skip` driver is allowed only in `local` and `testing` (decision 59). If the scanner is unavailable the file stays pending. Until it is clean it can be opened only by its uploader. Infected files are removed from the bucket; the row stays as the record.
 - Downloads are signed URLs valid for five minutes, issued only after the policy check on the owning record.
 - Images in a category with thumbnails get a WebP thumbnail, 320 px on the long side, re-encoded so camera data such as GPS position is dropped. Pictures over 40 megapixels are not decoded (decision 60).
-- Files are uploaded in a school. Organization-level files come with organization settings.
+- Files are uploaded in a school. Organization-level files come with organization settings. The one exception is a sign-up's documents, before any organization exists: `FileStorage` signs, checks, scans and serves them under `platform/signups/{id}/` with the same rules, and the console keeps their rows in `signup_documents` (decision 74).
 - Storage used is counted per school (`FileStorage::usedBytes()`). The plan's `storage_gb` limit covers the whole organization and is checked when an upload starts; files the server makes (issued documents) are never refused (decision 73).
 - Browser uploads need the bucket's CORS rules to list every school address; custom school domains are added when they are verified (decision 60).
 
