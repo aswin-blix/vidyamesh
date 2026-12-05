@@ -2,6 +2,8 @@
 
 Phase 0 deliverable 6. Where code lives, and the rules that keep modules separate.
 
+> **Changed on 05/12/2026 (decision 30):** the project is one Laravel application at the repository root. Read `backend/` below as the repository root, and `frontend/src/` as `resources/js/`. Frontend tests live in `tests/js/` and `tests/e2e/`; the Capacitor `android/` and `ios/` projects sit at the root. The module layout and every rule in this document are unchanged.
+
 ## 1. Repository
 
 One repository, three top-level projects.

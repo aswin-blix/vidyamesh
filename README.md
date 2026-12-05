@@ -1,29 +1,41 @@
 # Vidyamesh
 
-A multi-tenant school ERP and SaaS platform for Indian schools, from a single small school to a trust with many campuses.
+A multi-tenant school management platform for Indian schools. One Laravel project: the API is Laravel, the web app is Vue 3 in `resources/js`.
 
-**Status:** Phase 0 (architecture). No application code yet. See [docs/PROGRESS.md](docs/PROGRESS.md).
+- What to build: [docs/SPEC.md](docs/SPEC.md)
+- Order of work: [docs/PLAN.md](docs/PLAN.md)
+- Where we are: [docs/PROGRESS.md](docs/PROGRESS.md)
+- Why things are the way they are: [docs/DECISIONS.md](docs/DECISIONS.md) and [docs/architecture/](docs/architecture/)
 
-## Documents
+## Run it locally
 
-| Document | What it is |
+You need PHP 8.3 or newer with the `pdo_pgsql` extension, Composer, Node 22 or newer, and Docker.
+
+```sh
+docker compose up -d --wait     # PostgreSQL, Redis, Gotenberg, Mailpit
+composer setup                  # installs packages, creates .env, migrates, builds the web app
+php artisan serve               # http://localhost:8000
+```
+
+While changing the web app, run `npm run dev` in a second terminal so pages reload as you edit.
+
+| Service | Local address |
 |---|---|
-| [docs/SPEC.md](docs/SPEC.md) | Master specification: what Vidyamesh must do |
-| [docs/PLAN.md](docs/PLAN.md) | Delivery plan: phases, milestones, exit criteria |
-| [docs/PROGRESS.md](docs/PROGRESS.md) | Current status |
-| [docs/DECISIONS.md](docs/DECISIONS.md) | Decisions and their reasons |
-| [docs/architecture/](docs/architecture/) | Phase 0 architecture documents |
-| [CLAUDE.md](CLAUDE.md) | Working conventions for AI and human developers |
+| App and API | http://localhost:8000 (API under `/api/v1`) |
+| Health check | http://localhost:8000/api/v1/health |
+| Mailpit (sent email) | http://localhost:58025 |
+| PostgreSQL | `localhost:55432`, user `vidyamesh_owner`, password `secret` |
+| Redis | `localhost:56379` |
+| Gotenberg (PDF) | http://localhost:53000 |
 
-## Stack
+## Checks
 
-Vue 3 (Options API) and Bootstrap 5 on the front end, wrapped with Capacitor for mobile. Laravel REST API on PHP 8.3+. PostgreSQL with row-level security, Redis, S3-compatible storage, and Gotenberg for PDFs. Details are in SPEC Section 3.
-
-## Repository layout (from Phase 1a)
-
+```sh
+composer lint       # code style (Pint)
+composer analyse    # static analysis (Larastan, level 8)
+composer test       # tests (Pest), on the PostgreSQL test database
+npm run lint        # ESLint
+npm run build && npm run size   # build and bundle-size budget
 ```
-backend/    Laravel API
-frontend/   Vue app, PWA, and Capacitor projects
-infra/      Docker Compose, Caddy, deploy and backup scripts
-docs/       Specification, plan, and architecture
-```
+
+The same checks run in GitHub Actions on every pull request.

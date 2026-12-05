@@ -19,7 +19,7 @@ Read `docs/SPEC.md` (what to build), `docs/PLAN.md` (order and exit criteria), a
 ## Conventions
 
 - **Backend:** thin controller → Form Request → Action or Service → Model. Policies for authorization, API Resources for output, Events and Listeners for side effects, Enums for statuses.
-- **Frontend:** Vue Options API. API calls only in `src/api/<module>.js`. Pinia for shared state only. One folder per module under `src/modules/`. No mixins.
+- **Frontend:** Vue Options API, in `resources/js`. API calls only in `resources/js/api/<module>.js`. Pinia for shared state only. One folder per module under `resources/js/modules/`. No mixins.
 - **Names:** `SchoolClass`, never `Class`. Tables are plural snake_case. Public IDs are ULIDs in a `ulid` column; internal keys are `BIGINT`.
 - **Strings:** all user-facing text goes through vue-i18n or Laravel lang files.
 - **Time:** store UTC, show IST. Attendance dates, due dates, and holidays are date-only.
@@ -28,7 +28,15 @@ Read `docs/SPEC.md` (what to build), `docs/PLAN.md` (order and exit criteria), a
 
 ## Commands
 
-Filled in during Phase 1a, when the repository is scaffolded (test, lint, static analysis, local start).
+One Laravel project at the repository root; the Vue app is in `resources/js` (decision 30).
+
+- Start services: `docker compose up -d --wait`
+- Start the app: `php artisan serve` (and `npm run dev` while editing the web app)
+- Backend checks: `composer lint`, `composer analyse`, `composer test`
+- Frontend checks: `npm run lint`, `npm run build && npm run size`
+- Fix code style: `vendor/bin/pint`
+
+Tests run on the PostgreSQL database `vidyamesh_test`, never SQLite.
 
 ## Keeping documents current
 

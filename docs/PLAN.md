@@ -87,11 +87,11 @@ Delivered in three review batches, because the later documents depend on decisio
 **Goal:** a user can log in to an empty workspace that is provably isolated from every other tenant, on a deployed server.
 
 ### M1 – Repository and delivery pipeline
-- [ ] Monorepo with `backend/`, `frontend/`, `infra/` as in the folder-structure document
-- [ ] Docker Compose for local development (PostgreSQL, Redis, Gotenberg, Mailpit, MinIO)
-- [ ] CI: Pint, Larastan, Pest, frontend lint, build, bundle-size budget, dependency audit
+- [x] One Laravel project with the Vue app in `resources/js`, plus `infra/` (decision 30)
+- [x] Docker Compose for local development (PostgreSQL, Redis, Gotenberg, Mailpit). _A local S3-compatible store is added in Phase 1b; MinIO no longer publishes Docker images._
+- [x] CI: Pint, Larastan, Pest, frontend lint, build, bundle-size budget, dependency audit _(workflow written; every check passes locally; it has not run on GitHub yet because there is no remote repository)_
 - [ ] Lite server provisioned; deploy on merge to `main`; backup and a first restore drill _(deferred: hosting is chosen after the system runs locally, decision 28; does not block M2–M5)_
-- [ ] Sentry and health check endpoint
+- [x] Sentry and health check endpoint _(Sentry is installed and stays off until a DSN is set)_
 
 ### M2 – Tenancy core
 - [ ] `organizations`, `schools`, `domains`, `access_scopes` tables

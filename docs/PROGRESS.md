@@ -1,35 +1,44 @@
 # Progress
 
-_Last updated: 04/12/2026_
+_Last updated: 05/12/2026_
 
 ## Current phase
-**Phase 0 – Architecture.** All 19 documents are written. Waiting for the product owner's review and approval. No feature code has been written.
+**Phase 1a – Foundation.** Milestone M1 (repository and delivery pipeline) is done locally, except the server deploy, which waits for the hosting decision. Next is M2, the tenancy core.
 
 ## Done
-- Master specification v3 (`docs/SPEC.md`)
-- Delivery plan (`docs/PLAN.md`)
-- Git repository initialised; Phase 0 work is on branch `phase-0/architecture`
-- **Batch 0A:** requirement analysis (01), system architecture (02), multi-tenant strategy (03), folder structure (06), authentication flows (07), hosting plan (13)
-- **Batch 0B:** ERD (04), module dependencies (05), permission matrix (08), fee ledger and accounting (10), platform engines (11), capacity model (14)
-- **Batch 0C:** key workflows (09), integration plan (12), compliance register (15), onboarding checklist (16), threat model (17), detailed roadmap (18), open decisions (19)
+- **Phase 0** approved on 05/12/2026, merged to `main`, tagged `phase-0-approved`.
+- **Phase 1a M1** on branch `phase-1a/foundation`:
+  - One Laravel 13 project at the repository root with the Vue 3 app in `resources/js` (decision 30)
+  - Local services in Docker: PostgreSQL 16, Redis 7, Gotenberg, Mailpit
+  - Health endpoint `GET /api/v1/health` (database and Redis), and a status page in English, Tamil, and Hindi
+  - Pint, Larastan (level 8), Pest with first architecture rules, ESLint, bundle-size budget
+  - GitHub Actions workflow for all of the above
+  - Sentry installed, off until a DSN is set
 
-## In progress
-- Nothing.
+## Test results (05/12/2026, local)
+- Pest: 8 passed (22 assertions). Pint: passed. Larastan: no errors.
+- ESLint: no errors. Build: passed. Initial JavaScript 55.8 KB gzip (budget 250 KB).
+- `composer audit` and `npm audit`: no known vulnerabilities.
+- Status page opened in a browser and switched to Tamil.
 
 ## Next
-1. Product owner reviews Phase 0; the defaults in `architecture/19-open-decisions.md` Section 1 are confirmed or changed
-2. Merge `phase-0/architecture` to `main` and tag `phase-0-approved`
-3. Phase 1a, milestone M1: repository scaffolding, Docker, CI, first deploy
+1. M2 – Tenancy core: `organizations`, `schools`, `domains`, `access_scopes`; tenant context; `tenantTable()` helper with RLS; database roles; isolation tests
+2. M3 – Identity and login
+3. M4 – Roles and permissions
+4. M5 – App shell and component library
 
 ## Waiting on the product owner
-- Approval of Phase 0
-- To start now because of lead times: hosting account, `vidyamesh.in` DNS on Cloudflare, GitHub repository, D-U-N-S number application
-- To arrange before the phases that need them: data protection lawyer (before Phase 2), chartered accountant (before Phase 4a), sample files from schools, a native Tamil reviewer
-- Deferred (not blocking): accounting basis, messaging provider, pricing and plan limits
+- Hosting provider (decided after the system runs locally; decision 28). Until then there is no deployed server, deploy pipeline, or backup drill.
+- A GitHub repository, so the CI workflow can run.
+- D-U-N-S number application (lead time for the app stores).
+- Before the phases that need them: data protection lawyer (Phase 2), chartered accountant (Phase 4a), sample files from schools, native Tamil and Hindi reviewers.
+- Deferred: accounting basis, messaging provider, pricing and plan limits.
 
 ## Known gaps
-- No application code exists yet (by design).
-- Mermaid diagrams have not been rendered and checked visually.
-- The compliance register is an engineering checklist written from general knowledge; every row is marked "To verify" and needs a lawyer or accountant.
-- The posting rules and chart of accounts have not been reviewed by an accountant.
-- Hosting prices, capacity figures, onboarding lead times, and phase sizes are estimates. Phase sizes will be recalibrated after Phase 1a.
+- The CI workflow has not run on GitHub yet.
+- No frontend unit tests yet; there is no frontend logic worth testing until M5.
+- Larastan does not analyse the `config/` folder (framework-generated files).
+- `config/auth.php` still names `App\Models\User`, which does not exist until M3 builds identity.
+- Tamil and Hindi text on the status page is unreviewed.
+- No local S3-compatible store yet (needed in Phase 1b).
+- Gaps carried from Phase 0: Mermaid diagrams unrendered; compliance register and accounting rules unreviewed; estimates unverified.

@@ -1,0 +1,5 @@
+// Brand tokens and Bootstrap overrides are filled in with the app shell (Phase 1a, M5).
+$font-family-sans-serif: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Tamil",
+    "Noto Sans Devanagari", sans-serif;
+
+@import "bootstrap/scss/bootstrap";
