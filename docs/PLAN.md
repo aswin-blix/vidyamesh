@@ -150,8 +150,8 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 - [x] Plans, feature flags, usage limits (sample plans), subscriptions, trial and suspension _(decision 73; limits built for schools and storage, flags for custom domains, WhatsApp and voice; each later module adds its own. Proration and renewal invoices belong to SaaS billing, which is not yet in any phase)_
 - [x] Sign-up → verification → approval flow _(decision 74; acceptance of the terms and DPA waits for their texts)_
 - [x] Implementation tracker (go-live checklist) _(decision 75; the automatic go-live checks come with the modules they read)_
-- [x] Impersonation with reason, banner, time limit
-- [ ] Platform dashboard with live numbers
+- [x] Impersonation with reason, banner, time limit _(decision 76; web only)_
+- [x] Platform dashboard with live numbers _(decision 77; message counts are summarised nightly; total students and SaaS revenue wait for their data)_
 
 ### M4 – School setup
 - [ ] Setup wizard: profile, branding, legal entities and bank accounts, board, academic year

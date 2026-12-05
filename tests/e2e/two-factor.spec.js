@@ -226,12 +226,20 @@ test('a school signs up on the public form, and the super admin approves it', as
     await expect(page.getByRole('heading', { name: 'Welcome, Muthulakshmi Pandian' })).toBeVisible();
 });
 
-test('support staff sign in as a school administrator for a reason and a time, and the school sees it', async ({ page }) => {
+test('the console opens on the platform figures; support staff sign in as a school administrator for a reason and a time, and the school sees it', async ({ page }) => {
     test.skip(supportRecoveryCode === null, 'needs the two-step sign-in from the first journey');
     await signInWithPassword(page, 'admin', 'meena@vidyamesh.example');
     await page.getByRole('button', { name: 'Use a recovery code instead' }).click();
     await page.getByLabel('Recovery code').fill(supportRecoveryCode);
     await page.getByRole('button', { name: 'Continue' }).click();
+
+    // The console opens on the platform's figures (decision 77); each card leads to its page.
+    await expect(page.getByRole('link', { name: /Organizations in use/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Sign-ups waiting/ })).toContainText('0');
+    await expect(page.getByRole('heading', { name: 'Messages this month' })).toBeVisible();
+    await page.screenshot({ path: 'test-results/console-dashboard.png', fullPage: true });
+    await page.getByRole('link', { name: /Schools being set up/ }).click();
+    await expect(page.getByRole('link', { name: 'Thamirabarani Public School, Tirunelveli' })).toBeVisible();
 
     await page.getByRole('navigation').getByRole('link', { name: 'Organizations' }).click();
     await page.getByRole('link', { name: 'Sri Vidya Educational Trust' }).click();

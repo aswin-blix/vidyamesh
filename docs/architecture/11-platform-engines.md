@@ -499,3 +499,4 @@ $limit = $plan->limit('vehicles');   // null when there is none
 - Using more than a lowered limit is not undone; only further growth is refused.
 - Built checks: schools (console, adding a school), `storage_gb` (upload start), `custom_domains` (adding a domain), `whatsapp` and `voice` (messaging pipeline).
 - Subscriptions and overrides can be read by the application role but changed only by the console (`TenantSchema::readOnlyForApplication`). The daily `subscriptions:advance` moves trials and paid periods to grace and then to expired (document 03, Section 11).
+- The console's home page shows the platform's figures (decision 77): small platform tables are read live, and message counts come from `platform_usage_days`, filled nightly by `usage:summarise`.

@@ -3,6 +3,7 @@
 use App\Platform\Approvals\Approvals;
 use App\Platform\Console\Actions\SyncAccessCatalog;
 use App\Platform\Console\Actions\TopUpCredit;
+use App\Platform\Console\Dashboard\UsageSummary;
 use App\Platform\Console\Domains\CustomDomains;
 use App\Platform\Console\SignUps\SignUps;
 use App\Platform\Console\Subscriptions\OrganizationPlan;
@@ -132,9 +133,15 @@ Artisan::command('domains:check', function (Tenancy $tenancy, CustomDomains $dom
     $this->info("Custom domains verified: {$verified}.");
 })->purpose('Check DNS again for custom domains added in the last 7 days and not yet verified');
 
+Artisan::command('usage:summarise', function (UsageSummary $usage) {
+    $days = $usage->run();
+    $this->info("Days of message usage summarised: {$days}.");
+})->purpose('Count messages per day and channel across the platform for the console dashboard (the recent days again, and any missing day)');
+
 Schedule::command('partitions:ensure')->dailyAt('01:00');
 Schedule::command('signups:prune')->dailyAt('03:00');
 Schedule::command('domains:check')->hourly();
+Schedule::command('usage:summarise')->dailyAt('00:15')->timezone('Asia/Kolkata');
 Schedule::command('subscriptions:advance')->dailyAt('00:30')->timezone('Asia/Kolkata');
 Schedule::command('approvals:escalate')->hourly();
 Schedule::command('files:prune')->dailyAt('02:00');

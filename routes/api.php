@@ -8,6 +8,7 @@ use App\Platform\Approvals\Http\Controllers\ApprovalController;
 use App\Platform\Approvals\Http\Controllers\DelegationController;
 use App\Platform\Approvals\Http\Controllers\WorkflowController;
 use App\Platform\Audit\Http\Controllers\AuditLogController;
+use App\Platform\Console\Http\Controllers\DashboardController;
 use App\Platform\Console\Http\Controllers\DomainController;
 use App\Platform\Console\Http\Controllers\ImpersonationController;
 use App\Platform\Console\Http\Controllers\ImplementationController;
@@ -208,6 +209,8 @@ Route::middleware('tenant')->group(function () {
 
     // The Super Admin console (decision 72). Its permissions exist only at the platform scope, on the admin host.
     Route::middleware(['auth:sanctum', 'member'])->prefix('platform')->name('platform.')->group(function () {
+        // The console's home page; each section checks its own permission (decision 77).
+        Route::get('/dashboard', DashboardController::class)->name('dashboard');
         Route::middleware('can:platform.organization.view')->group(function () {
             Route::get('/organizations', [OrganizationController::class, 'index'])->name('organizations.index');
             Route::get('/organizations/{organization}', [OrganizationController::class, 'show'])->name('organizations.show');

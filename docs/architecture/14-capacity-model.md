@@ -143,7 +143,7 @@ Bulk jobs are scheduled per school on the queue, so two schools generating repor
 2. **Summaries for dashboards.** Daily attendance counts per section and monthly collection totals per fee head are kept in small summary tables, updated when the source rows change and rebuilt nightly as a check. Dashboards read these, not the large tables.
 3. **Read replica for reports** from the Standard profile, used by the `reports` queue and the report builder.
 4. **Keyset pagination** on the large tables (by date and ID), not page numbers, so page 500 is as fast as page 1.
-5. **No cross-tenant queries in the application.** Only the Super Admin console (`app/Platform/Console`), the identity store, `DomainResolver` and `SchoolFanOut` use the cross-tenant `platform` connection (decisions 32, 37, 72). Platform-wide statistics for the console dashboard (Phase 1b M3 part F) are computed by a nightly job into platform summary tables.
+5. **No cross-tenant queries in the application.** Only the Super Admin console (`app/Platform/Console`), the identity store, `DomainResolver` and `SchoolFanOut` use the cross-tenant `platform` connection (decisions 32, 37, 72). The console dashboard (decision 77) reads the small platform tables (organizations, schools, subscriptions, sign-ups, checklist items, support sessions) live; message counts, the one large source today, are summarised nightly into `platform_usage_days`. Figures from later large tables (students, fees) follow the same rule.
 6. **Connection limits.** PostgreSQL connections are capped per process type so workers cannot starve the API.
 
 ## 10. Load tests

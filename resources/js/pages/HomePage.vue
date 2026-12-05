@@ -2,6 +2,8 @@
     <div v-if="me">
         <PageHeader :title="$t('home.greeting', { name: me.name })" :subtitle="subtitle" />
 
+        <PlatformDashboard v-if="active?.type === 'platform'" />
+
         <section v-if="links.length" :aria-labelledby="'home-links'">
             <h2 id="home-links" class="h6 text-body-secondary mb-3">{{ $t('home.whereToGo') }}</h2>
             <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-3">
@@ -21,6 +23,7 @@
 
 <script>
 import { mapState } from 'pinia';
+import { defineAsyncComponent } from 'vue';
 import { menuItems } from '@/app/navigation';
 import { placeName } from '@/app/places';
 import EmptyState from '@/components/feedback/EmptyState.vue';
@@ -30,11 +33,18 @@ import { useSessionStore } from '@/stores/session';
 
 /**
  * The first page after signing in: who you are, where you are, and the parts of
- * Vidyamesh your role here opens. Dashboards with real figures come with the modules.
+ * Vidyamesh your role here opens. On the console, the platform's figures come first (decision 77);
+ * school dashboards come with the modules.
  */
 export default {
     name: 'HomePage',
-    components: { AppIcon, EmptyState, PageHeader },
+    components: {
+        AppIcon,
+        EmptyState,
+        PageHeader,
+        // Loaded only on the console.
+        PlatformDashboard: defineAsyncComponent(() => import('@/pages/console/PlatformDashboard.vue')),
+    },
     computed: {
         ...mapState(useSessionStore, { me: 'me', active: 'activeMembership' }),
         subtitle() {

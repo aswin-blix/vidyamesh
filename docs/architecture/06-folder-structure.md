@@ -61,10 +61,11 @@ app/
 │   ├── System/                  Health check, feature flags sent to the screen
 │   ├── Console/                 Super Admin console (decision 72): organizations, schools, domains,
 │   │   │                        plans and subscriptions, sign-ups, implementation tracker, starting
-│   │   │                        and ending support sessions (decision 76). Platform connection.
+│   │   │                        and ending support sessions (decision 76), dashboard. Platform connection.
 │   │   ├── Subscriptions/       Plan editing, subscription lifecycle, feature overrides (decision 73)
 │   │   ├── SignUps/             Public sign-up, verification, documents, approval (decision 74)
-│   │   └── Implementation/      Go-live checklist per school; checklist.php mirrors document 16 (decision 75)
+│   │   ├── Implementation/      Go-live checklist per school; checklist.php mirrors document 16 (decision 75)
+│   │   └── Dashboard/           The console's home page figures and the nightly message summary (decision 77)
 │   ├── Imports/                 (planned, Phase 1b M4) Import and export framework
 │   └── Batches/                 (planned) Progress tracking for bulk jobs
 │

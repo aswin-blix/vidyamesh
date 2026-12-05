@@ -3,9 +3,24 @@
 _Last updated: 05/12/2026_
 
 ## Current phase
-**Phase 1b – Platform**, M3 (Super Admin console). M1 and M2 are complete. M3 (Super Admin console, decision 72) is being built in parts A–F; parts A (organizations, schools and domains), B (plans, features, subscriptions, trial and suspension), C (sign-up, verification and approval), D (implementation tracker) and E (impersonation) are done. Next: part F (platform dashboard).
+**Phase 1b – Platform**, M3 (Super Admin console) is complete: M1, M2 and M3 are done. M3 (decision 72) was built in parts A–F: A (organizations, schools and domains), B (plans, features, subscriptions, trial and suspension), C (sign-up, verification and approval), D (implementation tracker), E (impersonation) and F (platform dashboard). Next: M4 (school setup).
 
-### Phase 1b M3 so far
+### Phase 1b M3
+- **Part F – platform dashboard** (decision 77).
+  - **The console's home page** now opens on the platform's figures, above the links. Each card leads to its page, and each section shows only to someone who may open that page:
+    - organizations in use and schools live or being set up;
+    - paying organizations, those on trial and in grace;
+    - yearly revenue, with a monthly figure;
+    - organizations lost in 90 days (paid ones, and trials not taken up, counted separately);
+    - sign-ups waiting;
+    - schools being set up, with their blocking and overdue checklist items;
+    - support sessions running;
+    - the subscriptions ending soon;
+    - messages per channel this month and last.
+  - **Revenue** adds the agreed prices of active and grace subscriptions on per-year plans. Per-student subscriptions are counted separately, not valued: there are no students yet to multiply by.
+  - **Messages** are counted each night at 00:15 IST by `usage:summarise` into `platform_usage_days`, so the dashboard never reads the large `messages` table. It shows this month up to yesterday. A new index on `messages (created_at)` keeps the nightly count quick.
+  - Not shown: total students (Phase 2) and SaaS invoices and payments (in no phase yet). The usage figures sit under `platform.subscription.view` until credit wallets get their own permission.
+  - Tests (end of part F): Pest 352 passed (6 new). Larastan, Pint and ESLint clean. Translations: 1108 keys in en, ta and hi. Initial JavaScript 145.8 KB gzip (the dashboard loads only on the console). Playwright: 20 passed (the console journey now checks the dashboard and follows a card).
 - **Part E – impersonation** (decision 76).
   - **Start:** on an organization's page, **Sign in as** next to each school (`platform.impersonation.start`: Super Admin, Platform Support; sensitive). The drawer lists the people who can enter that school (never platform staff, never oneself), asks for a reason of at least 10 characters and 15, 30 or 60 minutes, then opens the school's address in a new tab through a single-use link that lasts 60 seconds and works only from the same IP address. At most 20 starts an hour per staff member.
   - **During the session** the tab is signed in as the person, in that one membership. A banner says who is signed in for whom, the reason and the minutes left, with **End session**, which goes back to the console. The person sees a device named "Vidyamesh support: name" among their devices. Every audit entry made in the session names both the person and the staff member.
@@ -184,8 +199,8 @@ _Last updated: 05/12/2026_
 - With no SMS provider, sign-in codes were written to the log whenever debug mode was on, which can be left on by mistake on a server. Now only in the `local` environment.
 
 ## Next
-1. Phase 1b M3 part F: the platform dashboard.
-2. Then M4 (school setup). Stop for review at the end of Phase 1b.
+1. Phase 1b M4: school setup.
+2. Stop for review at the end of Phase 1b.
 3. For the product owner: the texts of the terms of service and the Data Processing Agreement, so the sign-up can record their acceptance (checklist A4).
 4. For the product owner: SaaS billing (GST invoices, payments, proration, dunning) is in the specification (Section 7A) but in no phase of `docs/PLAN.md`; it needs a place before the first paying school.
 

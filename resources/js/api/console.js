@@ -258,3 +258,8 @@ export async function fetchImpersonations() {
 export async function endImpersonation(id) {
     return (await client.delete(`/platform/impersonations/${id}`)).data.data;
 }
+
+/** The console's home page figures; only the sections the person may see (decision 77). */
+export async function fetchPlatformDashboard() {
+    return (await client.get('/platform/dashboard')).data.data;
+}
