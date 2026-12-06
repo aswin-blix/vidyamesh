@@ -2,7 +2,7 @@
 
 Phase 0 deliverable 4. Tables and relationships, grouped by module. **Detailed** (with key columns) for Phases 1a to 3a; **outline** (tables and relationships only) for later phases, which get their column-level design at the start of their own phase.
 
-> Updated 06/12/2026: every table that exists in `database/migrations` is described here as built (decisions 37, 43, 44, 55, 57, 60, 63, 64, 65, 67, 71, 72, 81, 84, 85, 86). Tables not yet built remain the design.
+> Updated 06/12/2026: every table that exists in `database/migrations` is described here as built (decisions 37, 43, 44, 55, 57, 60, 63, 64, 65, 67, 71, 72, 81, 84, 85, 86, 87). Tables not yet built remain the design.
 
 ## 1. Conventions
 
@@ -217,8 +217,8 @@ erDiagram
 | `sections` | S (no del.) | academic_year_id and school_class_id (never change), stream_id (senior secondary classes only), name, shift_id, medium (en, ta, hi, te, kn, ml, mr, bn, gu, pa, or, ur), capacity (1 to 200, optional), room_id, archived_at; unique (year, class, stream, name) and (year, room, shift) among sections not archived; nothing in a closed year changes (decision 86). class_teacher_staff_id comes with staff (Phase 2 M3) |
 | `houses` | S (no del.) | name (unique among those not archived), colour (#rrggbb, lower case), archived_at (decision 85) |
 | `rooms` | S (no del.) | name (unique among those not archived), kind (classroom, lab, hall), capacity (1 to 2,000, optional), archived_at (decision 85) |
-| `subjects` | S | name, name_local, code, board_code, kind (scholastic, co_scholastic, language, activity) |
-| `class_subjects` | S | academic_year_id, school_class_id, stream_id, subject_id, is_elective, elective_group, periods_per_week, sort_order |
+| `subjects` | S (no del.) | name (unique among those not archived), name_local, code (unique when given), board_code, kind (scholastic, co_scholastic, language, activity), archived_at (decision 87) |
+| `class_subjects` | S (no del.) | academic_year_id, school_class_id, stream_id (null: the whole class; a stream: that stream's own, in addition), subject_id (these four never change; one row per year, class, stream and subject), elective_group (subjects sharing one are a choice; there is no is_elective column, a row is elective when it has a group), periods_per_week, sort_order (the report card's order), archived_at (taken off the class); nothing in a closed year changes (decision 87) |
 | `section_subject_teachers` | S | section_id, subject_id, staff_id, batch_id (for elective groups) |
 | `batches` | S | academic_year_id, name, kind (language, elective, club, remedial, foundation), subject_id, staff_id |
 | `batch_students` | S | batch_id, student_enrollment_id |

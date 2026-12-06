@@ -175,7 +175,7 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 
 ### M1 – Academic structure _(decision 85: parts A to E)_
 - [ ] Academic years and terms; classes, sections (shift, medium), streams, houses, batches, rooms _(academic years and terms built in Phase 1b, decision 81)_
-- [ ] Subjects, class-subject mapping, language and elective groups
+- [x] Subjects, class-subject mapping, language and elective groups _(decision 87, part C; each student's own choice comes with enrollments, M2)_
 - [ ] School calendar: holidays and working days _(decision 85, from decision 81)_
 
 ### M2 – Students and guardians

@@ -3,7 +3,7 @@
 _Last updated: 06/12/2026_
 
 ## Current phase
-**Phase 2 – School Setup & People**, M1 (academic structure) has started. The product owner asked to start Phase 2 before reviewing Phase 1b (decision 85), so Phase 1b's review is still to come and Phase 2 is built on top of its branches. M1 is built in parts (decision 85): A (classes, streams, shifts, houses, rooms, built), B (sections of each year, built), C (subjects and class subjects), D (batches), E (school calendar).
+**Phase 2 – School Setup & People**, M1 (academic structure) has started. The product owner asked to start Phase 2 before reviewing Phase 1b (decision 85), so Phase 1b's review is still to come and Phase 2 is built on top of its branches. M1 is built in parts (decision 85): A (classes, streams, shifts, houses, rooms, built), B (sections of each year, built), C (subjects and class subjects, built), D (batches), E (school calendar).
 
 ### Where to pick up (06/12/2026)
 - Five branches, each taken from the one before. Review and merge them to `main` in this order:
@@ -17,7 +17,25 @@ _Last updated: 06/12/2026_
   - **Sign-up to a configured, branded workspace:** sign-up, approval, profile, branding, legal entities, academic year and the setup wizard each have a browser journey. No single demo script runs them end to end. The product owner walks it at review.
   - **An impersonation session appears in the audit log:** covered by tests (decision 76).
   - **A templated PDF with Hindi text prints correctly:** covered by tests against the real Gotenberg (M2).
-- **Next:** M1 part C, subjects and the subjects of each class in a year, with elective and language groups.
+- **Next:** M1 part D, batches: groups that cut across sections (language, elective, club, remedial, foundation), without their students until M2.
+
+### Phase 2 M1 part C – subjects and the subjects of each class (decisions 85, 87)
+- **Subjects** are a new tab on **Settings → Classes and rooms**. Each has a name, a name in the regional language, an optional short code, an optional board code (such as CBSE 184) and a kind: scholastic, language, co-scholastic or activity.
+- **Settings → Subjects of each class** shows, for a year, what each class takes in order (the report card's order). A senior class also shows what each stream takes in addition. Editing a class sends its whole list.
+- **Choices:** subjects with the same group name, such as "Second language" or "Elective", are a choice, and each student takes one of them. A group needs two subjects at least. Each student's own choice comes with enrollments (M2).
+- **Rules:**
+  - A subject is either the whole class's or a stream's, not both.
+  - Streams only for senior secondary classes.
+  - A subject taken off a class is archived on it and comes back if added again, so later marks keep pointing at it.
+  - Nothing in a closed year changes, and the database refuses it too.
+  - Every change is audited with the list before and after.
+- **Copy from another year** brings in each class's list with groups, periods and order. A class that already has a list this year is left alone.
+- **Effect on parts A and B:** a class, stream or subject cannot be archived while an open year's class list uses it.
+- **Demo data (2026-27):** 15 subjects at each Sri Vidya school, with Tamil names where a Tamil school prints them.
+  - **LKG and UKG:** English, Tamil, Mathematics and Art Education.
+  - **Classes 1 to 10:** English, a choice of Tamil or Hindi, Mathematics, Science, Social Science and Physical Education.
+  - **Classes 11 and 12 (Chennai):** English and a language for the whole class. Science adds Physics, Chemistry and Mathematics, with a choice of Biology or Computer Science. Commerce adds Accountancy, Business Studies and Economics, with a choice of Mathematics or Computer Science.
+- **Tests (end of part C):** Pest 440 passed (5 new; the demo data test extended). Larastan and Pint are clean. ESLint is clean. Translations: 1,525 keys in en, ta and hi (Tamil and Hindi are drafts for a native reader). Initial JavaScript: 165.1 KB gzip. Playwright: 27 passed. New journey: Arun adds English, Tamil and Hindi, gives Class 6 English with Tamil in a "Second language" group, is told a group of one is no choice, puts Hindi in it too, and saves.
 
 ### Phase 2 M1 part B – sections of each academic year (decisions 85, 86)
 - **Settings → Sections** shows one academic year's sections, opening on the current year. Each section has its class (and stream for Classes 11 and 12), shift, medium, seats and room.
