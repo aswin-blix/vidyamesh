@@ -6,6 +6,7 @@ use App\Modules\SchoolSetup\Enums\AcademicYearStatus;
 use App\Modules\SchoolSetup\Enums\AccountingBasis;
 use App\Modules\SchoolSetup\Enums\BankAccountType;
 use App\Modules\SchoolSetup\Enums\BatchKind;
+use App\Modules\SchoolSetup\Enums\CalendarEntryKind;
 use App\Modules\SchoolSetup\Enums\ClassStage;
 use App\Modules\SchoolSetup\Enums\LegalEntityKind;
 use App\Modules\SchoolSetup\Enums\RoomKind;
@@ -13,6 +14,7 @@ use App\Modules\SchoolSetup\Enums\SubjectKind;
 use App\Modules\SchoolSetup\Models\AcademicYear;
 use App\Modules\SchoolSetup\Models\BankAccount;
 use App\Modules\SchoolSetup\Models\Batch;
+use App\Modules\SchoolSetup\Models\CalendarEntry;
 use App\Modules\SchoolSetup\Models\ClassSubject;
 use App\Modules\SchoolSetup\Models\House;
 use App\Modules\SchoolSetup\Models\LegalEntity;
@@ -144,6 +146,38 @@ class DemoSchoolSetupSeeder extends Seeder
         $this->sections($senior);
         $this->subjects($senior);
         $this->batches($senior);
+        $this->calendar($senior);
+    }
+
+    /**
+     * This year's calendar as a Tamil Nadu school declares it: the national and state holidays,
+     * the term breaks, a Saturday worked in place of Deepavali, special classes for the board
+     * classes during Pongal, Sports Day and Annual Day; Chennai also lost a day to the monsoon.
+     * Chennai is off on the second Saturday, Madurai on the second and fourth.
+     */
+    private function calendar(bool $senior): void
+    {
+        $year = AcademicYear::query()->where('is_current', true)->firstOrFail();
+        $year->update(['weekly_offs' => ['days' => [7], 'saturdays' => $senior ? [2] : [2, 4]]]);
+        $board = SchoolClass::query()->whereIn('code', ['10', '12'])->orderBy('level')->pluck('id')->all();
+        $entries = [
+            [CalendarEntryKind::Holiday, 'Independence Day', '2026-08-15', null, null],
+            [CalendarEntryKind::Holiday, 'Vinayakar Chathurthi', '2026-09-14', null, null],
+            [CalendarEntryKind::Holiday, 'Quarterly holidays and Gandhi Jayanti', '2026-10-01', '2026-10-02', null],
+            [CalendarEntryKind::Holiday, 'Ayutha Pooja and Vijayadasami', '2026-10-19', '2026-10-20', null],
+            [CalendarEntryKind::Holiday, 'Deepavali', '2026-11-08', '2026-11-09', null],
+            [CalendarEntryKind::WorkingDay, 'Working Saturday in place of Deepavali', '2026-11-14', null, null],
+            [CalendarEntryKind::Event, 'Sports Day', '2026-12-12', null, null],
+            [CalendarEntryKind::Holiday, 'Half-yearly holidays and Christmas', '2026-12-24', '2027-01-01', null],
+            [CalendarEntryKind::Holiday, 'Pongal holidays', '2027-01-14', '2027-01-16', null],
+            [CalendarEntryKind::WorkingDay, 'Special classes for the board exams', '2027-01-16', null, $board],
+            [CalendarEntryKind::Holiday, 'Republic Day', '2027-01-26', null, null],
+            [CalendarEntryKind::Event, 'Annual Day', '2027-02-06', null, null],
+            ...($senior ? [[CalendarEntryKind::Closure, 'Heavy rain: closed on the Collector\'s order', '2026-11-25', null, null]] : []),
+        ];
+        foreach ($entries as [$kind, $title, $from, $to, $classes]) {
+            CalendarEntry::query()->create(['academic_year_id' => $year->id, 'kind' => $kind, 'title' => $title, 'starts_on' => $from, 'ends_on' => $to ?? $from, 'applies_to' => $classes]);
+        }
     }
 
     /**

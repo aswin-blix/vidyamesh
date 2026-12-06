@@ -31,7 +31,7 @@ final class YearChoice
     {
         return [
             'year' => $this->chosen?->ulid,
-            'years' => $this->years->map(fn (AcademicYear $y) => ['id' => $y->ulid, 'name' => $y->name, 'status' => $y->status->value, 'is_current' => $y->is_current])->all(),
+            'years' => $this->years->map(fn (AcademicYear $y) => ['id' => $y->ulid, 'name' => $y->name, 'starts_on' => $y->starts_on->toDateString(), 'ends_on' => $y->ends_on->toDateString(), 'status' => $y->status->value, 'is_current' => $y->is_current])->all(),
         ];
     }
 }

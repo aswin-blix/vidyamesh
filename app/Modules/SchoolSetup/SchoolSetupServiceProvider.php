@@ -4,6 +4,7 @@ namespace App\Modules\SchoolSetup;
 
 use App\Modules\SchoolSetup\GoLive\LegalEntityReady;
 use App\Modules\SchoolSetup\Models\Batch;
+use App\Modules\SchoolSetup\Models\CalendarEntry;
 use App\Modules\SchoolSetup\Models\ClassSubject;
 use App\Modules\SchoolSetup\Models\House;
 use App\Modules\SchoolSetup\Models\Room;
@@ -33,7 +34,7 @@ class SchoolSetupServiceProvider extends ModuleServiceProvider
         FileCategories::define(new FileCategory(self::BRANDING_FILES, ['image/png' => ['png'], 'image/jpeg' => ['jpg', 'jpeg'], 'image/webp' => ['webp']], 2 * 1024 * 1024, 'school.profile.edit', thumbnails: true));
         Gate::policy(School::class, SchoolPolicy::class);
         GoLiveChecks::define('legal_entity_ready', LegalEntityReady::class);
-        foreach (['school_class' => SchoolClass::class, 'stream' => Stream::class, 'shift' => Shift::class, 'house' => House::class, 'room' => Room::class, 'section' => Section::class, 'subject' => Subject::class, 'class_subject' => ClassSubject::class, 'batch' => Batch::class] as $type => $model) {
+        foreach (['school_class' => SchoolClass::class, 'stream' => Stream::class, 'shift' => Shift::class, 'house' => House::class, 'room' => Room::class, 'section' => Section::class, 'subject' => Subject::class, 'class_subject' => ClassSubject::class, 'batch' => Batch::class, 'calendar_entry' => CalendarEntry::class] as $type => $model) {
             AuditSubjects::register($type, $model);
         }
     }

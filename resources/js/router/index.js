@@ -90,6 +90,13 @@ const appRoutes = [
         meta: { title: 'nav.batches', parent: 'home', nav: { icon: 'layers', order: 86.8 }, permission: 'school.structure.view' },
     },
     {
+        // The school calendar of each academic year (decision 89).
+        path: 'settings/calendar',
+        name: 'calendar',
+        component: () => import('@/modules/school-setup/pages/CalendarPage.vue'),
+        meta: { title: 'nav.calendar', parent: 'home', nav: { icon: 'calendarDay', order: 86.9 }, permission: 'school.calendar.view' },
+    },
+    {
         // The school's own choice of modules (decision 80). Off until the first optional module exists.
         path: 'settings/modules',
         name: 'modules',

@@ -4,6 +4,7 @@ namespace App\Modules\SchoolSetup\Actions;
 
 use App\Modules\SchoolSetup\Enums\AcademicYearStatus;
 use App\Modules\SchoolSetup\Models\AcademicYear;
+use App\Modules\SchoolSetup\Models\CalendarEntry;
 use App\Modules\SchoolSetup\Models\Term;
 use App\Platform\Audit\AuditLogger;
 use Carbon\CarbonImmutable;
@@ -99,6 +100,12 @@ final class SaveAcademicYear
         $overlap = $others->first(fn (AcademicYear $o) => $o->starts_on->lte($end) && $o->ends_on->gte($start));
         if ($overlap !== null) {
             throw ValidationException::withMessages(['starts_on' => __('school_setup.year_overlaps', ['name' => $overlap->name])]);
+        }
+        // The calendar's entries stay inside their year (decision 89).
+        $outside = ! $year->exists ? null : CalendarEntry::query()->inForce()->where('academic_year_id', $year->id)
+            ->where(fn ($q) => $q->where('starts_on', '<', $start->toDateString())->orWhere('ends_on', '>', $end->toDateString()))->orderBy('starts_on')->first();
+        if ($outside !== null) {
+            throw ValidationException::withMessages(['starts_on' => __('school_setup.calendar.year_dates_used', ['title' => $outside->title])]);
         }
     }
 

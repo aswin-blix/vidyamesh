@@ -2,6 +2,7 @@
 
 use App\Modules\SchoolSetup\Http\Controllers\AcademicYearController;
 use App\Modules\SchoolSetup\Http\Controllers\BatchController;
+use App\Modules\SchoolSetup\Http\Controllers\CalendarController;
 use App\Modules\SchoolSetup\Http\Controllers\ClassSubjectController;
 use App\Modules\SchoolSetup\Http\Controllers\LegalEntityController;
 use App\Modules\SchoolSetup\Http\Controllers\SchoolProfileController;
@@ -100,6 +101,17 @@ Route::middleware('tenant')->group(function () {
             Route::post('/batches/{batch}/archive', [BatchController::class, 'archive'])->name('archive');
             Route::post('/batches/{batch}/restore', [BatchController::class, 'restore'])->name('restore');
         });
+    });
+
+    // The school calendar of each academic year (decision 89).
+    Route::middleware(['auth:sanctum', 'member'])->name('calendar.')->group(function () {
+        Route::get('/calendar', [CalendarController::class, 'index'])->middleware('can:school.calendar.view')->name('index');
+        Route::middleware('can:school.calendar.manage')->group(function () {
+            Route::put('/academic-years/{year}/weekly-offs', [CalendarController::class, 'weeklyOffs'])->name('weekly-offs');
+            Route::post('/academic-years/{year}/calendar', [CalendarController::class, 'store'])->name('store');
+            Route::put('/calendar/{entry}', [CalendarController::class, 'update'])->name('update');
+        });
+        Route::post('/calendar/{entry}/cancel', [CalendarController::class, 'cancel'])->middleware('can:school.calendar.cancel')->name('cancel');
     });
 
     // The setup wizard (decision 82). Each step checks its own permissions as well.

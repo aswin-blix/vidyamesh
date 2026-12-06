@@ -23,6 +23,8 @@ const ICONS = {
     bell: ['M6 16V11a6 6 0 1 1 12 0v5l2 2H4l2-2z', 'M10 20a2 2 0 0 0 4 0'],
     logout: ['M15 4h4v16h-4', 'M10 16l4-4-4-4', 'M14 12H4'],
     calendar: ['M4 6h16v15H4z', 'M4 10h16', 'M8 3v4', 'M16 3v4'],
+    // A calendar page with a marked day: the school calendar.
+    calendarDay: ['M4 6h16v15H4z', 'M4 10h16', 'M8 3v4', 'M16 3v4', 'm12 12.5 1.2 2.3 2.5.4-1.8 1.8.4 2.5-2.3-1.2-2.3 1.2.4-2.5-1.8-1.8 2.5-.4z'],
     upload: ['M12 16V4', 'm7 9 5-5 5 5', 'M4 16v4h16v-4'],
     check: ['m5 12 5 5 9-10'],
     alert: ['M12 3 2 20h20L12 3z', 'M12 10v4', 'M12 17h.01'],

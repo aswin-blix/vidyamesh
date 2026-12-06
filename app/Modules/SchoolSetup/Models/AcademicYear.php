@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable $ends_on
  * @property AcademicYearStatus $status
  * @property bool $is_current
+ * @property array{days: list<int>, saturdays: list<int>} $weekly_offs ISO weekdays off, and which Saturdays of a month (decision 89)
  * @property-read Collection<int, Term> $terms
  */
 class AcademicYear extends Model implements TenantOwnedModel
@@ -33,7 +34,7 @@ class AcademicYear extends Model implements TenantOwnedModel
 
     protected $guarded = ['id', 'ulid', 'organization_id', 'school_id'];
 
-    protected $attributes = ['status' => 'planned', 'is_current' => false];
+    protected $attributes = ['status' => 'planned', 'is_current' => false, 'weekly_offs' => '{"days":[7],"saturdays":[]}'];
 
     protected function casts(): array
     {
@@ -42,6 +43,7 @@ class AcademicYear extends Model implements TenantOwnedModel
             'ends_on' => 'immutable_date',
             'status' => AcademicYearStatus::class,
             'is_current' => 'boolean',
+            'weekly_offs' => 'array',
         ];
     }
 

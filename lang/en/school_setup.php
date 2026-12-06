@@ -79,4 +79,14 @@ return [
         'name_taken' => 'This year already has a batch called “:name”.',
         'in_use' => 'The batch :batch of :year is for this subject. Archive or change the batch first.',
     ],
+    // The school calendar (decision 89).
+    'calendar' => [
+        'outside_year' => 'Choose dates inside the academic year, :from to :to.',
+        'ends_before_start' => 'The last day cannot be before the first.',
+        'unknown_class' => 'One of these classes is not in the school\'s list. Look at the list again.',
+        'cancelled' => 'This entry is called off and cannot change.',
+        'year_dates_used' => 'The calendar has “:title” outside these dates. Change or cancel it first.',
+        'no_working_day' => 'At least one day of the week must be a working day.',
+        'label' => ':title, :dates',
+    ],
 ];

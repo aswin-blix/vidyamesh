@@ -11,6 +11,8 @@
 | Closing a year is the matrix's A, for the Principal.
 | Classes, streams, shifts, houses, rooms, and later sections, subjects and batches (decision 85):
 | Section 5, "Classes, sections, subjects, batches". Nothing is deleted; archiving is the D.
+| The school calendar (decision 89): Section 5, "Calendar and holidays". Entries are cancelled,
+| never deleted; cancelling is the D.
 */
 
 return [
@@ -25,5 +27,8 @@ return [
     'school.structure.view' => ['levels' => ['school']],
     'school.structure.manage' => ['levels' => ['school']],
     'school.structure.archive' => ['levels' => ['school']],
+    'school.calendar.view' => ['levels' => ['school']],
+    'school.calendar.manage' => ['levels' => ['school']],
+    'school.calendar.cancel' => ['levels' => ['school']],
     'school.bank_account.manage' => ['levels' => ['organization'], 'sensitive' => true, 'impersonation' => false],
 ];
