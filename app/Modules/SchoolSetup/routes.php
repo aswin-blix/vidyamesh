@@ -3,6 +3,7 @@
 use App\Modules\SchoolSetup\Http\Controllers\AcademicYearController;
 use App\Modules\SchoolSetup\Http\Controllers\LegalEntityController;
 use App\Modules\SchoolSetup\Http\Controllers\SchoolProfileController;
+use App\Modules\SchoolSetup\Http\Controllers\SetupController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -43,5 +44,11 @@ Route::middleware('tenant')->group(function () {
             Route::post('/{year}/make-current', [AcademicYearController::class, 'makeCurrent'])->name('make-current');
         });
         Route::post('/{year}/close', [AcademicYearController::class, 'close'])->middleware('can:school.academic_year.close')->name('close');
+    });
+
+    // The setup wizard (decision 82). Each step checks its own permissions as well.
+    Route::middleware(['auth:sanctum', 'member', 'can:school.profile.edit'])->prefix('setup')->name('setup.')->group(function () {
+        Route::get('/', [SetupController::class, 'index'])->name('index');
+        Route::post('/steps/{step}/complete', [SetupController::class, 'complete'])->name('steps.complete');
     });
 });

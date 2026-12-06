@@ -14,13 +14,17 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Each school's go-live checklist (decision 75), from document 16. Read and written only by the
- * Super Admin console, through the platform connection.
+ * Each school's go-live checklist (decision 75), from document 16. Read and written by the
+ * Super Admin console, through the platform connection; a school moves its own setup items
+ * forward only through markFromSetup() (decision 82).
  */
 final class ImplementationTracker
 {
     /** Items a sign-up covers: the form, its documents, and the approval itself. */
     public const FROM_SIGN_UP = ['signup_form', 'verification_documents', 'approval'];
+
+    /** Items a school marks itself from the setup wizard (decision 82). */
+    public const FROM_SETUP = ['profile_branding', 'entities_banks', 'academic_year'];
 
     /** @var array<string, array{code: string, owner: ?string, blocks: ?string}>|null */
     private static ?array $checklist = null;
@@ -67,6 +71,36 @@ final class ImplementationTracker
 
         ImplementationItem::on('platform')->where('school_id', $school->id)->whereIn('key', self::FROM_SIGN_UP)
             ->update(['status' => ItemStatus::Done->value, 'done_on' => OrganizationPlan::today()->toDateString(), 'updated_at' => CarbonImmutable::now('UTC')]);
+    }
+
+    /**
+     * The setup wizard moves one of the school's own setup items forward (decision 82): to done,
+     * or to in progress when part of it is not built yet. Never back, and never its owner, due
+     * date or notes. Returns the item as it stands afterwards.
+     */
+    public function markFromSetup(School $school, string $key, ItemStatus $status): ImplementationItem
+    {
+        if (! in_array($key, self::FROM_SETUP, true) || ! in_array($status, [ItemStatus::InProgress, ItemStatus::Done], true)) {
+            throw new \InvalidArgumentException("The setup wizard cannot mark [{$key}] as [{$status->value}].");
+        }
+
+        $this->start($school);
+        $item = ImplementationItem::on('platform')->where('school_id', $school->id)->where('key', $key)->firstOrFail();
+        $forward = $status === ItemStatus::Done ? ! $item->status->isClosed() : $item->status === ItemStatus::NotStarted;
+        if (! $forward) {
+            return $item;
+        }
+
+        $old = $this->values($item);
+        $item->forceFill(['status' => $status, 'done_on' => $status === ItemStatus::Done ? OrganizationPlan::today() : null])->save();
+        $new = $this->values($item);
+        $changed = array_keys(array_diff_assoc(array_map('strval', $new), array_map('strval', $old)));
+        $this->audit->record('implementation.updated', $item,
+            array_intersect_key($old, array_flip($changed)) + ['item' => $key],
+            array_intersect_key($new, array_flip($changed)) + ['item' => $key],
+            label: $school->name.' · '.self::checklist()[$key]['code']);
+
+        return $item;
     }
 
     /**

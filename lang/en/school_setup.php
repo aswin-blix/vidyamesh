@@ -34,4 +34,7 @@ return [
     'term_outside_year' => ':name must lie inside the academic year.',
     'term_overlaps' => ':name overlaps :other.',
     'term_remove_after_activation' => ':name cannot be removed once the year is active. Change its dates or name instead.',
+
+    // The setup wizard (decision 82).
+    'step_not_ready' => 'Some required parts of this step are still missing.',
 ];
