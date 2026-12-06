@@ -11,6 +11,7 @@ use App\Modules\SchoolSetup\Models\Section;
 use App\Modules\SchoolSetup\Models\Shift;
 use App\Modules\SchoolSetup\Models\Stream;
 use App\Modules\SchoolSetup\Models\Subject;
+use App\Modules\Students\Models\BatchStudent;
 use App\Modules\Students\Models\Student;
 use App\Modules\Students\Models\StudentEnrollment;
 use App\Platform\Tenancy\Models\School;
@@ -27,7 +28,7 @@ it('loads demo people who can sign in at their own schools, and can be run twice
         ->post('/api/v1/auth/login', ['login' => '9876543210', 'password' => DemoIdentitySeeder::PASSWORD])
         ->assertOk()
         ->assertJsonCount(2, 'data.memberships')
-        ->assertJsonPath('data.permissions', ['access.impersonation.view', 'access.role.manage', 'access.role.view', 'approvals.workflow.edit', 'approvals.workflow.view', 'audit.log.view', 'custom_fields.field.manage', 'custom_fields.field.view', 'data.export.personal', 'documents.template.edit', 'documents.template.view', 'imports.batch.run', 'messaging.log.view', 'messaging.template.edit', 'messaging.template.view', 'messaging.wallet.view', 'school.academic_year.manage', 'school.academic_year.view', 'school.calendar.cancel', 'school.calendar.manage', 'school.calendar.view', 'school.module.manage', 'school.module.view', 'school.profile.edit', 'school.profile.view', 'school.structure.archive', 'school.structure.manage', 'school.structure.view', 'sequences.series.edit', 'sequences.series.view', 'students.profile.create', 'students.profile.edit', 'students.profile.view', 'students.sensitive_field.view']);
+        ->assertJsonPath('data.permissions', ['access.impersonation.view', 'access.role.manage', 'access.role.view', 'approvals.workflow.edit', 'approvals.workflow.view', 'audit.log.view', 'custom_fields.field.manage', 'custom_fields.field.view', 'data.export.personal', 'documents.template.edit', 'documents.template.view', 'imports.batch.run', 'messaging.log.view', 'messaging.template.edit', 'messaging.template.view', 'messaging.wallet.view', 'school.academic_year.manage', 'school.academic_year.view', 'school.calendar.cancel', 'school.calendar.manage', 'school.calendar.view', 'school.module.manage', 'school.module.view', 'school.profile.edit', 'school.profile.view', 'school.structure.archive', 'school.structure.manage', 'school.structure.view', 'sequences.series.edit', 'sequences.series.view', 'students.enrollment.edit', 'students.profile.create', 'students.profile.edit', 'students.profile.view', 'students.sensitive_field.view']);
 
     $this->browser('sri-vidya-chennai.vidyamesh.localhost')
         ->post('/api/v1/auth/login', ['login' => 'arun@bharathi.example', 'password' => DemoIdentitySeeder::PASSWORD])
@@ -112,5 +113,16 @@ it('admits about 600 students into Sri Vidya\'s sections, numbered in the order 
             ->and($tamil->every(fn ($e) => $e->student->name_local !== null))->toBeTrue()
             // Everyone in the year's first days, or later the same June.
             ->and($tamil->every(fn ($e) => $e->joined_on->toDateString() >= '2026-06-01'))->toBeTrue();
+    });
+
+    // Class lists (decision 92): every section numbered 1 to 13 with houses and choices, except Chennai's Class 6 B.
+    $this->inSchool(School::on('platform')->where('slug', 'sri-vidya-chennai')->firstOrFail(), function () {
+        $bySection = StudentEnrollment::query()->with(['section.schoolClass', 'section.stream', 'choices'])->get()->groupBy(fn ($e) => $e->section->label());
+        expect($bySection['Class 6 B']->whereNotNull('roll_no'))->toHaveCount(0)
+            ->and($bySection['Class 6 A']->pluck('roll_no')->sort()->values()->all())->toBe(range(1, 13))
+            ->and($bySection['Class 6 A']->every(fn ($e) => $e->house_id !== null && $e->choices->count() === 1))->toBeTrue();
+        $members = BatchStudent::query()->with('batch')->get()->countBy(fn ($m) => $m->batch->name);
+        expect($members['Class 6-8 Tamil'] + $members['Class 6-8 Hindi'])->toBe(5 * 13)
+            ->and($members['Eco Club'])->toBeGreaterThan(0);
     });
 });
