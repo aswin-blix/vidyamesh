@@ -411,7 +411,13 @@ export default {
         usual: {
             streams: { add: 'Add the usual streams', help: 'Tick the streams the school offers in the senior classes. Those the school already has are marked. You can rename any of them afterwards.', added: 'No new streams were added. | 1 stream added. | {count} streams added.' },
             houses: { add: 'Add the usual houses', help: 'Tick the houses the school uses: the four colour houses, or houses named after great Indians, each with its colour. Those the school already has are marked.', added: 'No new houses were added. | 1 house added. | {count} houses added.' },
-            subjects: { add: 'Add the usual subjects', help: 'Tick the subjects the school teaches, each with its kind and a short code. Those the school already has, by name or code, are marked. Add the board\'s own codes afterwards.', added: 'No new subjects were added. | 1 subject added. | {count} subjects added.' },
+            subjects: { add: 'Add the usual subjects', help: 'Tick the subjects the school teaches, each with its kind and a short code. Choose CBSE to get its subject names and codes. Those the school already has, by name or code, are marked; one of the same name without a board code gets the CBSE code.', added: 'No new subjects were added. | 1 subject added. | {count} subjects added.' },
+            shifts: { add: 'Add the usual shifts', help: 'Tick the school day the school keeps, such as 9:00 to 3:30, or a morning and an afternoon shift. Set the attendance cut-off and change the times afterwards.', added: 'No new shifts were added. | 1 shift added. | {count} shifts added.' },
+            set: 'Board',
+            sets: { general: 'General (no board codes)', cbse: 'CBSE, with subject codes' },
+            stages: { secondary: 'Classes 9 and 10', senior_secondary: 'Classes 11 and 12' },
+            withBoardCode: '{code} · board code {board}',
+            filled: 'No board codes filled in. | 1 subject given its board code. | {count} subjects given their board codes.',
         },
         subjects: { add: 'Add subject', empty: 'No subjects yet', emptyHelp: 'Add the subjects the school teaches; then choose each class\'s subjects under Subjects of each class.', localHint: 'Optional. As it is printed in the regional language.', boardHint: 'Optional. The board\'s own code, for example CBSE 184.' },
         subjectKinds: { scholastic: 'Scholastic', language: 'Language', co_scholastic: 'Co-scholastic', activity: 'Activity' },
@@ -518,6 +524,7 @@ export default {
         all: 'Tick all',
         none: 'Untick all',
         taken: 'Already there',
+        fills: 'Gets the board code',
         add: 'Add | Add 1 | Add {count}',
     },
     calendar: {

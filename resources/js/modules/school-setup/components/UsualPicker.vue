@@ -3,6 +3,7 @@
         <form :id="formId" novalidate @submit.prevent="submit">
             <p class="small text-body-secondary">{{ help }}</p>
             <FormErrors :errors="errors" />
+            <slot name="before" />
             <div class="d-flex gap-2 mb-2">
                 <button type="button" class="btn btn-link btn-sm p-0" :disabled="!free.length" @click="chosen = free.map((i) => i.key)">{{ $t('usualPicker.all') }}</button>
                 <span aria-hidden="true">·</span>
@@ -18,6 +19,7 @@
                             <span>{{ item.label }}</span>
                             <span v-if="item.detail" class="small text-body-secondary">{{ item.detail }}</span>
                             <span v-if="item.taken" class="badge text-bg-light">{{ $t('usualPicker.taken') }}</span>
+                            <span v-else-if="item.fills" class="badge text-bg-info">{{ $t('usualPicker.fills') }}</span>
                         </label>
                     </div>
                 </fieldset>
@@ -39,7 +41,8 @@ let counter = 0;
 /**
  * Ticking the usual items of a list to add them in one step (decision 91): streams, houses,
  * subjects or holidays. Items the school already has are shown, marked, and cannot be ticked.
- * `items`: [{ key, label, detail?, colour?, group?, taken }].
+ * `items`: [{ key, label, detail?, colour?, group?, taken, fills? }]; `fills` marks one that only fills in
+ * what the school's item of that name left empty. The `before` slot goes above the list.
  */
 export default {
     name: 'UsualPicker',
@@ -76,10 +79,16 @@ export default {
     },
     watch: {
         open(open) {
-            if (open) this.chosen = this.preselect ? this.free.map((i) => i.key) : [];
+            if (open) this.reset();
+        },
+        items() {
+            if (this.open) this.reset();
         },
     },
     methods: {
+        reset() {
+            this.chosen = this.preselect ? this.free.map((i) => i.key) : [];
+        },
         submit() {
             if (this.chosen.length) this.$emit('add', [...this.chosen]);
         },
@@ -89,7 +98,7 @@ export default {
 
 <style scoped>
 .vm-usual-list {
-    max-height: 50vh;
+    max-height: 40vh;
     overflow-y: auto;
 }
 </style>

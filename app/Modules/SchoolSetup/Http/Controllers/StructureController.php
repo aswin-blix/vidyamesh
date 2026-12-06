@@ -76,13 +76,19 @@ class StructureController
         return response()->json(['data' => array_map(fn (SchoolClass $c) => $this->item($list, $c->load('nextClass')), $added)], 201);
     }
 
-    /** The usual streams, houses or subjects the school ticked (decision 91). */
+    /**
+     * The usual streams, shifts, houses or subjects the school ticked (decision 91). `data` holds
+     * the items added, then those given a board code; `meta` counts each.
+     */
     public function usual(AddUsualItemsRequest $request, string $list, AddUsualItems $add): JsonResponse
     {
         $definition = StructureLists::get($list);
-        $added = $add->handle($definition, array_values(array_map('strval', (array) $request->validated('keys'))));
+        $done = $add->handle($definition, (string) $request->validated('set'), array_values(array_map('strval', (array) $request->validated('keys'))));
 
-        return response()->json(['data' => array_map(fn (Model $i) => $this->item($definition, $i), $added)], 201);
+        return response()->json([
+            'data' => array_map(fn (Model $i) => $this->item($definition, $i), [...$done['added'], ...$done['filled']]),
+            'meta' => ['added' => count($done['added']), 'filled' => count($done['filled'])],
+        ], 201);
     }
 
     /** A numbered run of rooms (decision 91). */

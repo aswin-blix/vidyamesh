@@ -108,7 +108,11 @@
             :errors="errors"
             @add="addUsual"
             @close="usual = null"
-        />
+        >
+            <template v-if="usualSets.length > 1" #before>
+                <SelectField v-model="usualSet" :label="$t('structure.usual.set')" :options="usualSets.map((s) => ({ value: s.key, label: $t(`structure.usual.sets.${s.key}`) }))" />
+            </template>
+        </UsualPicker>
 
         <AppModal :open="rooms !== null" :title="$t('structure.rooms.addNumbered')" @close="rooms = null">
             <form v-if="rooms" id="rooms-form" novalidate @submit.prevent="addRooms">
@@ -170,7 +174,7 @@ export default {
     name: 'StructurePage',
     components: { AppDrawer, AppModal, AppTabs, EmptyState, ErrorState, FormErrors, LoadingState, PageHeader, SelectField, TextField, UsualPicker },
     data() {
-        return { tab: LISTS.includes(this.$route.query.tab) ? this.$route.query.tab : 'classes', items: [], meta: {}, loading: true, error: null, form: null, presets: null, usual: null, rooms: null, errors: {}, busy: false };
+        return { tab: LISTS.includes(this.$route.query.tab) ? this.$route.query.tab : 'classes', items: [], meta: {}, loading: true, error: null, form: null, presets: null, usual: null, usualSet: 'general', rooms: null, errors: {}, busy: false };
     },
     computed: {
         canManage() {
@@ -235,15 +239,21 @@ export default {
             const others = this.items.filter((c) => !c.archived && c.id !== this.form?.id);
             return [{ value: '', label: this.$t('structure.classes.noNext') }, ...others.map((c) => ({ value: c.id, label: c.name }))];
         },
-        /** The usual items of this list (decision 91), as the picker shows them. */
+        /** The sets of usual items of this list (decision 91): one, or for subjects also CBSE's. */
+        usualSets() {
+            return this.meta.usual || [];
+        },
+        /** The chosen set's items, as the picker shows them. */
         usualItems() {
-            return (this.meta.usual || []).map((item) => ({
+            const set = this.usualSets.find((s) => s.key === this.usualSet) ?? this.usualSets[0];
+            return (set?.items ?? []).map((item) => ({
                 key: item.key,
                 label: item.name,
-                detail: item.code || null,
+                detail: this.usualDetail(item),
                 colour: item.colour || null,
-                group: item.kind ? this.$t(`structure.subjectKinds.${item.kind}`) : null,
+                group: item.stage ? this.$t(`structure.usual.stages.${item.stage}`) : (item.kind ? this.$t(`structure.subjectKinds.${item.kind}`) : null),
                 taken: item.taken,
+                fills: item.fills,
             }));
         },
         roomKinds() {
@@ -340,8 +350,14 @@ export default {
                 this.busy = false;
             }
         },
+        usualDetail(item) {
+            if (item.starts_at) return `${item.starts_at} – ${item.ends_at}`;
+            if (item.board_code) return this.$t('structure.usual.withBoardCode', { code: item.code, board: item.board_code });
+            return item.code || null;
+        },
         startUsual() {
             this.errors = {};
+            this.usualSet = 'general';
             this.usual = this.tab;
         },
         async addUsual(keys) {
@@ -349,9 +365,10 @@ export default {
             this.errors = {};
             const list = this.usual;
             try {
-                const added = await addUsualItems(list, keys);
+                const { meta } = await addUsualItems(list, this.usualSet, keys);
                 this.usual = null;
-                notifySuccess(this.$t(`structure.usual.${list}.added`, { count: added.length }, added.length));
+                const filled = meta.filled ? ` ${this.$t('structure.usual.filled', { count: meta.filled }, meta.filled)}` : '';
+                notifySuccess(this.$t(`structure.usual.${list}.added`, { count: meta.added }, meta.added) + filled);
                 await this.load();
             } catch (error) {
                 this.errors = fieldErrors(error, this.$t('errors.generic'));

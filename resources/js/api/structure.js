@@ -102,9 +102,12 @@ export async function copyBatches(year, from) {
     return (await client.post(`/academic-years/${year}/batches/copy`, { from })).data.data;
 }
 
-/** Adds the usual streams, houses or subjects the school ticked (decision 91), by key; answers those added. */
-export async function addUsualItems(list, keys) {
-    return (await client.post(`/structure/${list}/usual`, { keys })).data.data;
+/**
+ * Adds the usual streams, shifts, houses or subjects the school ticked (decision 91), by key, from one
+ * of the list's sets ('general', or 'cbse' for subjects). Answers { data, meta: { added, filled } }.
+ */
+export async function addUsualItems(list, set, keys) {
+    return (await client.post(`/structure/${list}/usual`, { set, keys })).data;
 }
 
 /** { pattern, from, to, kind, capacity }: the name with # for the number, as in 'Room #'; adds a numbered run of rooms, at most 50; answers those added. */
