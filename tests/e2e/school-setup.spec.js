@@ -153,3 +153,46 @@ test('the principal follows the setup wizard: the academic year goes in progress
     await expect(page.getByRole('region', { name: '1. Profile and branding' }).getByText('Done', { exact: true })).toBeVisible();
     await expect(page.getByText('1 of 3 steps done.')).toBeVisible();
 });
+
+test('a principal adds the usual classes, a house and a room, and archives a class and brings it back', async ({ page }) => {
+    await signInWithPassword(page, 'bharathi-coimbatore', 'arun@bharathi.example');
+    await page.getByRole('navigation').getByRole('link', { name: 'Classes and rooms' }).click();
+    await expect(page.getByRole('heading', { name: 'Classes and rooms', level: 1 })).toBeVisible();
+    await expect(page.getByText('No classes yet')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Add the usual classes' }).click();
+    const modal = page.getByRole('dialog');
+    await modal.getByLabel('First class').selectOption({ label: 'LKG' });
+    await modal.getByLabel('Last class').selectOption({ label: 'Class 10' });
+    await modal.getByRole('button', { name: 'Add these classes' }).click();
+    await expect(page.getByText('12 classes added.')).toBeVisible();
+    await expect(page.getByRole('row', { name: /^LKG LKG Pre-primary UKG/ })).toBeVisible();
+    await expect(page.getByRole('row', { name: /^Class 10 10 Secondary —/ })).toBeVisible();
+
+    // UKG cannot be archived while LKG is promoted to it; LKG can, and comes back.
+    await page.getByRole('button', { name: 'Archive: UKG' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Archive', exact: true }).click();
+    await expect(page.getByText('LKG is promoted to this class. Change that first.')).toBeVisible();
+    await page.getByRole('button', { name: 'Archive: LKG' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Archive', exact: true }).click();
+    await expect(page.getByText('LKG archived.')).toBeVisible();
+    await page.getByRole('button', { name: 'Bring back: LKG' }).click();
+    await expect(page.getByText('LKG brought back.')).toBeVisible();
+
+    await page.getByRole('tab', { name: 'Houses' }).click();
+    await page.getByRole('button', { name: 'Add house' }).click();
+    const drawer = page.getByRole('dialog');
+    await drawer.getByLabel('Name').fill('Bharathi');
+    await drawer.getByLabel('Colour').fill('#d32f2f');
+    await drawer.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Bharathi saved.')).toBeVisible();
+    await expect(page.getByRole('cell', { name: '#d32f2f' })).toBeVisible();
+
+    await page.getByRole('tab', { name: 'Rooms' }).click();
+    await page.getByRole('button', { name: 'Add room' }).click();
+    await drawer.getByLabel('Name').fill('Physics Lab');
+    await drawer.getByLabel('Kind').selectOption({ label: 'Lab' });
+    await drawer.getByLabel('Seats').fill('30');
+    await drawer.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('row', { name: 'Physics Lab Lab 30' })).toBeVisible();
+});

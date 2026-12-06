@@ -71,7 +71,7 @@ it('gives every new school, organization, and the platform its own copy of the d
         ->and(rolesIn(scopeOf('platform')))->toBe($keys(ScopeLevel::Platform));
 
     $principal = Role::on('platform')->where('template_key', 'principal')->where('school_id', $this->chennai->id)->firstOrFail();
-    expect($principal->permissionNames())->toBe(['access.impersonation.view', 'access.role.manage', 'access.role.view', 'approvals.workflow.edit', 'approvals.workflow.view', 'audit.log.view', 'custom_fields.field.manage', 'custom_fields.field.view', 'data.export.personal', 'documents.template.edit', 'documents.template.view', 'imports.batch.run', 'messaging.log.view', 'messaging.template.edit', 'messaging.template.view', 'messaging.wallet.view', 'school.academic_year.close', 'school.academic_year.manage', 'school.academic_year.view', 'school.module.manage', 'school.module.view', 'school.profile.edit', 'school.profile.view', 'sequences.series.edit', 'sequences.series.view']);
+    expect($principal->permissionNames())->toBe(['access.impersonation.view', 'access.role.manage', 'access.role.view', 'approvals.workflow.edit', 'approvals.workflow.view', 'audit.log.view', 'custom_fields.field.manage', 'custom_fields.field.view', 'data.export.personal', 'documents.template.edit', 'documents.template.view', 'imports.batch.run', 'messaging.log.view', 'messaging.template.edit', 'messaging.template.view', 'messaging.wallet.view', 'school.academic_year.close', 'school.academic_year.manage', 'school.academic_year.view', 'school.module.manage', 'school.module.view', 'school.profile.edit', 'school.profile.view', 'school.structure.archive', 'school.structure.manage', 'school.structure.view', 'sequences.series.edit', 'sequences.series.view']);
 });
 
 it('brings an unedited copy up to date when its template changes, and leaves an edited one alone', function () {
@@ -90,7 +90,7 @@ it('brings an unedited copy up to date when its template changes, and leaves an 
     $result = app(SyncAccessCatalog::class)->handle();
 
     expect($result['roles_updated'])->toBe(1)
-        ->and($copy($this->chennai->id)->permissionNames())->toBe(['access.role.view', 'approvals.workflow.view', 'custom_fields.field.view', 'documents.template.view', 'messaging.log.view', 'messaging.template.view', 'messaging.wallet.view', 'school.academic_year.view', 'school.profile.view', 'sequences.series.view'])
+        ->and($copy($this->chennai->id)->permissionNames())->toBe(['access.role.view', 'approvals.workflow.view', 'custom_fields.field.view', 'documents.template.view', 'messaging.log.view', 'messaging.template.view', 'messaging.wallet.view', 'school.academic_year.view', 'school.profile.view', 'school.structure.manage', 'school.structure.view', 'sequences.series.view'])
         ->and($copy($this->madurai->id)->permissionNames())->toBe([]);
 });
 

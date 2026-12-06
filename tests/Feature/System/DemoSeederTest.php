@@ -2,6 +2,9 @@
 
 use App\Modules\SchoolSetup\Models\AcademicYear;
 use App\Modules\SchoolSetup\Models\LegalEntity;
+use App\Modules\SchoolSetup\Models\SchoolClass;
+use App\Modules\SchoolSetup\Models\Shift;
+use App\Modules\SchoolSetup\Models\Stream;
 use Database\Seeders\Demo\DemoIdentitySeeder;
 use Database\Seeders\Demo\DemoSchoolSetupSeeder;
 
@@ -13,14 +16,14 @@ it('loads demo people who can sign in at their own schools, and can be run twice
         ->post('/api/v1/auth/login', ['login' => '9876543210', 'password' => DemoIdentitySeeder::PASSWORD])
         ->assertOk()
         ->assertJsonCount(2, 'data.memberships')
-        ->assertJsonPath('data.permissions', ['access.impersonation.view', 'access.role.manage', 'access.role.view', 'approvals.workflow.edit', 'approvals.workflow.view', 'audit.log.view', 'custom_fields.field.manage', 'custom_fields.field.view', 'data.export.personal', 'documents.template.edit', 'documents.template.view', 'imports.batch.run', 'messaging.log.view', 'messaging.template.edit', 'messaging.template.view', 'messaging.wallet.view', 'school.academic_year.manage', 'school.academic_year.view', 'school.module.manage', 'school.module.view', 'school.profile.edit', 'school.profile.view', 'sequences.series.edit', 'sequences.series.view']);
+        ->assertJsonPath('data.permissions', ['access.impersonation.view', 'access.role.manage', 'access.role.view', 'approvals.workflow.edit', 'approvals.workflow.view', 'audit.log.view', 'custom_fields.field.manage', 'custom_fields.field.view', 'data.export.personal', 'documents.template.edit', 'documents.template.view', 'imports.batch.run', 'messaging.log.view', 'messaging.template.edit', 'messaging.template.view', 'messaging.wallet.view', 'school.academic_year.manage', 'school.academic_year.view', 'school.module.manage', 'school.module.view', 'school.profile.edit', 'school.profile.view', 'school.structure.archive', 'school.structure.manage', 'school.structure.view', 'sequences.series.edit', 'sequences.series.view']);
 
     $this->browser('sri-vidya-chennai.vidyamesh.localhost')
         ->post('/api/v1/auth/login', ['login' => 'arun@bharathi.example', 'password' => DemoIdentitySeeder::PASSWORD])
         ->assertStatus(422);
 });
 
-it('gives Sri Vidya its legal entities, bank accounts and academic years, and can be run twice', function () {
+it('gives Sri Vidya its legal entities, bank accounts, academic years and classes, and can be run twice', function () {
     $this->seed(DemoIdentitySeeder::class);
     $this->seed(DemoSchoolSetupSeeder::class);
     $this->seed(DemoSchoolSetupSeeder::class);
@@ -32,6 +35,15 @@ it('gives Sri Vidya its legal entities, bank accounts and academic years, and ca
     $years = AcademicYear::on('platform')->withCount('terms')->orderBy('school_id')->orderBy('starts_on')->get();
     expect($years->map(fn ($y) => "{$y->name} {$y->status->value}".($y->is_current ? ' current' : '')." {$y->terms_count}")->all())
         ->toBe(['2025-26 closed 3', '2026-27 active current 3', '2027-28 planned 0', '2026-27 active current 3']);
+
+    $classes = SchoolClass::on('platform')->with('nextClass')->orderBy('school_id')->orderBy('level')->get()->groupBy('school_id')->values();
+    expect($classes->map->count()->all())->toBe([14, 12])
+        ->and($classes[0]->first()->code)->toBe('LKG')
+        ->and($classes[0]->first()->nextClass->code)->toBe('UKG')
+        ->and($classes[0]->last()->next_class_id)->toBeNull()
+        ->and($classes[1]->last()->name)->toBe('Class 10')
+        ->and(Stream::on('platform')->count())->toBe(3)
+        ->and(Shift::on('platform')->orderBy('school_id')->orderBy('starts_at')->pluck('name')->all())->toBe(['Regular', 'Morning', 'Afternoon']);
 });
 
 it('refuses to load demo data in production', function () {
