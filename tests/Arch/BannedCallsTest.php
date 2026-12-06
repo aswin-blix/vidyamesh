@@ -100,7 +100,7 @@ it('makes every model that uses a tenancy trait declare the tenant contract', fu
     foreach (usesOutside('app', '/^\s*use (BelongsToSchool|BelongsToOrganization|TenantOwned);/', ['app/Platform/Tenancy/Concerns/']) as $location) {
         $file = dirname(__DIR__, 2).'/'.explode(':', $location)[0];
 
-        if (! str_contains((string) file_get_contents($file), 'implements TenantOwnedModel')) {
+        if (! preg_match('/implements[^{]*\bTenantOwnedModel\b/', (string) file_get_contents($file))) {
             $missing[] = $location;
         }
     }
