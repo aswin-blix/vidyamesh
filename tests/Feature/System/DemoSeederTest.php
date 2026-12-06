@@ -1,7 +1,9 @@
 <?php
 
+use App\Modules\SchoolSetup\Calendar\WorkingDays;
 use App\Modules\SchoolSetup\Models\AcademicYear;
 use App\Modules\SchoolSetup\Models\Batch;
+use App\Modules\SchoolSetup\Models\CalendarEntry;
 use App\Modules\SchoolSetup\Models\ClassSubject;
 use App\Modules\SchoolSetup\Models\LegalEntity;
 use App\Modules\SchoolSetup\Models\SchoolClass;
@@ -9,6 +11,8 @@ use App\Modules\SchoolSetup\Models\Section;
 use App\Modules\SchoolSetup\Models\Shift;
 use App\Modules\SchoolSetup\Models\Stream;
 use App\Modules\SchoolSetup\Models\Subject;
+use App\Platform\Tenancy\Models\School;
+use Carbon\CarbonImmutable;
 use Database\Seeders\Demo\DemoIdentitySeeder;
 use Database\Seeders\Demo\DemoSchoolSetupSeeder;
 
@@ -20,7 +24,7 @@ it('loads demo people who can sign in at their own schools, and can be run twice
         ->post('/api/v1/auth/login', ['login' => '9876543210', 'password' => DemoIdentitySeeder::PASSWORD])
         ->assertOk()
         ->assertJsonCount(2, 'data.memberships')
-        ->assertJsonPath('data.permissions', ['access.impersonation.view', 'access.role.manage', 'access.role.view', 'approvals.workflow.edit', 'approvals.workflow.view', 'audit.log.view', 'custom_fields.field.manage', 'custom_fields.field.view', 'data.export.personal', 'documents.template.edit', 'documents.template.view', 'imports.batch.run', 'messaging.log.view', 'messaging.template.edit', 'messaging.template.view', 'messaging.wallet.view', 'school.academic_year.manage', 'school.academic_year.view', 'school.module.manage', 'school.module.view', 'school.profile.edit', 'school.profile.view', 'school.structure.archive', 'school.structure.manage', 'school.structure.view', 'sequences.series.edit', 'sequences.series.view']);
+        ->assertJsonPath('data.permissions', ['access.impersonation.view', 'access.role.manage', 'access.role.view', 'approvals.workflow.edit', 'approvals.workflow.view', 'audit.log.view', 'custom_fields.field.manage', 'custom_fields.field.view', 'data.export.personal', 'documents.template.edit', 'documents.template.view', 'imports.batch.run', 'messaging.log.view', 'messaging.template.edit', 'messaging.template.view', 'messaging.wallet.view', 'school.academic_year.manage', 'school.academic_year.view', 'school.calendar.cancel', 'school.calendar.manage', 'school.calendar.view', 'school.module.manage', 'school.module.view', 'school.profile.edit', 'school.profile.view', 'school.structure.archive', 'school.structure.manage', 'school.structure.view', 'sequences.series.edit', 'sequences.series.view']);
 
     $this->browser('sri-vidya-chennai.vidyamesh.localhost')
         ->post('/api/v1/auth/login', ['login' => 'arun@bharathi.example', 'password' => DemoIdentitySeeder::PASSWORD])
@@ -53,7 +57,19 @@ it('gives Sri Vidya its legal entities, bank accounts, academic years and classe
         ->and(Section::on('platform')->where('medium', 'ta')->count())->toBe(12)
         ->and(Subject::on('platform')->count())->toBe(30)
         ->and(Batch::on('platform')->orderBy('school_id')->get()->groupBy('school_id')->map->count()->values()->all())->toBe([6, 5])
-        ->and(Batch::on('platform')->whereNull('subject_id')->count())->toBe(4);
+        ->and(Batch::on('platform')->whereNull('subject_id')->count())->toBe(4)
+        ->and(CalendarEntry::on('platform')->orderBy('school_id')->get()->groupBy('school_id')->map->count()->values()->all())->toBe([13, 12]);
+
+    // Chennai's 2026-27: off on Sundays and the second Saturday, with its holidays and one rainy day.
+    $chennai = School::on('platform')->where('slug', 'sri-vidya-chennai')->firstOrFail();
+    $this->inSchool($chennai, function () {
+        $days = WorkingDays::of(AcademicYear::query()->where('is_current', true)->firstOrFail());
+        $classTen = SchoolClass::query()->where('code', '10')->value('id');
+        expect($days->isOpen(CarbonImmutable::parse('2026-11-14')))->toBeTrue()
+            ->and($days->isOpen(CarbonImmutable::parse('2026-11-25')))->toBeFalse()
+            ->and($days->isOpen(CarbonImmutable::parse('2027-01-16')))->toBeFalse()
+            ->and($days->isOpen(CarbonImmutable::parse('2027-01-16'), $classTen))->toBeTrue();
+    });
 
     // Chennai's Class 11 Science: English and a language with all of Class 11, then its own five.
     $science = ClassSubject::on('platform')->with('subject')->whereHas('stream', fn ($q) => $q->where('code', 'SCI'))

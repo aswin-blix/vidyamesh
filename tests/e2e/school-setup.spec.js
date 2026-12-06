@@ -292,3 +292,49 @@ test('a principal adds a Hindi batch, which needs its subject, and a club, and a
     await page.getByRole('button', { name: 'Bring back: Eco Club' }).click();
     await expect(page.getByRole('button', { name: 'Archive: Eco Club' })).toBeVisible();
 });
+
+test('a principal makes the second Saturday off, adds the Pongal holidays and an event for Class 10, and the working days follow', async ({ page }) => {
+    // Runs after the journeys above: Bharathi's 2026-27 runs from 1 June 2026 to 30 April 2027, off on Sundays.
+    await signInWithPassword(page, 'bharathi-coimbatore', 'arun@bharathi.example');
+    await page.getByRole('navigation').getByRole('link', { name: 'School calendar' }).click();
+    await expect(page.getByRole('heading', { name: 'School calendar', level: 1 })).toBeVisible();
+    await expect(page.getByText('287 working days in 2026-27')).toBeVisible();
+    await expect(page.getByRole('checkbox', { name: 'Sunday' })).toBeChecked();
+
+    await page.getByRole('checkbox', { name: '2nd' }).check();
+    await page.getByRole('button', { name: 'Save weekly offs' }).click();
+    await expect(page.getByText('Weekly offs saved.')).toBeVisible();
+    await expect(page.getByText('276 working days in 2026-27')).toBeVisible();
+    await expect(page.getByText('Term III: 98 working days')).toBeVisible();
+
+    const drawer = page.getByRole('dialog');
+    await page.getByRole('button', { name: 'Add to the calendar' }).click();
+    await drawer.getByRole('combobox', { name: 'Kind', exact: true }).selectOption({ label: 'Holiday' });
+    await drawer.getByRole('textbox', { name: 'Title', exact: true }).fill('Pongal holidays');
+    await drawer.getByRole('textbox', { name: 'From', exact: true }).fill('14/01/2027');
+    await drawer.getByRole('textbox', { name: 'From', exact: true }).press('Enter');
+    await drawer.getByRole('textbox', { name: 'To', exact: true }).fill('16/01/2027');
+    await drawer.getByRole('textbox', { name: 'To', exact: true }).press('Enter');
+    await drawer.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Pongal holidays added.')).toBeVisible();
+    await expect(page.getByRole('row', { name: /^14\/01\/2027 – 16\/01\/2027 Pongal holidays Holiday The whole school/ })).toBeVisible();
+    await expect(page.getByText('273 working days in 2026-27')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Add to the calendar' }).click();
+    await drawer.getByRole('combobox', { name: 'Kind', exact: true }).selectOption({ label: 'Event' });
+    await drawer.getByRole('textbox', { name: 'Title', exact: true }).fill('Science exhibition');
+    await drawer.getByRole('textbox', { name: 'From', exact: true }).fill('21/11/2026');
+    await drawer.getByRole('textbox', { name: 'From', exact: true }).press('Enter');
+    await drawer.getByRole('radio', { name: 'Some classes' }).check();
+    await drawer.getByRole('checkbox', { name: 'Class 10' }).check();
+    await drawer.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('row', { name: /^21\/11\/2026 Science exhibition Event Class 10/ })).toBeVisible();
+    // An event does not change the working days.
+    await expect(page.getByText('273 working days in 2026-27')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Call off: Pongal holidays' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Call off', exact: true }).click();
+    await expect(page.getByText('Pongal holidays called off.')).toBeVisible();
+    await expect(page.getByRole('row', { name: /Pongal holidays Called off/ })).toBeVisible();
+    await expect(page.getByText('276 working days in 2026-27')).toBeVisible();
+});
