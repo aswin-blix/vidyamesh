@@ -1,11 +1,13 @@
 <?php
 
 use App\Modules\SchoolSetup\Models\AcademicYear;
+use App\Modules\SchoolSetup\Models\ClassSubject;
 use App\Modules\SchoolSetup\Models\LegalEntity;
 use App\Modules\SchoolSetup\Models\SchoolClass;
 use App\Modules\SchoolSetup\Models\Section;
 use App\Modules\SchoolSetup\Models\Shift;
 use App\Modules\SchoolSetup\Models\Stream;
+use App\Modules\SchoolSetup\Models\Subject;
 use Database\Seeders\Demo\DemoIdentitySeeder;
 use Database\Seeders\Demo\DemoSchoolSetupSeeder;
 
@@ -47,7 +49,14 @@ it('gives Sri Vidya its legal entities, bank accounts, academic years and classe
         ->and(Shift::on('platform')->orderBy('school_id')->orderBy('starts_at')->pluck('name')->all())->toBe(['Regular', 'Morning', 'Afternoon'])
         // Chennai: LKG to 10 in A and B, then Science A and Commerce A in 11 and 12; Madurai: LKG to 10 in A and B.
         ->and(Section::on('platform')->orderBy('school_id')->get()->groupBy('school_id')->map->count()->values()->all())->toBe([28, 24])
-        ->and(Section::on('platform')->where('medium', 'ta')->count())->toBe(12);
+        ->and(Section::on('platform')->where('medium', 'ta')->count())->toBe(12)
+        ->and(Subject::on('platform')->count())->toBe(30);
+
+    // Chennai's Class 11 Science: English and a language with all of Class 11, then its own five.
+    $science = ClassSubject::on('platform')->with('subject')->whereHas('stream', fn ($q) => $q->where('code', 'SCI'))
+        ->whereHas('schoolClass', fn ($q) => $q->where('code', '11'))->orderBy('sort_order')->get();
+    expect($science->map(fn ($r) => $r->subject->name.($r->elective_group ? " ({$r->elective_group})" : ''))->all())
+        ->toBe(['Physics', 'Chemistry', 'Mathematics', 'Biology (Elective)', 'Computer Science (Elective)']);
 });
 
 it('refuses to load demo data in production', function () {

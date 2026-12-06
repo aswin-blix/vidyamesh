@@ -225,3 +225,38 @@ test('a principal adds two sections of Class 6 at once, gives one a room and Tam
     await drawer.getByRole('button', { name: 'Save' }).click();
     await expect(drawer.getByText('Class 6 B already uses this room in the same shift.').first()).toBeVisible();
 });
+
+test('a principal adds subjects and gives Class 6 English with a choice of Tamil or Hindi', async ({ page }) => {
+    await signInWithPassword(page, 'bharathi-coimbatore', 'arun@bharathi.example');
+    await page.getByRole('navigation').getByRole('link', { name: 'Classes and rooms' }).click();
+    await page.getByRole('tab', { name: 'Subjects' }).click();
+    const drawer = page.getByRole('dialog');
+    for (const [name, kind] of [['English', 'Language'], ['Tamil', 'Language'], ['Hindi', 'Language']]) {
+        await page.getByRole('button', { name: 'Add subject' }).click();
+        await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill(name);
+        await drawer.getByLabel('Kind').selectOption({ label: kind });
+        await drawer.getByRole('button', { name: 'Save' }).click();
+        await expect(page.getByText(`${name} saved.`)).toBeVisible();
+    }
+
+    await page.getByRole('navigation').getByRole('link', { name: 'Subjects of each class' }).click();
+    await expect(page.getByRole('heading', { name: 'Subjects of each class', level: 1 })).toBeVisible();
+    const six = page.getByRole('region', { name: 'Class 6' });
+    await expect(six.getByText('No subjects yet.')).toBeVisible();
+    await six.getByRole('button', { name: 'Edit: Class 6' }).click();
+
+    const rows = [['English', ''], ['Tamil', 'Second language'], ['Hindi', '']];
+    for (const [index, [subject, group]] of rows.entries()) {
+        if (index > 0) await drawer.getByRole('button', { name: 'Add a subject' }).click();
+        const row = drawer.getByRole('group', { name: `Subject ${index + 1}` });
+        await row.getByRole('combobox', { name: 'Subject', exact: true }).selectOption({ label: subject });
+        await row.getByLabel('Choice group').fill(group);
+    }
+    // A group of one is no choice.
+    await drawer.getByRole('button', { name: 'Save' }).click();
+    await expect(drawer.getByText('The group “Second language” has one subject.', { exact: false }).first()).toBeVisible();
+    await drawer.getByRole('group', { name: 'Subject 3' }).getByLabel('Choice group').fill('Second language');
+    await drawer.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Subjects of Class 6 saved.')).toBeVisible();
+    await expect(six.getByRole('listitem')).toHaveText(['English', 'Tamil Choice: Second language', 'Hindi Choice: Second language']);
+});
