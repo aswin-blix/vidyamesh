@@ -3,12 +3,21 @@
 _Last updated: 06/12/2026_
 
 ## Current phase
-**Phase 1b – Platform**, M4 (school setup) has started. M1, M2 and M3 are done. M4 (decision 78) is the first business module, `app/Modules/SchoolSetup`, built in parts A–F: A (profile and branding, done), B (legal entities and bank accounts, done), C (academic years and terms, built), D (setup wizard), E (settings pages) and F (import and export engine). M5 (module switches, decision 80) was built before M4 part C: M5 is built (parts A to E); only its browser journey waits for the first optional module. Next: M4 part D (the setup wizard).
+**Phase 1b – Platform**, M4 (school setup) has started. M1, M2 and M3 are done. M4 (decision 78) is the first business module, `app/Modules/SchoolSetup`, built in parts A–F: A (profile and branding, done), B (legal entities and bank accounts, done), C (academic years and terms, built), D (setup wizard, built), E (settings pages) and F (import and export engine). M5 (module switches, decision 80) was built before M4 part C: M5 is built (parts A to E); only its browser journey waits for the first optional module. Next: M4 part E (school settings pages).
 
 ### Where to pick up (06/12/2026)
 - M5 is on the branch `feat/module-switches`, waiting for the product owner's review before it is merged to `main`.
-- M4 part C is on the branch `feat/academic-years`, taken from `feat/module-switches` (it needs M5), also waiting for review. Merge M5 first.
-- Next: M4 part D (the setup wizard: profile, branding, legal entities and bank accounts, academic year, number series; it marks the matching go-live checklist items).
+- M4 part C is on the branch `feat/academic-years`, taken from `feat/module-switches` (it needs M5), and part D on `feat/setup-wizard`, taken from `feat/academic-years`. All three wait for review; merge them in that order.
+- Next: M4 part E (school settings pages). Before starting it, settle with the product owner what "school settings" covers beyond what already has a page (profile, legal entities, academic years, modules, custom fields, templates): document 08 names thresholds, idle timeouts per school (a known gap) and attendance settings (Phase 3).
+
+### Phase 1b M4 part D – the setup wizard (decision 82)
+- **Settings → Set up your school** shows the setup items of the go-live checklist as three steps: **profile and branding** (C1), **legal entities and bank accounts** (C2) and **academic year** (C3). Each step lists what is required and what is recommended, worked out on the server from the school's own data, and opens its settings page; that page offers **Back to setup**.
+- **Required:** for the profile, the board, the address with town, state and PIN code, a phone number and the logo (letterhead, signature and stamp recommended); for legal entities, the go-live check of decision 79 passing; for the academic year, a current year (terms recommended).
+- **Mark step done** is enabled once the required parts are in. It moves the school's own implementation item forward through `ImplementationTracker::markFromSetup()`: C1 and C2 to done, C3 to **in progress** (working days and holidays, also part of C3, come with the school calendar in Phase 2). Only forward: an item done or marked not needed in the console is left alone, and owner, due date and notes are never touched. Audited as `implementation.updated`, under the person who pressed. Opening the wizard writes nothing.
+- **Who:** Principal and School Admin (`school.profile.edit`); the academic year step also needs `school.academic_year.manage`. The person who signs a school up holds both. Someone who cannot see legal entities is told the Group Admin adds them.
+- **Not built:** the number series step (C6): no module defines a series until Phase 2, so it would have nothing to set; it is added with the first one. The school still does not see its whole implementation tracker, only these steps.
+- **Changed:** decision 75 said only the console writes the tracker; decision 82 adds this one narrow way. CLAUDE.md and document 16 say so.
+- Tests (end of part D): Pest 416 passed (5 new for the wizard). Larastan and Pint clean. ESLint clean; translations 1336 keys in en, ta and hi (Tamil and Hindi are drafts for a native reader). Initial JavaScript 156.4 KB gzip. Playwright: 24 passed (new journey: Arun marks Bharathi's academic year step, which goes in progress; sees that legal entities wait for the Group Admin; opens the profile from the wizard, adds the address and phone, comes back and marks the profile done).
 - When the first optional module is built (Phase 2 or 3): give it a `module.php`, turn on the `modules` switch, and add the Settings → Modules browser journey.
 
 ### Phase 1b M4 part C – academic years and terms (decision 81)
@@ -287,7 +296,7 @@ _Last updated: 06/12/2026_
 - With no SMS provider, sign-in codes were written to the log whenever debug mode was on, which can be left on by mistake on a server. Now only in the `local` environment.
 
 ## Next
-1. Phase 1b M4 part D: the setup wizard (decision 78). Then E (settings pages), F (import and export engine).
+1. Phase 1b M4 part E: school settings pages (decision 78), after agreeing its scope. Then F (import and export engine).
 2. Stop for review at the end of Phase 1b.
 3. Before part F: the product owner's approval to add a spreadsheet package (the specification names `maatwebsite/excel`); no package is added without it.
 4. For the product owner: the texts of the terms of service and the Data Processing Agreement, so the sign-up can record their acceptance (checklist A4).
