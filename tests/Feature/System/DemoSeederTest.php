@@ -1,5 +1,8 @@
 <?php
 
+use App\Modules\Guardians\Enums\Relation;
+use App\Modules\Guardians\Models\Guardian;
+use App\Modules\Guardians\Models\GuardianLink;
 use App\Modules\SchoolSetup\Calendar\WorkingDays;
 use App\Modules\SchoolSetup\Models\AcademicYear;
 use App\Modules\SchoolSetup\Models\Batch;
@@ -16,6 +19,7 @@ use App\Modules\Students\Models\Student;
 use App\Modules\Students\Models\StudentEnrollment;
 use App\Platform\Tenancy\Models\School;
 use Carbon\CarbonImmutable;
+use Database\Seeders\Demo\DemoGuardiansSeeder;
 use Database\Seeders\Demo\DemoIdentitySeeder;
 use Database\Seeders\Demo\DemoSchoolSetupSeeder;
 use Database\Seeders\Demo\DemoStudentsSeeder;
@@ -28,7 +32,7 @@ it('loads demo people who can sign in at their own schools, and can be run twice
         ->post('/api/v1/auth/login', ['login' => '9876543210', 'password' => DemoIdentitySeeder::PASSWORD])
         ->assertOk()
         ->assertJsonCount(2, 'data.memberships')
-        ->assertJsonPath('data.permissions', ['access.impersonation.view', 'access.role.manage', 'access.role.view', 'approvals.workflow.edit', 'approvals.workflow.view', 'audit.log.view', 'custom_fields.field.manage', 'custom_fields.field.view', 'data.export.personal', 'documents.template.edit', 'documents.template.view', 'imports.batch.run', 'messaging.log.view', 'messaging.template.edit', 'messaging.template.view', 'messaging.wallet.view', 'school.academic_year.manage', 'school.academic_year.view', 'school.calendar.cancel', 'school.calendar.manage', 'school.calendar.view', 'school.module.manage', 'school.module.view', 'school.profile.edit', 'school.profile.view', 'school.structure.archive', 'school.structure.manage', 'school.structure.view', 'sequences.series.edit', 'sequences.series.view', 'students.enrollment.edit', 'students.profile.create', 'students.profile.edit', 'students.profile.view', 'students.sensitive_field.view']);
+        ->assertJsonPath('data.permissions', ['access.impersonation.view', 'access.role.manage', 'access.role.view', 'approvals.workflow.edit', 'approvals.workflow.view', 'audit.log.view', 'custom_fields.field.manage', 'custom_fields.field.view', 'data.export.personal', 'documents.template.edit', 'documents.template.view', 'guardians.link.end', 'guardians.profile.create', 'guardians.profile.edit', 'guardians.profile.view', 'imports.batch.run', 'messaging.log.view', 'messaging.template.edit', 'messaging.template.view', 'messaging.wallet.view', 'school.academic_year.manage', 'school.academic_year.view', 'school.calendar.cancel', 'school.calendar.manage', 'school.calendar.view', 'school.module.manage', 'school.module.view', 'school.profile.edit', 'school.profile.view', 'school.structure.archive', 'school.structure.manage', 'school.structure.view', 'sequences.series.edit', 'sequences.series.view', 'students.enrollment.edit', 'students.profile.create', 'students.profile.edit', 'students.profile.view', 'students.sensitive_field.view']);
 
     $this->browser('sri-vidya-chennai.vidyamesh.localhost')
         ->post('/api/v1/auth/login', ['login' => 'arun@bharathi.example', 'password' => DemoIdentitySeeder::PASSWORD])
@@ -125,4 +129,22 @@ it('admits about 600 students into Sri Vidya\'s sections, numbered in the order 
         expect($members['Class 6-8 Tamil'] + $members['Class 6-8 Hindi'])->toBe(5 * 13)
             ->and($members['Eco Club'])->toBeGreaterThan(0);
     });
+});
+
+it('gives every demo student a father and a mother, some brothers and sisters, one family at both campuses and one custody restriction', function () {
+    $this->seed(DemoIdentitySeeder::class);
+    $this->seed(DemoSchoolSetupSeeder::class);
+    $this->seed(DemoStudentsSeeder::class);
+    $this->seed(DemoGuardiansSeeder::class);
+    $this->seed(DemoGuardiansSeeder::class);
+
+    $links = GuardianLink::on('platform')->get();
+    expect($links)->toHaveCount(2 * 604)
+        ->and($links->groupBy('student_id')->every(fn ($l) => $l->where('is_primary_contact', true)->count() === 1))->toBeTrue()
+        ->and($links->where('custody_restricted', true))->toHaveCount(1);
+    // Fathers with more than one child, and one with a child at each campus.
+    $fathers = $links->where('relation', Relation::Father)->groupBy('guardian_id');
+    expect($fathers->filter(fn ($l) => $l->count() > 1)->count())->toBeGreaterThan(20)
+        ->and($fathers->filter(fn ($l) => $l->pluck('school_id')->unique()->count() === 2))->toHaveCount(1)
+        ->and(Guardian::on('platform')->count())->toBeLessThan(2 * 604);
 });
