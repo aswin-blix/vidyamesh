@@ -49,6 +49,12 @@ const appRoutes = [
         meta: { title: 'nav.legalEntities', parent: 'home', nav: { icon: 'bank', order: 88 }, permission: 'school.legal_entity.view' },
     },
     {
+        path: 'settings/academic-years',
+        name: 'academic-years',
+        component: () => import('@/modules/school-setup/pages/AcademicYearsPage.vue'),
+        meta: { title: 'nav.academicYears', parent: 'home', nav: { icon: 'calendar', order: 86 }, permission: 'school.academic_year.view' },
+    },
+    {
         // The school's own choice of modules (decision 80). Off until the first optional module exists.
         path: 'settings/modules',
         name: 'modules',
