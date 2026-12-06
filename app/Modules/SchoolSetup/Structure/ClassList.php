@@ -80,7 +80,11 @@ final class ClassList extends StructureList
         $item instanceof SchoolClass || throw new LogicException('Not a SchoolClass.');
         $earlier = SchoolClass::query()->active()->where('next_class_id', $item->id)->orderBy('level')->first();
 
-        return $earlier === null ? null : (string) __('school_setup.structure.class_promotes_here', ['class' => $earlier->name]);
+        if ($earlier !== null) {
+            return (string) __('school_setup.structure.class_promotes_here', ['class' => $earlier->name]);
+        }
+
+        return SectionUse::reason('school_class_id', $item->id);
     }
 
     public function sort(Collection $items): Collection

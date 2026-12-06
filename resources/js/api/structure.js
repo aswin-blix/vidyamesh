@@ -28,3 +28,33 @@ export async function restoreStructureItem(list, id) {
 export async function addClassPresets(from, to) {
     return (await client.post('/structure/classes/presets', { from, to })).data.data;
 }
+
+/**
+ * The sections of a year (decision 85), with the school's years and the mediums in `meta`.
+ * Without a year: the current year, else the newest.
+ */
+export async function fetchSections(year = null) {
+    return (await client.get('/sections', { params: year ? { year } : {} })).data;
+}
+
+/** `names` is a list, such as ['A', 'B', 'C']; the other fields apply to each. */
+export async function addSections(year, sections) {
+    return (await client.post(`/academic-years/${year}/sections`, sections)).data.data;
+}
+
+export async function updateSection(id, section) {
+    return (await client.put(`/sections/${id}`, section)).data.data;
+}
+
+export async function archiveSection(id) {
+    return (await client.post(`/sections/${id}/archive`)).data.data;
+}
+
+export async function restoreSection(id) {
+    return (await client.post(`/sections/${id}/restore`)).data.data;
+}
+
+/** Copies another year's sections into this one; answers how many were added and skipped. */
+export async function copySections(year, from) {
+    return (await client.post(`/academic-years/${year}/sections/copy`, { from })).data.data;
+}

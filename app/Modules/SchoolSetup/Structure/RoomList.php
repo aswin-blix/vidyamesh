@@ -47,4 +47,11 @@ final class RoomList extends StructureList
 
         return ['name' => $item->name, 'kind' => $item->kind->value, 'capacity' => $item->capacity];
     }
+
+    public function inUse(Model $item): ?string
+    {
+        $item instanceof Room || throw new LogicException('Not a Room.');
+
+        return SectionUse::reason('room_id', $item->id);
+    }
 }

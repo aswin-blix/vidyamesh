@@ -58,4 +58,11 @@ final class ShiftList extends StructureList
     {
         return $items->sortBy([['starts_at', 'asc'], fn (Model $a, Model $b) => strnatcasecmp((string) $a->getAttribute('name'), (string) $b->getAttribute('name'))])->values();
     }
+
+    public function inUse(Model $item): ?string
+    {
+        $item instanceof Shift || throw new LogicException('Not a Shift.');
+
+        return SectionUse::reason('shift_id', $item->id);
+    }
 }

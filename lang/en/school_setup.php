@@ -50,4 +50,18 @@ return [
         'cutoff_outside_shift' => 'The attendance cut-off must fall within the shift.',
         'colour_invalid' => 'Choose a colour.',
     ],
+    // The sections of each academic year (decision 85).
+    'sections' => [
+        'label' => ':section of :year',
+        'unknown' => 'Choose one the school has and has not archived.',
+        'name_taken' => ':section is already in this year.',
+        'name_taken_now' => 'Someone has just added a section of this name. Look at the list again.',
+        'name_repeated' => 'Each section name once.',
+        'room_taken' => ':section already uses this room in the same shift.',
+        'room_taken_now' => 'Someone has just given this room to another section. Look at the list again.',
+        'room_one_at_a_time' => 'Give rooms one section at a time.',
+        'stream_senior_only' => 'Streams are for the senior secondary classes.',
+        'in_use' => ':section of :year uses it. Archive or change that section first.',
+        'copy_same_year' => 'Choose another year to copy from.',
+    ],
 ];

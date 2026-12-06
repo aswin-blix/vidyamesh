@@ -3,6 +3,7 @@
 use App\Modules\SchoolSetup\Http\Controllers\AcademicYearController;
 use App\Modules\SchoolSetup\Http\Controllers\LegalEntityController;
 use App\Modules\SchoolSetup\Http\Controllers\SchoolProfileController;
+use App\Modules\SchoolSetup\Http\Controllers\SectionController;
 use App\Modules\SchoolSetup\Http\Controllers\SetupController;
 use App\Modules\SchoolSetup\Http\Controllers\StructureController;
 use App\Modules\SchoolSetup\Structure\StructureLists;
@@ -61,6 +62,20 @@ Route::middleware('tenant')->group(function () {
             Route::post('/{list}/{item}/restore', [StructureController::class, 'restore'])->name('restore');
         });
     })->whereIn('list', StructureLists::keys());
+
+    // The sections of each academic year (decision 85).
+    Route::middleware(['auth:sanctum', 'member'])->name('sections.')->group(function () {
+        Route::get('/sections', [SectionController::class, 'index'])->middleware('can:school.structure.view')->name('index');
+        Route::middleware('can:school.structure.manage')->group(function () {
+            Route::post('/academic-years/{year}/sections', [SectionController::class, 'store'])->name('store');
+            Route::post('/academic-years/{year}/sections/copy', [SectionController::class, 'copy'])->name('copy');
+            Route::put('/sections/{section}', [SectionController::class, 'update'])->name('update');
+        });
+        Route::middleware('can:school.structure.archive')->group(function () {
+            Route::post('/sections/{section}/archive', [SectionController::class, 'archive'])->name('archive');
+            Route::post('/sections/{section}/restore', [SectionController::class, 'restore'])->name('restore');
+        });
+    });
 
     // The setup wizard (decision 82). Each step checks its own permissions as well.
     Route::middleware(['auth:sanctum', 'member', 'can:school.profile.edit'])->prefix('setup')->name('setup.')->group(function () {

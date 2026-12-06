@@ -41,4 +41,11 @@ final class StreamList extends StructureList
 
         return ['name' => $item->name, 'code' => $item->code];
     }
+
+    public function inUse(Model $item): ?string
+    {
+        $item instanceof Stream || throw new LogicException('Not a Stream.');
+
+        return SectionUse::reason('stream_id', $item->id);
+    }
 }

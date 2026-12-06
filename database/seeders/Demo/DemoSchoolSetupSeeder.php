@@ -5,6 +5,7 @@ namespace Database\Seeders\Demo;
 use App\Modules\SchoolSetup\Enums\AcademicYearStatus;
 use App\Modules\SchoolSetup\Enums\AccountingBasis;
 use App\Modules\SchoolSetup\Enums\BankAccountType;
+use App\Modules\SchoolSetup\Enums\ClassStage;
 use App\Modules\SchoolSetup\Enums\LegalEntityKind;
 use App\Modules\SchoolSetup\Enums\RoomKind;
 use App\Modules\SchoolSetup\Models\AcademicYear;
@@ -13,6 +14,7 @@ use App\Modules\SchoolSetup\Models\House;
 use App\Modules\SchoolSetup\Models\LegalEntity;
 use App\Modules\SchoolSetup\Models\Room;
 use App\Modules\SchoolSetup\Models\SchoolClass;
+use App\Modules\SchoolSetup\Models\Section;
 use App\Modules\SchoolSetup\Models\Shift;
 use App\Modules\SchoolSetup\Models\Stream;
 use App\Modules\SchoolSetup\Structure\ClassPresets;
@@ -133,6 +135,41 @@ class DemoSchoolSetupSeeder extends Seeder
             Room::query()->create(['name' => $lab, 'kind' => RoomKind::Lab, 'capacity' => 30]);
         }
         Room::query()->create(['name' => 'Assembly Hall', 'kind' => RoomKind::Hall, 'capacity' => 600]);
+
+        $this->sections($senior);
+    }
+
+    /**
+     * The current year's sections. Chennai: two English-medium sections of each class to Class 10,
+     * then Science and Commerce in 11 and 12, in one shift. Madurai: English medium in the morning
+     * and Tamil medium in the afternoon, sharing each classroom.
+     */
+    private function sections(bool $senior): void
+    {
+        $year = AcademicYear::query()->where('is_current', true)->firstOrFail();
+        $rooms = Room::query()->where('kind', RoomKind::Classroom->value)->orderBy('name')->get()->values();
+        $shifts = Shift::query()->orderBy('starts_at')->get()->values();
+        $streams = Stream::query()->whereIn('code', ['SCI', 'COM'])->orderBy('name')->get();
+        $add = fn (SchoolClass $class, string $name, array $more) => Section::query()->create([
+            'academic_year_id' => $year->id, 'school_class_id' => $class->id, 'name' => $name, 'medium' => 'en', 'capacity' => 40, ...$more,
+        ]);
+
+        $room = 0;
+        foreach (SchoolClass::query()->orderBy('level')->get() as $class) {
+            if ($class->stage === ClassStage::SeniorSecondary) {
+                foreach ($streams as $stream) {
+                    $add($class, 'A', ['stream_id' => $stream->id, 'shift_id' => $shifts[0]->id, 'room_id' => $rooms[$room++]->id ?? null]);
+                }
+            } elseif ($senior) {
+                foreach (['A', 'B'] as $name) {
+                    $add($class, $name, ['shift_id' => $shifts[0]->id, 'room_id' => $rooms[$room++]->id ?? null]);
+                }
+            } else {
+                $shared = $rooms[$room++]->id ?? null;
+                $add($class, 'A', ['shift_id' => $shifts[0]->id, 'room_id' => $shared]);
+                $add($class, 'B', ['shift_id' => $shifts[1]->id, 'medium' => 'ta', 'room_id' => $shared]);
+            }
+        }
     }
 
     private function year(string $name, int $from, AcademicYearStatus $status): void
