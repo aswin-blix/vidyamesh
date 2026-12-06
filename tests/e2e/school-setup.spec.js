@@ -196,3 +196,32 @@ test('a principal adds the usual classes, a house and a room, and archives a cla
     await drawer.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByRole('row', { name: 'Physics Lab Lab 30' })).toBeVisible();
 });
+
+test('a principal adds two sections of Class 6 at once, gives one a room and Tamil medium, and is refused the same room twice', async ({ page }) => {
+    // Runs after the journeys above, which gave Bharathi its current year, its classes and a Physics Lab.
+    await signInWithPassword(page, 'bharathi-coimbatore', 'arun@bharathi.example');
+    await page.getByRole('navigation').getByRole('link', { name: 'Sections' }).click();
+    await expect(page.getByRole('heading', { name: 'Sections', level: 1 })).toBeVisible();
+    await expect(page.getByLabel('Academic year')).toHaveValue(/.+/);
+    await expect(page.getByText('No sections in this year yet')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Add sections' }).click();
+    const drawer = page.getByRole('dialog');
+    await drawer.getByLabel('Class').selectOption({ label: 'Class 6' });
+    await drawer.getByLabel('Section names').fill('A, B');
+    await drawer.getByLabel('Seats').fill('40');
+    await drawer.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('2 sections added.')).toBeVisible();
+    await expect(page.getByRole('row', { name: /^Class 6 A — English 40 —/ })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Edit: Class 6 B' }).click();
+    await drawer.getByLabel('Medium').selectOption({ label: 'Tamil' });
+    await drawer.getByLabel('Room').selectOption({ label: 'Physics Lab' });
+    await drawer.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('row', { name: /^Class 6 B — Tamil 40 Physics Lab/ })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Edit: Class 6 A' }).click();
+    await drawer.getByLabel('Room').selectOption({ label: 'Physics Lab' });
+    await drawer.getByRole('button', { name: 'Save' }).click();
+    await expect(drawer.getByText('Class 6 B already uses this room in the same shift.').first()).toBeVisible();
+});

@@ -3,6 +3,7 @@
 use App\Modules\SchoolSetup\Models\AcademicYear;
 use App\Modules\SchoolSetup\Models\LegalEntity;
 use App\Modules\SchoolSetup\Models\SchoolClass;
+use App\Modules\SchoolSetup\Models\Section;
 use App\Modules\SchoolSetup\Models\Shift;
 use App\Modules\SchoolSetup\Models\Stream;
 use Database\Seeders\Demo\DemoIdentitySeeder;
@@ -43,7 +44,10 @@ it('gives Sri Vidya its legal entities, bank accounts, academic years and classe
         ->and($classes[0]->last()->next_class_id)->toBeNull()
         ->and($classes[1]->last()->name)->toBe('Class 10')
         ->and(Stream::on('platform')->count())->toBe(3)
-        ->and(Shift::on('platform')->orderBy('school_id')->orderBy('starts_at')->pluck('name')->all())->toBe(['Regular', 'Morning', 'Afternoon']);
+        ->and(Shift::on('platform')->orderBy('school_id')->orderBy('starts_at')->pluck('name')->all())->toBe(['Regular', 'Morning', 'Afternoon'])
+        // Chennai: LKG to 10 in A and B, then Science A and Commerce A in 11 and 12; Madurai: LKG to 10 in A and B.
+        ->and(Section::on('platform')->orderBy('school_id')->get()->groupBy('school_id')->map->count()->values()->all())->toBe([28, 24])
+        ->and(Section::on('platform')->where('medium', 'ta')->count())->toBe(12);
 });
 
 it('refuses to load demo data in production', function () {
