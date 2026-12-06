@@ -1,6 +1,6 @@
 <template>
     <div class="mb-3">
-        <span :id="`${id}-label`" class="form-label d-block">{{ $t('students.photo') }}</span>
+        <span :id="`${id}-label`" class="form-label d-block">{{ label || $t('students.photo') }}</span>
         <div class="d-flex align-items-center gap-3">
             <div class="vm-student-photo border rounded d-flex align-items-center justify-content-center">
                 <img v-if="preview" :src="preview" :alt="$t('students.photoOf', { name })" class="mw-100 mh-100">
@@ -26,7 +26,7 @@ import AppIcon from '@/components/ui/AppIcon.vue';
 
 const MAX_BYTES = 2 * 1024 * 1024;
 
-/** A student's photo: shows it, uploads a new one at once into `students.photo`, and hands back its file ID. */
+/** A person's photo: shows it, uploads a new one at once into `category` (a student's photo unless told), and hands back its file ID. */
 export default {
     name: 'StudentPhoto',
     components: { AppIcon },
@@ -35,6 +35,8 @@ export default {
         url: { type: String, default: null },
         name: { type: String, default: '' },
         error: { type: String, default: null },
+        category: { type: String, default: 'students.photo' },
+        label: { type: String, default: null },
     },
     emits: ['update:modelValue'],
     data() {
@@ -63,7 +65,7 @@ export default {
             }
             this.busy = true;
             try {
-                const stored = await uploadFile('students.photo', file);
+                const stored = await uploadFile(this.category, file);
                 if (this.local) URL.revokeObjectURL(this.local);
                 this.local = URL.createObjectURL(file);
                 this.$emit('update:modelValue', stored.id);

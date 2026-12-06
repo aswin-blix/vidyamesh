@@ -57,4 +57,10 @@ return [
         'not_member' => 'That student is not in this batch.',
         'archived' => 'Batch :batch is archived. Bring it back to change its students.',
     ],
+    'documents' => [
+        'file_invalid' => 'Upload the file again: it was not found or is not a student document.',
+        'title_needed' => 'Say what the document is.',
+        'reason_needed' => 'Say why the document is removed (at most 300 characters).',
+        'removed' => 'This document was removed, so it no longer changes.',
+    ],
 ];

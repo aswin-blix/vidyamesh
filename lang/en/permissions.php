@@ -72,5 +72,7 @@ return [
     'guardians.profile.create' => 'Add guardians and link them to students',
     'guardians.profile.edit' => 'Change guardians\' details and how they are linked to students',
     'guardians.link.end' => 'Unlink a guardian from a student',
+    'students.medical.view' => 'See students\' medical details (each look is logged)',
+    'students.medical.edit' => 'Change students\' medical details',
     'students.sensitive_field.view' => 'See and change students\' custom fields marked sensitive',
 ];

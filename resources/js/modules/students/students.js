@@ -17,3 +17,9 @@ export const CWSN = [
 
 /** Yes-or-no facts UDISE+ asks about. */
 export const FLAGS = ['is_rte', 'is_minority', 'is_bpl', 'is_single_girl_child'];
+
+/** The certificates a school keeps a copy of (decision 95). */
+export const DOCUMENT_KINDS = [
+    'birth_certificate', 'transfer_certificate', 'community_certificate', 'income_certificate', 'nativity_certificate',
+    'marks_statement', 'medical_certificate', 'disability_certificate', 'other',
+];

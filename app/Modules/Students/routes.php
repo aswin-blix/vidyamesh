@@ -3,6 +3,7 @@
 use App\Modules\Students\Http\Controllers\ClassListController;
 use App\Modules\Students\Http\Controllers\EnrollmentController;
 use App\Modules\Students\Http\Controllers\StudentController;
+use App\Modules\Students\Http\Controllers\StudentRecordsController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -28,6 +29,14 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->prefix('students')->nam
         Route::put('/enrollments/{enrollment}', [EnrollmentController::class, 'update'])->name('enrollments.update');
         Route::post('/enrollments/{enrollment}/move', [EnrollmentController::class, 'move'])->name('enrollments.move');
     });
+
+    // Medical details and documents (decision 95). Each showing of medical details is logged.
+    Route::get('/{student}/medical', [StudentRecordsController::class, 'medical'])->middleware('can:students.medical.view')->name('medical.show');
+    Route::put('/{student}/medical', [StudentRecordsController::class, 'saveMedical'])->middleware('can:students.medical.edit')->name('medical.update');
+    Route::get('/{student}/documents', [StudentRecordsController::class, 'documents'])->middleware('can:students.profile.view')->name('documents.index');
+    Route::post('/{student}/documents', [StudentRecordsController::class, 'addDocument'])->middleware('can:students.profile.edit')->name('documents.store');
+    Route::post('/documents/{document}/verify', [StudentRecordsController::class, 'verifyDocument'])->middleware('can:students.profile.edit')->name('documents.verify');
+    Route::post('/documents/{document}/remove', [StudentRecordsController::class, 'removeDocument'])->middleware('can:students.profile.edit')->name('documents.remove');
 
     Route::get('/', [StudentController::class, 'index'])->middleware('can:students.profile.view')->name('index');
     Route::get('/choices', [StudentController::class, 'choices'])->middleware('can:students.profile.view')->name('choices');

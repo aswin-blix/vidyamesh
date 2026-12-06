@@ -42,3 +42,16 @@ export async function updateGuardianLink(linkId, link) {
 export async function endGuardianLink(linkId, reason) {
     return (await client.post(`/guardians/links/${linkId}/end`, { reason })).data.data;
 }
+
+/** A pickup person: `name`, `relation`, `mobile`, `valid_until`, `photo` (a file uploaded into `guardians.pickup_photo`). */
+export async function addPickupPerson(studentId, person) {
+    return (await client.post(`/guardians/students/${studentId}/pickup`, person)).data.data;
+}
+
+export async function updatePickupPerson(personId, person) {
+    return (await client.put(`/guardians/pickup/${personId}`, person)).data.data;
+}
+
+export async function removePickupPerson(personId, reason) {
+    return (await client.post(`/guardians/pickup/${personId}/remove`, { reason })).data.data;
+}

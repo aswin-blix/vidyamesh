@@ -5,6 +5,7 @@ namespace Database\Seeders\Demo;
 use App\Modules\Guardians\Enums\Relation;
 use App\Modules\Guardians\Models\Guardian;
 use App\Modules\Guardians\Models\GuardianLink;
+use App\Modules\Guardians\Models\PickupPerson;
 use App\Modules\Students\Models\Student;
 use App\Platform\Tenancy\Models\Organization;
 use App\Platform\Tenancy\Models\School;
@@ -19,7 +20,8 @@ use RuntimeException;
  * Tamil way (the child's initial is the father's first letter), the mother sharing the father's
  * mobile in about half the families. About one child in seven is a brother or sister of an
  * earlier one. One family has a child at each campus, and one Chennai father is under a custody
- * restriction. The same every time: a fixed seed.
+ * restriction. About one child in fifteen also has a pickup person, such as a grandparent or
+ * the van driver (decision 95). The same every time: a fixed seed.
  */
 class DemoGuardiansSeeder extends Seeder
 {
@@ -94,6 +96,11 @@ class DemoGuardiansSeeder extends Seeder
                 'is_primary_contact' => ! $motherFirst && ! $restrict, 'is_fee_payer' => ! $restrict, 'lives_with' => ! $restrict, 'can_pickup' => ! $restrict,
                 'custody_restricted' => $restrict, 'restriction_note' => $restrict ? 'Family court order of 12/09/2026: the mother has custody; the father may not collect the child.' : null,
             ]);
+            if (mt_rand(1, 15) === 1) {
+                // Someone else the family lets collect the child (decision 95), without a photo in the demo.
+                [$name, $relation] = [['K. Pushpa', 'Grandmother'], ['M. Selvam', 'School van driver'], ['R. Kamala', 'Neighbour'], ['S. Ganesan', 'Grandfather']][mt_rand(0, 3)];
+                PickupPerson::query()->create(['student_id' => $student->id, 'name' => $name, 'relation' => $relation, 'mobile' => $this->mobile()]);
+            }
             GuardianLink::query()->create([
                 'guardian_id' => $mother->id, 'student_id' => $student->id, 'relation' => Relation::Mother,
                 'is_primary_contact' => $motherFirst || $restrict, 'is_fee_payer' => $restrict, 'lives_with' => true, 'can_pickup' => true,

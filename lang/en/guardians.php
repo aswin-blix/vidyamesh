@@ -14,4 +14,9 @@ return [
     'guardian_unknown' => 'Choose a guardian from the list.',
     'already_linked' => ':guardian is already a guardian of :student.',
     'link_ended' => 'This guardian was unlinked, so the link no longer changes.',
+    'pickup' => [
+        'removed' => 'This pickup person was removed, so they no longer change.',
+        'photo_invalid' => 'Upload the photo again: the file was not found or is not a pickup person\'s photo.',
+        'past_date' => 'The last date is already past.',
+    ],
 ];

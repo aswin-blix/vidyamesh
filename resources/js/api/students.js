@@ -90,3 +90,34 @@ export async function updateEnrollment(id, changes) {
 export async function moveEnrollment(id, move) {
     return (await client.post(`/students/enrollments/${id}/move`, move)).data;
 }
+
+/*
+| A student's medical details and documents (decision 95).
+*/
+
+/** Medical details: every call is written to the audit log, so ask only when the person wants to see them. */
+export async function fetchMedical(studentId) {
+    return (await client.get(`/students/${studentId}/medical`)).data.data;
+}
+
+export async function saveMedical(studentId, details) {
+    return (await client.put(`/students/${studentId}/medical`, details)).data.data;
+}
+
+/** The documents, kept ones first; each file with a short-lived address once scanned clean. */
+export async function fetchDocuments(studentId) {
+    return (await client.get(`/students/${studentId}/documents`)).data.data;
+}
+
+/** `kind`, `title` (for other), `number`, and `file`: the ID of a file uploaded into `students.document`. */
+export async function addDocument(studentId, document) {
+    return (await client.post(`/students/${studentId}/documents`, document)).data.data;
+}
+
+export async function verifyDocument(documentId) {
+    return (await client.post(`/students/documents/${documentId}/verify`)).data.data;
+}
+
+export async function removeDocument(documentId, reason) {
+    return (await client.post(`/students/documents/${documentId}/remove`, { reason })).data.data;
+}

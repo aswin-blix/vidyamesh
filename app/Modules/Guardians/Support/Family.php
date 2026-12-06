@@ -4,8 +4,10 @@ namespace App\Modules\Guardians\Support;
 
 use App\Modules\Guardians\Models\Guardian;
 use App\Modules\Guardians\Models\GuardianLink;
+use App\Modules\Guardians\Models\PickupPerson;
 use App\Modules\Students\Models\Student;
 use App\Modules\Students\Models\StudentEnrollment;
+use App\Platform\Files\FileStorage;
 use App\Platform\Identity\Store\UserDirectory;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -16,7 +18,7 @@ use Illuminate\Database\Eloquent\Collection;
  */
 final class Family
 {
-    public function __construct(private readonly UserDirectory $users) {}
+    public function __construct(private readonly UserDirectory $users, private readonly FileStorage $files) {}
 
     /** @return array<string, mixed> */
     public function ofStudent(Student $student): array
@@ -32,6 +34,7 @@ final class Family
             'student' => ['id' => $student->ulid, 'name' => $student->full_name],
             'guardians' => $this->sorted($active)->map(fn (GuardianLink $l) => [...$this->link($l), 'guardian' => $this->guardian($l->guardian)])->all(),
             'past' => $this->past($links->whereNotNull('ended_at')),
+            'pickup' => $this->pickup($student),
             'siblings' => $siblings->map(fn (Student $s) => [...$this->child($s), 'through' => $siblingLinks->where('student_id', $s->id)->map(fn (GuardianLink $l) => $l->guardian->full_name)->unique()->values()->all()])->all(),
         ];
     }
@@ -73,6 +76,27 @@ final class Family
         $latest = $s->enrollments->sortByDesc(fn (StudentEnrollment $e) => $e->academicYear->starts_on->toDateString())->first();
 
         return ['id' => $s->ulid, 'name' => $s->full_name, 'admission_no' => $s->admission_no, 'section' => $latest?->placement(), 'year' => $latest?->academicYear->name];
+    }
+
+    /**
+     * The student's pickup persons: those who may collect them now first, then expired and removed ones.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function pickup(Student $student): array
+    {
+        $people = PickupPerson::query()->with('photo')->where('student_id', $student->id)->get()
+            ->sortBy(fn (PickupPerson $p) => [$p->isCurrent() ? 0 : 1, $p->removed_at !== null ? 1 : 0, mb_strtolower($p->name)])->values();
+
+        return array_values($people->map(fn (PickupPerson $p) => [
+            'id' => $p->ulid, 'name' => $p->name, 'relation' => $p->relation, 'mobile' => $p->mobile,
+            'valid_until' => $p->valid_until?->toDateString(), 'current' => $p->isCurrent(),
+            'removed_on' => $p->removed_at?->setTimezone('Asia/Kolkata')->toDateString(), 'removed_reason' => $p->removed_reason,
+            'photo' => $p->photo === null ? null : [
+                'id' => $p->photo->ulid,
+                'url' => $p->photo->isScannedClean() ? $this->files->downloadUrl($p->photo, thumbnail: $p->photo->thumbnail_path !== null)['url'] : null,
+            ],
+        ])->all());
     }
 
     /** @return array<string, mixed> */

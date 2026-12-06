@@ -46,6 +46,45 @@
             </div>
         </section>
 
+        <section v-if="family" class="card mb-3" aria-labelledby="student-pickup">
+            <div class="card-body">
+                <div class="d-flex flex-wrap align-items-start gap-2 mb-2">
+                    <h2 id="student-pickup" class="h5 mb-0 me-auto">{{ $t('guardians.pickup.title') }}</h2>
+                    <button v-if="canEdit" type="button" class="btn btn-outline-primary btn-sm" @click="startPickup(null)">{{ $t('guardians.pickup.add') }}</button>
+                </div>
+                <p class="small text-body-secondary">{{ $t('guardians.pickup.help') }}</p>
+                <p v-if="!currentPickup.length" class="text-body-secondary mb-0">{{ $t('guardians.pickup.none') }}</p>
+                <ul v-else class="list-unstyled mb-0">
+                    <li v-for="person in currentPickup" :key="person.id" class="border-bottom py-2 d-flex flex-wrap align-items-start gap-2">
+                        <div class="vm-pickup-photo border rounded d-flex align-items-center justify-content-center">
+                            <img v-if="person.photo?.url" :src="person.photo.url" :alt="$t('students.photoOf', { name: person.name })" class="mw-100 mh-100">
+                            <AppIcon v-else name="user" class="text-body-secondary" />
+                        </div>
+                        <div class="me-auto">
+                            <span class="fw-semibold">{{ person.name }}</span><span class="text-body-secondary"> · {{ person.relation }}</span>
+                            <span class="d-block small">
+                                <a v-if="person.mobile" :href="`tel:${person.mobile}`">{{ formatMobile(person.mobile) }}</a>
+                                <span v-else class="text-body-secondary">{{ $t('guardians.noMobile') }}</span>
+                            </span>
+                            <span class="d-block small text-body-secondary">{{ person.valid_until ? $t('guardians.pickup.until', { date: formatDate(person.valid_until) }) : $t('guardians.pickup.noEnd') }}</span>
+                        </div>
+                        <div v-if="canEdit" class="text-nowrap">
+                            <button type="button" class="btn btn-outline-primary btn-sm me-1" :aria-label="`${$t('guardians.changeLink')}: ${person.name}`" @click="startPickup(person)">{{ $t('guardians.changeLink') }}</button>
+                            <button type="button" class="btn btn-outline-danger btn-sm" :aria-label="`${$t('guardians.pickup.remove')}: ${person.name}`" @click="startRemovePickup(person)">{{ $t('guardians.pickup.remove') }}</button>
+                        </div>
+                    </li>
+                </ul>
+                <details v-if="pastPickup.length" class="mt-2">
+                    <summary class="small">{{ $t('guardians.pickup.pastCount', { count: pastPickup.length }, pastPickup.length) }}</summary>
+                    <ul class="small mb-0 mt-1">
+                        <li v-for="person in pastPickup" :key="person.id">
+                            {{ person.removed_on ? $t('guardians.pickup.removedLine', { name: person.name, relation: person.relation, date: formatDate(person.removed_on), reason: person.removed_reason }) : $t('guardians.pickup.expiredLine', { name: person.name, relation: person.relation, date: formatDate(person.valid_until) }) }}
+                        </li>
+                    </ul>
+                </details>
+            </div>
+        </section>
+
         <section v-if="family" class="card mb-3" aria-labelledby="student-siblings">
             <div class="card-body">
                 <h2 id="student-siblings" class="h5">{{ $t('guardians.siblings') }}</h2>
@@ -119,19 +158,47 @@
                 <button type="button" class="btn btn-outline-secondary" @click="ending = null">{{ $t('common.cancel') }}</button>
             </template>
         </AppModal>
+        <AppDrawer :open="pickup !== null" :title="pickup?.id ? $t('guardians.pickup.editTitle', { name: pickup.savedName }) : $t('guardians.pickup.addTitle', { name: student.full_name })" @close="pickup = null">
+            <form v-if="pickup" id="pickup-form" novalidate @submit.prevent="savePickup">
+                <FormErrors :errors="errors" />
+                <StudentPhoto v-model="pickup.photo" :url="pickup.photoUrl" :name="pickup.name" category="guardians.pickup_photo" :label="$t('guardians.pickup.photo')" :error="errors.photo" />
+                <TextField v-model="pickup.name" :label="$t('guardians.fullName')" :maxlength="150" :error="errors.name" required />
+                <TextField v-model="pickup.relation" :label="$t('guardians.relation')" :hint="$t('guardians.pickup.relationHint')" :maxlength="50" :error="errors.relation" required />
+                <TextField v-model="pickup.mobile" :label="$t('guardians.mobile')" type="tel" inputmode="tel" autocomplete="off" :error="errors.mobile" />
+                <DateField v-model="pickup.valid_until" :label="$t('guardians.pickup.lastDate')" :hint="$t('guardians.pickup.lastDateHint')" :error="errors.valid_until" />
+            </form>
+            <template #footer>
+                <button type="submit" form="pickup-form" class="btn btn-primary" :disabled="busy">{{ $t('students.save') }}</button>
+                <button type="button" class="btn btn-outline-secondary" @click="pickup = null">{{ $t('common.cancel') }}</button>
+            </template>
+        </AppDrawer>
+
+        <AppModal :open="removingPickup !== null" :title="$t('guardians.pickup.removeTitle', { name: removingPickup?.name })" @close="removingPickup = null">
+            <form v-if="removingPickup" id="pickup-remove-form" novalidate @submit.prevent="removePickup">
+                <FormErrors :errors="errors" />
+                <TextField v-model="removingPickup.reason" :label="$t('classLists.reason')" :maxlength="300" :error="errors.reason" required />
+            </form>
+            <template #footer>
+                <button type="submit" form="pickup-remove-form" class="btn btn-danger" :disabled="busy">{{ $t('guardians.pickup.remove') }}</button>
+                <button type="button" class="btn btn-outline-secondary" @click="removingPickup = null">{{ $t('common.cancel') }}</button>
+            </template>
+        </AppModal>
     </div>
 </template>
 
 <script>
 import { errorMessage } from '@/api/client';
-import { addGuardian, endGuardianLink, fetchStudentFamily, findGuardiansByMobile, updateGuardianLink } from '@/api/guardians';
+import { addGuardian, addPickupPerson, endGuardianLink, fetchStudentFamily, findGuardiansByMobile, removePickupPerson, updateGuardianLink, updatePickupPerson } from '@/api/guardians';
 import { fetchStudentChoices } from '@/api/students';
 import ErrorState from '@/components/feedback/ErrorState.vue';
 import LoadingState from '@/components/feedback/LoadingState.vue';
+import DateField from '@/components/form/DateField.vue';
 import FormErrors from '@/components/form/FormErrors.vue';
 import TextField from '@/components/form/TextField.vue';
 import AppDrawer from '@/components/layout/AppDrawer.vue';
 import AppModal from '@/components/layout/AppModal.vue';
+import AppIcon from '@/components/ui/AppIcon.vue';
+import StudentPhoto from '@/modules/students/components/StudentPhoto.vue';
 import { useSessionStore } from '@/stores/session';
 import { formatDate } from '@/utils/format';
 import { notifySuccess } from '@/utils/notify';
@@ -146,17 +213,17 @@ function fieldErrors(error, fallback) {
 }
 
 /**
- * A student's guardians and brothers and sisters, on the student's page (decision 94). Adding
+ * A student's guardians, pickup persons (decision 95) and brothers and sisters, on the student's page (decision 94). Adding
  * starts from the mobile number: the guardians the organization has with it are offered first.
  */
 export default {
     name: 'StudentFamilyCards',
-    components: { AppDrawer, AppModal, ErrorState, FormErrors, GuardianFields, LinkFields, LoadingState, TextField },
+    components: { AppDrawer, AppIcon, AppModal, DateField, ErrorState, FormErrors, GuardianFields, LinkFields, LoadingState, StudentPhoto, TextField },
     props: {
         student: { type: Object, required: true },
     },
     data() {
-        return { family: null, states: [], error: null, errors: {}, adding: null, editing: null, ending: null, busy: false };
+        return { family: null, states: [], error: null, errors: {}, adding: null, editing: null, ending: null, pickup: null, removingPickup: null, busy: false };
     },
     computed: {
         canCreate() {
@@ -167,6 +234,12 @@ export default {
         },
         canEnd() {
             return useSessionStore().can('guardians.link.end');
+        },
+        currentPickup() {
+            return this.family.pickup.filter((p) => p.current);
+        },
+        pastPickup() {
+            return this.family.pickup.filter((p) => !p.current);
         },
     },
     watch: {
@@ -261,6 +334,44 @@ export default {
                 this.busy = false;
             }
         },
+        startPickup(person) {
+            this.errors = {};
+            this.pickup = person
+                ? { id: person.id, savedName: person.name, name: person.name, relation: person.relation, mobile: person.mobile ? formatMobile(person.mobile) : '', valid_until: person.valid_until, photo: person.photo?.id ?? null, photoUrl: person.photo?.url ?? null }
+                : { id: null, name: '', relation: '', mobile: '', valid_until: null, photo: null, photoUrl: null };
+        },
+        async savePickup() {
+            this.busy = true;
+            this.errors = {};
+            const p = this.pickup;
+            const body = { name: p.name, relation: p.relation, mobile: p.mobile || null, valid_until: p.valid_until || null, photo: p.photo };
+            try {
+                this.family = p.id ? await updatePickupPerson(p.id, body) : await addPickupPerson(this.student.id, body);
+                notifySuccess(this.$t('guardians.pickup.saved', { name: p.name }));
+                this.pickup = null;
+            } catch (error) {
+                this.errors = fieldErrors(error, this.$t('errors.generic'));
+            } finally {
+                this.busy = false;
+            }
+        },
+        startRemovePickup(person) {
+            this.errors = {};
+            this.removingPickup = { id: person.id, name: person.name, reason: '' };
+        },
+        async removePickup() {
+            this.busy = true;
+            this.errors = {};
+            try {
+                this.family = await removePickupPerson(this.removingPickup.id, this.removingPickup.reason);
+                notifySuccess(this.$t('guardians.pickup.removedDone', { name: this.removingPickup.name }));
+                this.removingPickup = null;
+            } catch (error) {
+                this.errors = fieldErrors(error, this.$t('errors.generic'));
+            } finally {
+                this.busy = false;
+            }
+        },
         startEnd(link) {
             this.errors = {};
             this.ending = { id: link.id, name: link.guardian.full_name, reason: '' };
@@ -281,3 +392,11 @@ export default {
     },
 };
 </script>
+
+<style scoped>
+.vm-pickup-photo {
+    width: 3.5rem;
+    height: 4.5rem;
+    background: var(--bs-tertiary-bg);
+}
+</style>

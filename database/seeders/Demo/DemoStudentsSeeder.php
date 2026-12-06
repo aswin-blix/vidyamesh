@@ -13,6 +13,7 @@ use App\Modules\Students\Models\BatchStudent;
 use App\Modules\Students\Models\EnrollmentSubject;
 use App\Modules\Students\Models\Student;
 use App\Modules\Students\Models\StudentEnrollment;
+use App\Modules\Students\Models\StudentMedical;
 use App\Modules\Students\StudentsServiceProvider;
 use App\Platform\Sequences\Sequences;
 use App\Platform\Tenancy\Models\Organization;
@@ -33,7 +34,8 @@ use RuntimeException;
  * Class lists (decision 92): every section is numbered by name, with houses taken in turn and each
  * student's subject choices (Tamil for most), except Chennai's Class 6 B, left for trying it by
  * hand. The language batches of Classes 6 to 8 hold those who chose the language; the remedial
- * class, the foundation class and the clubs hold a few students each.
+ * class, the foundation class and the clubs hold a few students each. About one student in ten
+ * has medical details (decision 95).
  */
 class DemoStudentsSeeder extends Seeder
 {
@@ -115,7 +117,26 @@ class DemoStudentsSeeder extends Seeder
                 ]);
             }
             $this->classLists($year, $city === 'chennai' ? 'Class 6 B' : null);
+            $this->medical();
         });
+    }
+
+    /** Medical details for about one student in ten (decision 95): the allergies and conditions a school nurse sees most. */
+    private function medical(): void
+    {
+        $notes = [
+            ['allergies' => 'Peanuts: carries an EpiPen in the school bag', 'emergency_contact' => 'Grandmother, 94440 23456'],
+            ['conditions' => 'Asthma: inhaler in the school bag; avoid dusty games', 'medications' => 'Salbutamol inhaler when needed'],
+            ['allergies' => 'Dust and pollen', 'conditions' => 'Seasonal wheezing'],
+            ['conditions' => 'Type 1 diabetes: checks sugar before lunch', 'medications' => 'Insulin before lunch, given by the nurse', 'doctor' => 'Dr. R. Shanthi, 98410 55555'],
+            ['allergies' => 'Penicillin'],
+            ['vaccinations' => 'All under the national schedule; typhoid booster due'],
+        ];
+        foreach (Student::query()->orderBy('admission_no')->get() as $student) {
+            if (mt_rand(1, 10) === 1) {
+                StudentMedical::query()->create(['student_id' => $student->id, ...$this->pick($notes)]);
+            }
+        }
     }
 
     /** Roll numbers, houses, choices and batch members, as at the start of the year: no history yet. */

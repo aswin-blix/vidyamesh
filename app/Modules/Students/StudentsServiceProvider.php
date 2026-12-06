@@ -3,7 +3,10 @@
 namespace App\Modules\Students;
 
 use App\Modules\Students\Models\Student;
+use App\Modules\Students\Models\StudentDocument;
 use App\Modules\Students\Models\StudentEnrollment;
+use App\Modules\Students\Models\StudentMedical;
+use App\Modules\Students\Policies\StudentDocumentPolicy;
 use App\Modules\Students\Policies\StudentPolicy;
 use App\Platform\Audit\AuditSubjects;
 use App\Platform\CustomFields\CustomFieldEntity;
@@ -22,6 +25,9 @@ class StudentsServiceProvider extends ModuleServiceProvider
     /** A student's photo, for the profile, ID cards and certificates. */
     public const PHOTO_FILES = 'students.photo';
 
+    /** Copies of a student's certificates (decision 95). */
+    public const DOCUMENT_FILES = 'students.document';
+
     /** Admission numbers: plain numbers from 0001 that never reset. */
     public const ADMISSION_SERIES = 'admission';
 
@@ -29,10 +35,14 @@ class StudentsServiceProvider extends ModuleServiceProvider
     {
         $this->routes(__DIR__.'/routes.php');
         Gate::policy(Student::class, StudentPolicy::class);
+        Gate::policy(StudentDocument::class, StudentDocumentPolicy::class);
         FileCategories::define(new FileCategory(self::PHOTO_FILES, ['image/png' => ['png'], 'image/jpeg' => ['jpg', 'jpeg'], 'image/webp' => ['webp']], 2 * 1024 * 1024, 'students.profile.edit', thumbnails: true));
+        FileCategories::define(new FileCategory(self::DOCUMENT_FILES, ['application/pdf' => ['pdf'], 'image/png' => ['png'], 'image/jpeg' => ['jpg', 'jpeg'], 'image/webp' => ['webp']], 5 * 1024 * 1024, 'students.profile.edit'));
         Sequences::define(new SeriesDefinition(self::ADMISSION_SERIES, 'students.admission_series', new SequenceFormat('', 4)));
         CustomFields::entity(new CustomFieldEntity('student', Student::class, 'students.title', 'students.profile.view', 'students.profile.edit', 'students.sensitive_field.view'));
         AuditSubjects::register('student', Student::class);
         AuditSubjects::register('student_enrollment', StudentEnrollment::class);
+        AuditSubjects::register('student_medical', StudentMedical::class);
+        AuditSubjects::register('student_document', StudentDocument::class);
     }
 }
