@@ -120,3 +120,36 @@ test('a principal adds the academic year with its terms, activates it, and it be
     await expect(year.getByText('Current year')).toBeVisible();
     await expect(year.getByRole('button', { name: 'Close year: 2026-27' })).toHaveCount(0);
 });
+
+test('the principal follows the setup wizard: the academic year goes in progress, the profile is finished and marked done', async ({ page }) => {
+    // Runs after the two journeys above, which gave Bharathi its logo, board, town and current year.
+    await signInWithPassword(page, 'bharathi-coimbatore', 'arun@bharathi.example');
+    await page.getByRole('navigation').getByRole('link', { name: 'Set up your school' }).click();
+    await expect(page.getByRole('heading', { name: 'Set up your school', level: 1 })).toBeVisible();
+    await expect(page.getByText('0 of 3 steps done.')).toBeVisible();
+
+    const year = page.getByRole('region', { name: '3. Academic year' });
+    await year.getByRole('button', { name: 'Mark step done: Academic year' }).click();
+    await expect(page.getByText('Academic year: marked in progress.')).toBeVisible();
+    await expect(year.getByText('In progress', { exact: true })).toBeVisible();
+    await expect(year.getByRole('button', { name: 'Mark step done: Academic year' })).toHaveCount(0);
+
+    // Bharathi has no legal entity, and its principal cannot add one.
+    const entities = page.getByRole('region', { name: '2. Legal entities and bank accounts' });
+    await expect(entities.getByRole('button', { name: 'Mark step done: Legal entities and bank accounts' })).toBeDisabled();
+    await expect(entities.getByText('Your organization\'s Group Admin adds these')).toBeVisible();
+
+    const profile = page.getByRole('region', { name: '1. Profile and branding' });
+    await expect(profile.getByRole('button', { name: 'Mark step done: Profile and branding' })).toBeDisabled();
+    await profile.getByRole('link', { name: 'Open school profile' }).click();
+    await page.getByRole('textbox', { name: 'Address', exact: true }).fill('45, Avinashi Road, Peelamedu');
+    await page.getByRole('textbox', { name: 'Phone', exact: true }).fill('0422 257 1234');
+    await page.getByRole('button', { name: 'Save profile' }).click();
+    await expect(page.getByText('Profile saved.')).toBeVisible();
+    await page.getByRole('link', { name: 'Back to setup' }).click();
+
+    await page.getByRole('region', { name: '1. Profile and branding' }).getByRole('button', { name: 'Mark step done: Profile and branding' }).click();
+    await expect(page.getByText('Profile and branding: marked done.')).toBeVisible();
+    await expect(page.getByRole('region', { name: '1. Profile and branding' }).getByText('Done', { exact: true })).toBeVisible();
+    await expect(page.getByText('1 of 3 steps done.')).toBeVisible();
+});
