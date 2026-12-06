@@ -3,7 +3,7 @@
 _Last updated: 06/12/2026_
 
 ## Current phase
-**Phase 2 – School Setup & People**, M1 (academic structure) is built and M2 (students and guardians) has begun. The product owner asked to start Phase 2 before reviewing Phase 1b (decision 85), so Phase 1b's review is still to come and Phase 2 is built on top of its branches. M1 was built in parts A to E (decision 85) and waits for review. M2 is built in parts (decision 90): **A** (students: profile, admission into a section, admission numbers, photo, custom fields, built), **B** (roll numbers, houses, subjects and batches of each student, built), **C** (guardians, siblings and the family view, built), D (pickup persons, medical, documents, full Aadhaar, closure messages), E (search, bulk update, export, corrections through approval).
+**Phase 2 – School Setup & People**, M1 (academic structure) is built and M2 (students and guardians) has begun. The product owner asked to start Phase 2 before reviewing Phase 1b (decision 85), so Phase 1b's review is still to come and Phase 2 is built on top of its branches. M1 was built in parts A to E (decision 85) and waits for review. M2 is built in parts (decision 90): **A** (students: profile, admission into a section, admission numbers, photo, custom fields, built), **B** (roll numbers, houses, subjects and batches of each student, built), **C** (guardians, siblings and the family view, built), **D1** (pickup persons, medical details, documents, built), D2 (full Aadhaar, closure messages), E (search, bulk update, export, corrections through approval).
 
 ### Where to pick up (06/12/2026)
 - Six branches, each taken from the one before. Review and merge them to `main` in this order:
@@ -12,7 +12,7 @@ _Last updated: 06/12/2026_
   3. `feat/setup-wizard` (M4 part D)
   4. `feat/import-export` (M4 part F)
   5. `feat/academic-structure` (Phase 2 M1, built: parts A to E)
-  6. `feat/students` (Phase 2 M2, parts A to C built; also the one-step presets of decision 91 and the CBSE plan of decision 93)
+  6. `feat/students` (Phase 2 M2, parts A to D1 built; also the one-step presets of decision 91 and the CBSE plan of decision 93)
   A change asked for in a Phase 1b review is made on its branch and carried forward into the later ones.
 - **Phase 1b exit criteria**, checked 06/12/2026:
   - **Sign-up to a configured, branded workspace:** sign-up, approval, profile, branding, legal entities, academic year and the setup wizard each have a browser journey. No single demo script runs them end to end. The product owner walks it at review.
@@ -22,9 +22,21 @@ _Last updated: 06/12/2026_
 - **Running it locally:** [docs/LOCAL_SETUP.md](LOCAL_SETUP.md), written 06/12/2026. A development database seeded before Phase 1b needs `php artisan migrate`, `php artisan access:sync` and `php artisan db:seed` to get academic years, classes and the calendar.
 - **Nothing is pushed.** All work is committed locally on the five branches above.
 - **Next:**
-  1. The product owner reviews Phase 1b and Phase 2 M1 against the plan, M2 parts A to C, the presets of decision 91 and the CBSE plan of decision 93.
+  1. The product owner reviews Phase 1b and Phase 2 M1 against the plan, M2 parts A to D1, the presets of decision 91 and the CBSE plan of decision 93.
   2. Make any changes the reviews ask for, on the branch they concern, and carry them forward.
-  3. On "go ahead": M2 part D: authorized pickup persons with photos, medical details (encrypted), the student's documents, the full Aadhaar number where the school turns it on, and telling guardians of a sudden closure.
+  3. Before M2 part D2, the product owner decides two things (decision 95): whether to turn on Settings → Modules so a school can switch on the full Aadhaar number, and whether closure messages go now by email only (no SMS or WhatsApp provider is connected yet) or wait for a provider.
+
+### Phase 2 M2 part D1 – pickup persons, medical details, documents (decision 95)
+- Part D is split: **D1** here; **D2** (the full Aadhaar number, closure messages to guardians) waits for two decisions, below.
+- **Pickup persons** (on a student's page, under the guardians): people other than guardians who may collect the student, such as a grandparent or the van driver, with name, relation, mobile, a photo for the gate and an optional last date. Removed with a reason; removed and expired ones are kept below as past pickup persons.
+- **Medical details** (on a student's page, for the Principal and the Nurse): allergies, conditions, medicines, vaccinations, family doctor and emergency contact, encrypted in the database. They are fetched only when someone presses **Show medical details**, and each look is written to the audit log with who looked. Changes are logged without the values. Not during a support session. The Nurse can open a student's page only once the basic view of students for her role comes (part E), so for now the Principal uses it.
+- **Documents** (on a student's page): birth, transfer, community, income and nativity certificates, marks statement, medical and disability certificates, or other; with the certificate number and the file (PDF or picture, up to 5 MB). **Verified with the original** records who and when. Removed with a reason; the file stays. An Aadhaar card copy is not offered: it carries the full number, which D2 decides on.
+- **Demo data:** a Principal at Chennai, Meenakshi Sundaram (`meenakshi@srividya.example`), to try medical details; medical details for about one student in ten; a pickup person for about one in fifteen.
+- **Tests:** Pest 472 passed (3 new). Larastan and Pint are clean. ESLint is clean. Translations: 2,071 keys in en, ta and hi. Initial JavaScript: 191.5 KB gzip. Playwright: 35 passed (2 new: Priya adds and verifies a birth certificate and a grandmother with her photo, then removes both; Meenakshi shows a student's medical details and records an allergy). The guardians journey now finds the guardian by relation and page address, since demo names can repeat between families.
+- **Decisions waiting for D2** (decision 95):
+  1. **Full Aadhaar number:** the project's way for a school to switch on a part of a module is Settings → Modules (decision 80), still behind its build switch. Turn it on for this part (with its journey), or leave the full number until later?
+  2. **Closure messages:** guardians have no app accounts until the parent app (Phase 3a), and no SMS or WhatsApp provider is connected, so today a closure message would reach only guardians with an email address. Send by email now (SMS and WhatsApp then start as soon as a provider is connected, with no further change), or wait?
+- **Development database:** `php artisan migrate` and `php artisan access:sync`; `php artisan db:seed` on a fresh database for the new demo principal and data.
 
 ### Phase 2 M2 part C – guardians (decision 94)
 - **A student's page** has **Guardians** and **Brothers and sisters**.

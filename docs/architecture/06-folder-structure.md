@@ -186,9 +186,11 @@ resources/js/
 ├── modules/                     One folder per business module, lazy-loaded:
 │   ├── school-setup/            pages/SchoolProfilePage, pages/LegalEntitiesPage, components/BrandingPicture, components/UsualPicker (built)
 │   ├── students/                pages/StudentsPage, StudentPage, StudentFormPage, ClassListsPage, SectionListPage, BatchListPage,
-│                                components/StudentPhoto, EnrollmentCard, students.js (the profile's choices) (built, decisions 90, 92)
-│   ├── guardians/               pages/GuardiansPage, GuardianPage (the family view), components/StudentFamilyCards (on the
-│                                student's page), GuardianFields, LinkFields, guardians.js (the choices) (built, decision 94)
+│                                components/StudentPhoto, EnrollmentCard, MedicalCard, DocumentsCard, students.js (the profile's
+│                                choices) (built, decisions 90, 92, 95)
+│   ├── guardians/               pages/GuardiansPage, GuardianPage (the family view), components/StudentFamilyCards (guardians,
+│                                pickup persons and siblings on the student's page), GuardianFields, LinkFields, guardians.js
+│                                (the choices) (built, decisions 94, 95)
 │   └── fees/                    (planned) pages/, components/, routes.js, store.js (only if needed)
 ├── portals/                     (planned) Parent, student and teacher mobile-first screens
 ├── offline/                     (planned) Offline queue, sync, idempotency keys

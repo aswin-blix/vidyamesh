@@ -29,11 +29,11 @@ Updated 06/12/2026 to match decisions 43–47, 56, 63, 64, 72, 78–81, 85, 89 a
 
 ## 3. Sensitive permissions
 
-These are never included in a role by implication. Each is a separate permission, granted explicitly, and every use is written to the audit log. A permission is marked `'sensitive' => true` in its `permissions.php`, and the role editor shows the mark. Of the list below, `access.role.manage`, `access.impersonation.view`, `data.export.personal`, `school.bank_account.manage` and `students.sensitive_field.view` exist today; `platform.organization.manage`, `platform.subscription.manage`, `platform.signup.approve` and `platform.impersonation.start` (Section 9) are also marked sensitive. Every role change and every console change is written to the audit log with old and new values; general logging of each use of a sensitive permission (for example each view of a medical record) is built with medical details (Phase 2 M2, part D, decision 90).
+These are never included in a role by implication. Each is a separate permission, granted explicitly, and every use is written to the audit log. A permission is marked `'sensitive' => true` in its `permissions.php`, and the role editor shows the mark. Of the list below, `access.role.manage`, `access.impersonation.view`, `data.export.personal`, `school.bank_account.manage`, `students.sensitive_field.view`, `students.medical.view` and `students.medical.edit` exist today; `platform.organization.manage`, `platform.subscription.manage`, `platform.signup.approve` and `platform.impersonation.start` (Section 9) are also marked sensitive. Every role change and every console change is written to the audit log with old and new values; each showing of a student's medical details is logged as `student_medical.viewed` (decision 95); other sensitive permissions change records, and each change is already logged.
 
 | Permission | Default holders |
 |---|---|
-| `students.medical.view` / `.edit` | Nurse, Principal; Class Teacher sees allergies and emergency contact only |
+| `students.medical.view` / `.edit` | Nurse, Principal (decision 95; the Nurse reaches a student's page with her basic view, part E); Class Teacher sees allergies and emergency contact only (M3) |
 | `students.counselling.view` / `.edit` | Counselor only |
 | `students.discipline.view` / `.edit` | Principal, Vice Principal, Academic Coordinator |
 | `students.aadhaar.view_full` | School Admin |
@@ -266,10 +266,11 @@ The areas built so far and the keys they registered. "Row" is the matrix row the
 | `students.profile.create` | school | Students (profile); Enrollment, section transfer | Principal, School Admin: admitting also enrols the student in a section of a year (decision 90) |
 | `students.profile.edit` | school | Students (profile) | Principal, Vice Principal, School Admin; includes the photo. Name, date of birth and category are corrected directly until corrections through approval (part E) (decision 90) |
 | `students.enrollment.edit` | school | Enrollment, section transfer (E) | Principal, Vice Principal, School Admin: roll numbers, houses, subject choices, batch members and moving to another section of the class; seeing them is `students.profile.view`. The Academic Coordinator's, for their class group, comes with class groups (M3) (decision 92) |
+| `students.medical.view`, `students.medical.edit` (sensitive; not during support sessions) | school | Sensitive permissions (Section 3); Infirmary and medical | Nurse, Principal: a student's medical details, encrypted; each showing is logged (decision 95) |
 | `students.sensitive_field.view` (sensitive; not during support sessions) | school | Sensitive permissions (Section 3) | Principal, School Admin: students' custom fields marked sensitive (decision 90) |
 | `guardians.profile.view` | school | Guardians | Principal, Vice Principal, School Admin, Accountant, Counselor: guardians, their children here and the family view. Class group, section and subject roles get it with staff allocation (M3); Cashier, Receptionist and the operations roles with their own modules (decision 94) |
 | `guardians.profile.create` | school | Guardians (C) | Principal, School Admin: add a guardian and link them to a student (decision 94) |
-| `guardians.profile.edit` | school | Guardians (E) | Principal, Vice Principal, School Admin: a guardian's details (a new mobile needs a reason) and how they are linked (decision 94) |
+| `guardians.profile.edit` | school | Guardians (E) | Principal, Vice Principal, School Admin: a guardian's details (a new mobile needs a reason), how they are linked (decision 94), and pickup persons (decision 95) |
 | `guardians.link.end` | school | Guardians (D) | School Admin: unlink a guardian from a student, for a reason; the link is kept (decision 94) |
 | `custom_fields.field.view` | school | School profile, branding, settings | Principal, Vice Principal, School Admin (decision 64) |
 | `custom_fields.field.manage` | school | School profile, branding, settings | Principal, School Admin (decision 64) |

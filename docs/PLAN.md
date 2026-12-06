@@ -181,9 +181,9 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 - _Addition (decision 93, asked for 06/12/2026): a ready-made CBSE plan of every class's subjects, for a school with no earlier year to copy from._
 
 ### M2 – Students and guardians _(decision 90: parts A to E)_
-- [ ] Student profile with custom fields, documents, medical (encrypted) _(part A: the profile, photo and custom fields; documents and medical in part D)_
+- [x] Student profile with custom fields, documents, medical (encrypted) _(part A: the profile, photo and custom fields; part D1, decision 95: documents, and medical details encrypted with each showing logged)_
 - [x] Enrollment per academic year; admission number; per-student subject selection _(part A: admission into a section of a year, the admission number series and Settings → Number series; part B (decision 92): roll numbers, houses, each student's subject choices, batch members, moving section and the history, on Class lists and the student's page)_
-- [ ] Guardians, siblings, family view, authorized pickup _(part C, decision 94: guardians for the whole organization, their links to students, matching by mobile number, brothers and sisters, the family view; authorized pickup in part D)_
+- [x] Guardians, siblings, family view, authorized pickup _(part C, decision 94: guardians for the whole organization, their links to students, matching by mobile number, brothers and sisters, the family view; part D1, decision 95: authorized pickup persons with photos)_
 - [ ] Search and filters; bulk update
 
 ### M3 – Staff
