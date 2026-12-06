@@ -114,3 +114,8 @@ export async function addUsualItems(list, set, keys) {
 export async function addNumberedRooms(run) {
     return (await client.post('/structure/rooms/numbered', run)).data.data;
 }
+
+/** Fills each class without a list this year from the ready-made CBSE plan (decision 93); answers { lists, skipped, subjects }. */
+export async function applyCbsePlan(year) {
+    return (await client.post(`/academic-years/${year}/class-subjects/cbse-plan`)).data.data;
+}

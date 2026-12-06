@@ -473,6 +473,11 @@ export default {
     },
     classSubjects: {
         title: 'Subjects of each class',
+        cbsePlan: 'Use the CBSE plan',
+        cbsePlanTitle: 'Use the CBSE plan for {year}?',
+        cbsePlanMessage: 'Each class without subjects this year gets the usual CBSE subjects: two languages and Mathematics in Classes 1 to 5, a third language, Science and Social Science from Class 6, CBSE\'s own subjects and codes in Classes 9 and 10, and English Core with each stream\'s subjects in 11 and 12. Language and elective choices are groups. Subjects the school does not have are added. Classes that already have subjects are left as they are. You can change any class afterwards.',
+        cbsePlanConfirm: 'Use the plan',
+        cbsePlanDone: 'Subjects filled in for {lists} lists; {skipped} already had subjects. {subjects} subjects added to the school.',
         intro: 'What each class takes in an academic year, in order. Subjects that share a group are a choice: each student takes one of them.',
         noClasses: 'No classes yet',
         noSubjects: 'Add the school\'s subjects first, under Classes and rooms → Subjects.',

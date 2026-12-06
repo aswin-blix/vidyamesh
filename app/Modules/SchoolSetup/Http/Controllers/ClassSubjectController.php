@@ -2,6 +2,7 @@
 
 namespace App\Modules\SchoolSetup\Http\Controllers;
 
+use App\Modules\SchoolSetup\Actions\ApplyCbsePlan;
 use App\Modules\SchoolSetup\Actions\CopyClassSubjects;
 use App\Modules\SchoolSetup\Actions\SaveClassSubjects;
 use App\Modules\SchoolSetup\Http\Requests\CopySectionsRequest;
@@ -41,6 +42,12 @@ class ClassSubjectController
         $rows = $save->handle($this->year($year), $request->validated());
 
         return response()->json(['data' => $rows->isEmpty() ? null : $this->entry($rows->toBase())]);
+    }
+
+    /** The ready-made CBSE plan for each class without a list this year (decision 93). */
+    public function cbsePlan(string $year, ApplyCbsePlan $apply): JsonResponse
+    {
+        return response()->json(['data' => $apply->handle($this->year($year))]);
     }
 
     public function copy(CopySectionsRequest $request, string $year, CopyClassSubjects $copy): JsonResponse

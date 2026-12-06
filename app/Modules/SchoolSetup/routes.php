@@ -91,6 +91,7 @@ Route::middleware('tenant')->group(function () {
         Route::middleware('can:school.structure.manage')->group(function () {
             Route::put('/academic-years/{year}/class-subjects', [ClassSubjectController::class, 'update'])->name('update');
             Route::post('/academic-years/{year}/class-subjects/copy', [ClassSubjectController::class, 'copy'])->name('copy');
+            Route::post('/academic-years/{year}/class-subjects/cbse-plan', [ClassSubjectController::class, 'cbsePlan'])->name('cbse-plan');
         });
     });
 

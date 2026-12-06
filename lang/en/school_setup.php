@@ -72,6 +72,8 @@ return [
         'label' => ':class, :year',
         'repeated' => 'Each subject once.',
         'group_too_small' => 'The group “:group” has one subject. A group is a choice, so give it two or more, or leave the group empty.',
+        'plan_year_closed' => 'Academic year :year is closed. Its subjects do not change.',
+        'plan_no_classes' => 'Add the school\'s classes first; the plan gives each class its subjects.',
         'in_a_stream' => ':subject is already a stream subject of this class. Take it off the stream first.',
         'whole_class' => 'The whole class already takes :subject.',
         'in_use' => ':class takes :subject in :year. Take it off the class first.',

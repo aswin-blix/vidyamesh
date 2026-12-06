@@ -15,6 +15,7 @@
                 <div class="me-auto" style="min-width: 12rem">
                     <SelectField :model-value="year" :label="$t('sections.year')" :options="yearOptions" @update:model-value="load" />
                 </div>
+                <button v-if="canManage && !yearClosed" type="button" class="btn btn-outline-primary mb-3" :disabled="busy" @click="fillFromCbsePlan">{{ $t('classSubjects.cbsePlan') }}</button>
                 <button v-if="canManage && !yearClosed && otherYears.length" type="button" class="btn btn-outline-primary mb-3" @click="startCopy">{{ $t('sections.copy') }}</button>
             </div>
             <p v-if="yearClosed" class="small text-body-secondary">{{ $t('classSubjects.closedYear') }}</p>
@@ -78,7 +79,7 @@
 
 <script>
 import { errorMessage } from '@/api/client';
-import { copyClassSubjects, fetchClassSubjects, fetchStructureList, saveClassSubjects } from '@/api/structure';
+import { applyCbsePlan, copyClassSubjects, fetchClassSubjects, fetchStructureList, saveClassSubjects } from '@/api/structure';
 import EmptyState from '@/components/feedback/EmptyState.vue';
 import ErrorState from '@/components/feedback/ErrorState.vue';
 import LoadingState from '@/components/feedback/LoadingState.vue';
@@ -89,7 +90,8 @@ import AppDrawer from '@/components/layout/AppDrawer.vue';
 import AppModal from '@/components/layout/AppModal.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import { useSessionStore } from '@/stores/session';
-import { notifySuccess } from '@/utils/notify';
+import { confirmAction } from '@/utils/confirm';
+import { notifyError, notifySuccess } from '@/utils/notify';
 
 function fieldErrors(error, fallback) {
     const errors = error.response?.data?.errors;
@@ -204,6 +206,25 @@ export default {
                 await this.load(this.year);
             } catch (error) {
                 this.errors = fieldErrors(error, this.$t('errors.generic'));
+            } finally {
+                this.busy = false;
+            }
+        },
+        /** The ready-made CBSE plan for each class without a list this year (decision 93). */
+        async fillFromCbsePlan() {
+            const sure = await confirmAction({
+                title: this.$t('classSubjects.cbsePlanTitle', { year: this.yearName }),
+                message: this.$t('classSubjects.cbsePlanMessage'),
+                confirmLabel: this.$t('classSubjects.cbsePlanConfirm'),
+            });
+            if (!sure) return;
+            this.busy = true;
+            try {
+                const result = await applyCbsePlan(this.year);
+                notifySuccess(this.$t('classSubjects.cbsePlanDone', { lists: result.lists, skipped: result.skipped, subjects: result.subjects }));
+                await this.load(this.year);
+            } catch (error) {
+                notifyError(Object.values(error.response?.data?.errors ?? {})[0]?.[0] || errorMessage(error) || this.$t('errors.generic'));
             } finally {
                 this.busy = false;
             }
