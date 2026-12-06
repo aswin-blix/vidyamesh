@@ -9,7 +9,7 @@ Each engine lives in its own folder under `app/Platform/<Engine>/` (one Laravel 
 | Engine | Section | Status |
 |---|---|---|
 | Approval workflow | 1 | Built, Phase 1b M1 (decision 63). `approvals` flag off until the first workflow |
-| Custom fields | 2 | Built, Phase 1b M1 (decision 64). `custom_fields` flag off until the first entity |
+| Custom fields | 2 | Built, Phase 1b M1 (decision 64). `custom_fields` flag on since students, the first entity (decision 90) |
 | Document templates | 3 | Built, Phase 1b M2 (decisions 69 to 71). `documents` flag off until the first type |
 | Charge posting | 4 | Design. Built with fees (Phase 3) |
 | Accounting posting | 5 | Design. Built with accounting 4a |
@@ -114,7 +114,7 @@ The controller fills values with `$student->fillCustomFields($request->input('cu
 - Custom fields will appear in list columns, filters, import templates, exports, and document merge fields. Each of those engines adds this when it is built; this engine gives them the definitions and a type-aware filter scope (`whereCustomField`).
 - A limit of 50 active custom fields per entity per school keeps forms usable (`CustomFields::LIMIT`).
 - Guardians are organization-wide records; how their school-defined fields are stored is settled with guardians in Phase 2.
-- The settings screen is behind the `custom_fields` flag, off until the first module registers an entity.
+- The settings screen is behind the `custom_fields` flag, on since students registered the first entity (decision 90).
 
 ---
 
@@ -433,7 +433,8 @@ $no = app(Sequences::class)->next('fees.receipt', entity: $legalEntityId, period
 - Changing the format affects only future numbers. The next value can be moved forward, never backward; a database trigger refuses a counter that moves backward, and nobody may delete a counter.
 - `legal_entity_id` has no foreign key until `legal_entities` exists (Phase 1b M4).
 - Uniqueness is also enforced by a unique index on the owning table.
-- The API is `/api/v1/number-series` (`sequences.series.view` / `.edit`). There is no screen until the first module declares a series, or the setup wizard, whichever comes first (decision 56).
+- The API is `/api/v1/number-series` (`sequences.series.view` / `.edit`). **Settings → Number series** came with the first series, admission numbers (decision 90): it shows each series with its next number and changes the format, the reset rule and, for a series that never resets, the next number. Moving a per-period counter forward has its API but no screen yet; it comes with the first such series (receipts, Phase 4a).
+- A module may let a person type a number instead (admission numbers for students admitted before the school used Vidyamesh); the module then skips series numbers already taken (decision 90).
 
 ---
 

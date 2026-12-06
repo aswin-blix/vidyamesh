@@ -252,8 +252,8 @@ erDiagram
 | Table | Kind | Key columns |
 |---|---|---|
 | `families` | O | name, primary_guardian_id — groups siblings, including across campuses |
-| `students` | S | family_id, user_id, admission_no (unique per school), admission_date, admitted_class_id, full_name, name_local, first_name, last_name (both optional), date_of_birth, gender, blood_group, category, religion, community, mother_tongue, nationality, aadhaar_last4, aadhaar_enc, aadhaar_bidx, apaar_id, pen, state_student_id (EMIS or equivalent), is_rte, cwsn_type, is_minority, is_bpl, is_single_girl_child, photo_file_id, address (jsonb), previous_school (jsonb), status (active, withdrawn, struck_off, transferred, alumni), custom_fields (jsonb) |
-| `student_enrollments` | S | student_id, academic_year_id, school_class_id, section_id, stream_id, roll_no, house_id, status (enrolled, promoted, detained, withdrawn, transferred_out), joined_on, left_on, promoted_to_enrollment_id; unique (student, academic year) |
+| `students` | S | family_id (part C), user_id (student portal, Phase 3b), admission_no (unique per school, ignoring case), admission_date, admitted_class_id, full_name (as the school writes it, with initials; no first and last name, decision 90), name_local, date_of_birth (before admission_date), gender (male, female, transgender), blood_group, category (general, obc, sc, st, ews), religion, community, mother_tongue, nationality, aadhaar_last4, aadhaar_enc and aadhaar_bidx (part D, where the school turns on the full number), apaar_id (12 digits, unique per school), pen (11 digits, unique per school), state_student_id (EMIS or equivalent), is_rte, cwsn_type (the 21 disabilities of the RPwD Act), is_minority, is_bpl, is_single_girl_child, photo_file_id, address (jsonb: line, city, state as GST code, pin_code), previous_school (jsonb: name, board, last_class, tc_no, left_on), status (active, withdrawn, struck_off, transferred, alumni), custom_fields (jsonb). Never deleted |
+| `student_enrollments` | S | student_id, academic_year_id, school_class_id, section_id (of the same year, class and stream), stream_id (the section's), roll_no and house_id (part B), status (enrolled, promoted, detained, withdrawn, transferred_out), joined_on, left_on, promoted_to_enrollment_id (M5); unique (student, academic year). Keeps its student and year; nothing in a closed year changes; never deleted. A section with enrolled students is not archived |
 | `enrollment_subjects` | S | student_enrollment_id, subject_id, batch_id |
 | `enrollment_events` | S (imm.) | student_enrollment_id, kind (section_change, roll_change, house_change, stream_change), from_value, to_value, effective_on, reason |
 | `student_status_changes` | S (imm.) | student_id, from_status, to_status, effective_on, reason, approval_request_id |
@@ -265,7 +265,7 @@ erDiagram
 | `tc_register` | S | student_id, generated_document_id, tc_no, issued_on, last_class_id, last_attended_on, reason, conduct, status (issued, cancelled) |
 | `record_corrections` | S | subject morph, field, old_value, new_value, evidence_file_id, approval_request_id, applied_at |
 
-A student has one row per school for their whole time there, and one enrollment row per academic year. Class, section, and roll number are read from the enrollment, never from the student row.
+A student has one row per school for their whole time there, and one enrollment row per academic year. Class, section, and roll number are read from the enrollment, never from the student row. Admitting creates both in one step (decision 90, Phase 2 M2 part A); the rest of this section is built in parts B to E.
 
 ---
 

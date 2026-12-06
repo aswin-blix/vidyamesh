@@ -72,8 +72,9 @@ app/
 │   ├── Imports/                 Import and export framework (decision 84)
 │   └── Batches/                 (planned) Progress tracking for bulk jobs
 │
-├── Modules/                     One folder per business module. Built: SchoolSetup (Phase 1b M4:
-│                                profile, branding, legal entities and bank accounts so far, decisions 78-79). Planned: Students, Guardians, Staff, Attendance, Fees, Accounting,
+├── Modules/                     One folder per business module. Built: SchoolSetup (profile, branding, legal
+│                                entities and bank accounts, academic years and structure, calendar, decisions 78-89),
+│                                Students (profile and admission so far, decision 90). Planned: Guardians, Staff, Attendance, Fees, Accounting,
 │                                Communication, Academics, Homework, Examinations, Admissions, Transport,
 │                                Hostel, Library, Inventory, Payroll, FrontOffice, PrePrimary, Reports, Website
 │
@@ -183,6 +184,8 @@ resources/js/
 │                                public (document verification), dev
 ├── modules/                     One folder per business module, lazy-loaded:
 │   ├── school-setup/            pages/SchoolProfilePage, pages/LegalEntitiesPage, components/BrandingPicture (built)
+│   ├── students/                pages/StudentsPage, StudentPage, StudentFormPage, components/StudentPhoto,
+│                                students.js (the profile's choices) (built, decision 90)
 │   └── fees/                    (planned) pages/, components/, routes.js, store.js (only if needed)
 ├── portals/                     (planned) Parent, student and teacher mobile-first screens
 ├── offline/                     (planned) Offline queue, sync, idempotency keys

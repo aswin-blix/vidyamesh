@@ -2,7 +2,7 @@
 
 Phase 0 deliverable 8. What each default role may do. Schools can edit these roles and create their own; this matrix is what a new school starts with, and it is the source for the role templates in `app/Platform/Access/role_templates.php`.
 
-Updated 06/12/2026 to match decisions 43–47, 56, 63, 64, 72 and 78–81. Section 11 lists the permission keys that exist in code today; the rest of the matrix is the design for areas not built yet.
+Updated 06/12/2026 to match decisions 43–47, 56, 63, 64, 72, 78–81, 85, 89 and 90. Section 11 lists the permission keys that exist in code today; the rest of the matrix is the design for areas not built yet.
 
 ## 1. How permissions work
 
@@ -29,7 +29,7 @@ Updated 06/12/2026 to match decisions 43–47, 56, 63, 64, 72 and 78–81. Secti
 
 ## 3. Sensitive permissions
 
-These are never included in a role by implication. Each is a separate permission, granted explicitly, and every use is written to the audit log. A permission is marked `'sensitive' => true` in its `permissions.php`, and the role editor shows the mark. Of the list below only `access.role.manage` exists today; `platform.organization.manage` and `platform.subscription.manage` (Section 9) are also marked sensitive. Every role change and every console change is written to the audit log with old and new values; general logging of each use of a sensitive permission (for example each view of a medical record) is built with the first module that has one (Phase 2).
+These are never included in a role by implication. Each is a separate permission, granted explicitly, and every use is written to the audit log. A permission is marked `'sensitive' => true` in its `permissions.php`, and the role editor shows the mark. Of the list below, `access.role.manage`, `access.impersonation.view`, `data.export.personal`, `school.bank_account.manage` and `students.sensitive_field.view` exist today; `platform.organization.manage`, `platform.subscription.manage`, `platform.signup.approve` and `platform.impersonation.start` (Section 9) are also marked sensitive. Every role change and every console change is written to the audit log with old and new values; general logging of each use of a sensitive permission (for example each view of a medical record) is built with medical details (Phase 2 M2, part D, decision 90).
 
 | Permission | Default holders |
 |---|---|
@@ -37,6 +37,7 @@ These are never included in a role by implication. Each is a separate permission
 | `students.counselling.view` / `.edit` | Counselor only |
 | `students.discipline.view` / `.edit` | Principal, Vice Principal, Academic Coordinator |
 | `students.aadhaar.view_full` | School Admin |
+| `students.sensitive_field.view` | Principal, School Admin: students' custom fields marked sensitive (decision 90) |
 | `staff.salary.view` | HR Manager, Accountant, Principal |
 | `staff.bank.view` | HR Manager, Accountant |
 | `safety.concern.view` | The designated child-protection officer only |
@@ -261,6 +262,10 @@ The areas built so far and the keys they registered. "Row" is the matrix row the
 | `school.calendar.view` | school | Calendar and holidays | Principal, Vice Principal, School Admin, Academic Coordinator, Class Teacher, Subject Teacher, Exam Controller (decision 89) |
 | `school.calendar.manage` | school | Calendar and holidays | Principal, Vice Principal, School Admin, Academic Coordinator: add and change entries and the weekly offs; the coordinator's is school-wide until class groups (Phase 2 M3) (decision 89) |
 | `school.calendar.cancel` | school | Calendar and holidays | Principal, Vice Principal, School Admin: the matrix's D; an entry is called off, never deleted (decision 89) |
+| `students.profile.view` | school | Students (profile) | Principal, Vice Principal, School Admin, Exam Controller, Accountant, Counselor: the roles whose cell is "V all". Roles limited to a class group, section or subjects get it with staff allocation (Phase 2 M3); roles that see part of a profile with their own modules or part E (decision 90) |
+| `students.profile.create` | school | Students (profile); Enrollment, section transfer | Principal, School Admin: admitting also enrols the student in a section of a year (decision 90) |
+| `students.profile.edit` | school | Students (profile) | Principal, Vice Principal, School Admin; includes the photo. Name, date of birth and category are corrected directly until corrections through approval (part E) (decision 90) |
+| `students.sensitive_field.view` (sensitive; not during support sessions) | school | Sensitive permissions (Section 3) | Principal, School Admin: students' custom fields marked sensitive (decision 90) |
 | `custom_fields.field.view` | school | School profile, branding, settings | Principal, Vice Principal, School Admin (decision 64) |
 | `custom_fields.field.manage` | school | School profile, branding, settings | Principal, School Admin (decision 64) |
 | `messaging.template.view` | school | Message templates and credits | Principal, Vice Principal, School Admin |
@@ -280,4 +285,4 @@ Notes:
 - Seeing and issuing a document uses each document type's own permissions, from its module. Filling custom fields in a record uses that entity's own edit permission and, for sensitive fields, its sensitive permission.
 - Credit top-ups are a platform console command until the console's billing part (decision 65), so the school has no wallet key beyond view.
 - The approvals inbox and the notification bell need no permission: a person sees only their own items.
-- Every other role template exists (all 30 default roles) but grants nothing yet, apart from `school.structure.view` for the Class Teacher and Subject Teacher. Each module adds its cells from this document when it is built (decision 45).
+- Every other role template exists (all 30 default roles) but grants nothing yet, apart from `school.structure.view` for the Class Teacher and Subject Teacher, and `students.profile.view` for the Accountant and Counselor. Each module adds its cells from this document when it is built (decision 45).

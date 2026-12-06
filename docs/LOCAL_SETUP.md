@@ -103,9 +103,9 @@ Every password is `Vidyamesh-Demo-2027`.
 
 | Person | Sign in at | Login | What they can do |
 |---|---|---|---|
-| Priya Raghavan | Chennai | `9876543210` or `priya@srividya.example` | School Admin at Chennai (try **Manage roles**); Class Teacher at Madurai (choose **Open** next to Madurai) |
-| Divya Krishnan | Chennai | `divya@srividya.example` | Class Teacher at Chennai: can look at classes, sections, subjects, batches and the calendar |
-| Karthik Subramanian | Chennai | `karthik@srividya.example` | Accountant at Chennai. The role has no permissions until the fee module, so he sees "Nothing here for your role yet" |
+| Priya Raghavan | Chennai | `9876543210` or `priya@srividya.example` | School Admin at Chennai: admits students, and try **Manage roles**; Class Teacher at Madurai (choose **Open** next to Madurai) |
+| Divya Krishnan | Chennai | `divya@srividya.example` | Class Teacher at Chennai: can look at classes, sections, subjects, batches and the calendar. Her own section's students come with class teachers (Phase 2 M3) |
+| Karthik Subramanian | Chennai | `karthik@srividya.example` | Accountant at Chennai: sees the students and nothing else until the fee module |
 | Ramesh Kumar | Chennai | `9123456780` | Parent; choose **One-time code** |
 | Lakshmi Narayanan | Sri Vidya trust | `lakshmi@srividya.example` | Group Admin of the trust: legal entities, bank accounts, the subscription |
 | Arun Prakash | Bharathi | `arun@bharathi.example` | Principal at a school with nothing set up yet: try the setup wizard |
@@ -121,8 +121,8 @@ A person signs in only at a school where they are a member. For example, Divya a
 
 | School | Setup |
 |---|---|
-| Sri Vidya, Chennai | Academic years 2025-26 (closed), 2026-27 (current, three terms) and 2027-28 (planned). LKG to Class 12, with Science, Commerce and Humanities streams. 28 sections, 15 subjects with what each class takes, 6 batches. A 2026-27 calendar with Tamil Nadu holidays, off on Sundays and the second Saturday |
-| Sri Vidya, Madurai | 2026-27 (current). LKG to Class 10 in a morning English-medium and an afternoon Tamil-medium shift sharing classrooms. 24 sections, the same subjects, 5 batches. A calendar off on Sundays and the second and fourth Saturdays |
+| Sri Vidya, Chennai | Academic years 2025-26 (closed), 2026-27 (current, three terms) and 2027-28 (planned). LKG to Class 12, with Science, Commerce and Humanities streams. 28 sections, 15 subjects with what each class takes, 6 batches. A 2026-27 calendar with Tamil Nadu holidays, off on Sundays and the second Saturday. 364 students, 13 in each section, numbered 0001 to 0364 in the order they joined, some as far back as LKG eight years ago |
+| Sri Vidya, Madurai | 2026-27 (current). LKG to Class 10 in a morning English-medium and an afternoon Tamil-medium shift sharing classrooms. 24 sections, the same subjects, 5 batches. A calendar off on Sundays and the second and fourth Saturdays. 240 students, 10 in each section; the Tamil-medium students' names are also in Tamil |
 | Bharathi, Coimbatore | Nothing set up, so you can try the setup wizard, academic years, classes and the rest from the start |
 | Both trusts | Sri Vidya on the Standard plan, paid until 31/03/2028, with two legal entities; Bharathi on a Basic trial |
 
@@ -130,6 +130,7 @@ A person signs in only at a school where they are a member. For example, Divya a
 
 - **School setup:** as Arun at Bharathi, follow **Set up your school**, then add an academic year, the usual classes, sections, subjects, batches and the school calendar.
 - **School structure:** as Priya at Chennai, open **Settings → School calendar** and choose a class to see its working days.
+- **Students:** as Priya at Chennai, open **Students**, choose a section or search by name (also in Tamil) or admission number, and **Admit a student**. Add a field of the school's own under **Settings → Custom fields**, and change how admission numbers look under **Settings → Number series**.
 - **Sign-up of a new school:**
   1. Open `http://app.vidyamesh.localhost:8000/sign-up`, fill in the form, and open the link in Mailpit.
   2. As Meena in the console, approve it under **Sign-ups**.

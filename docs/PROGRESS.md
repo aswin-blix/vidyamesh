@@ -3,15 +3,16 @@
 _Last updated: 06/12/2026_
 
 ## Current phase
-**Phase 2 – School Setup & People**, M1 (academic structure) is built. The product owner asked to start Phase 2 before reviewing Phase 1b (decision 85), so Phase 1b's review is still to come and Phase 2 is built on top of its branches. M1 is built in parts (decision 85): A (classes, streams, shifts, houses, rooms, built), B (sections of each year, built), C (subjects and class subjects, built), D (batches, built), E (school calendar, built). **M1 is built** and waits for review.
+**Phase 2 – School Setup & People**, M1 (academic structure) is built and M2 (students and guardians) has begun. The product owner asked to start Phase 2 before reviewing Phase 1b (decision 85), so Phase 1b's review is still to come and Phase 2 is built on top of its branches. M1 was built in parts A to E (decision 85) and waits for review. M2 is built in parts (decision 90): **A** (students: profile, admission into a section, admission numbers, photo, custom fields, built), B (roll numbers, houses, subjects and batches of each student), C (guardians, families, siblings), D (pickup persons, medical, documents, full Aadhaar, closure messages), E (search, bulk update, export, corrections through approval).
 
 ### Where to pick up (06/12/2026)
-- Five branches, each taken from the one before. Review and merge them to `main` in this order:
+- Six branches, each taken from the one before. Review and merge them to `main` in this order:
   1. `feat/module-switches` (Phase 1b M5)
   2. `feat/academic-years` (M4 part C)
   3. `feat/setup-wizard` (M4 part D)
   4. `feat/import-export` (M4 part F)
   5. `feat/academic-structure` (Phase 2 M1, built: parts A to E)
+  6. `feat/students` (Phase 2 M2, part A built)
   A change asked for in a Phase 1b review is made on its branch and carried forward into the later ones.
 - **Phase 1b exit criteria**, checked 06/12/2026:
   - **Sign-up to a configured, branded workspace:** sign-up, approval, profile, branding, legal entities, academic year and the setup wizard each have a browser journey. No single demo script runs them end to end. The product owner walks it at review.
@@ -21,9 +22,28 @@ _Last updated: 06/12/2026_
 - **Running it locally:** [docs/LOCAL_SETUP.md](LOCAL_SETUP.md), written 06/12/2026. A development database seeded before Phase 1b needs `php artisan migrate`, `php artisan access:sync` and `php artisan db:seed` to get academic years, classes and the calendar.
 - **Nothing is pushed.** All work is committed locally on the five branches above.
 - **Next:**
-  1. The product owner reviews Phase 1b and Phase 2 M1 against the plan.
+  1. The product owner reviews Phase 1b and Phase 2 M1 against the plan, and M2 part A.
   2. Make any changes the reviews ask for, on the branch they concern, and carry them forward.
-  3. Start M2, students and guardians. M2 brings batch members, each student's subjects and elective choices, and telling parents of a sudden closure.
+  3. On "go ahead": M2 part B, the rest of each year's enrollment (roll numbers, house, each student's subjects and elective choices, batch members, and the history of changes).
+
+### Phase 2 M2 part A – students (decision 90)
+- **Students** (a new item at the top of the menu) lists one academic year's students by class, section and name, 50 a page, opening on the current year. Choose a year or a section, or search by name, by the name in Tamil or by the exact admission number.
+- **Admit a student** puts the student in a section of a year that is not closed, in one step: the student's record and that year's enrollment. The class is the section's.
+- **Admission number:** the next of the school's series (0001 onward), unless the office types one for a student admitted before the school used Vidyamesh. Numbers are unique in the school, ignoring case; a number already typed by hand is skipped by the series.
+- **Settings → Number series** (new) shows the series with its next number, and changes what comes before and after the number, the digits, when it starts again, and the next number (only forward). The setup wizard's number series step waits for receipt numbers (Phase 4a).
+- **The profile:** full name with initials as the school writes it, name in the regional language, date of birth, gender, blood group, mother tongue, nationality, religion, social category, community, the last four digits of Aadhaar (shown as XXXX-XXXX-1234), APAAR ID, PEN, the state student ID (EMIS), RTE, minority, BPL, single girl child, disability (the 21 kinds UDISE+ asks), address, previous school, photo and the school's own custom fields.
+- **A student's page** shows the profile and the class and section of each year. **Change details** edits everything but the year and section.
+- **Custom fields are switched on:** Settings → Custom fields now has Students. A field marked sensitive is seen only by the Principal and School Admin, and never in a support session.
+- **Rules:**
+  - Students and enrollments are never deleted (the database refuses it).
+  - One enrollment per student and year. It keeps its student and year, its section is of the same year, class and stream, and nothing in a closed year changes.
+  - No student goes into an archived section, and a section with students cannot be archived.
+  - Every change is audited, custom fields one by one.
+- **Who:** Principal and School Admin admit; with the Vice Principal they change details. The Exam Controller, Accountant and Counselor only see. A class teacher sees nothing yet: their own section comes with class teachers (M3).
+- **Not yet (later parts):** roll number and house (B), guardians and siblings (C), medical details, documents and pickup persons (D), corrections to name, date of birth and category through approval (E; until then they are changed directly and audited), and export (E). Withdrawal and TC are M5.
+- **Demo data:** 604 students in 2026-27: 13 in each of Chennai's 28 sections and 10 in each of Madurai's 24. Many joined years ago in a lower class, so the admission numbers follow the order they joined. Madurai's Tamil-medium students have their names in Tamil.
+- **Found on the way:** an unchanged address was logged as changed, because PostgreSQL keeps jsonb keys in its own order. Addresses and previous schools are now saved in that order.
+- **Tests (end of part A):** Pest 452 passed (5 new for students and 1 for the demo data; four permission lists and the feature switch test updated). Larastan and Pint are clean. ESLint is clean. Translations: 1,773 keys in en, ta and hi (Tamil and Hindi are drafts for a native reader). Initial JavaScript: 175.9 KB gzip. Playwright: 30 passed. New journey: Priya at Chennai filters Class 6 A, adds a "Comes by school bus" field, puts "SVC/" before admission numbers, admits S. Nila with a photo (is told an Aadhaar of two digits is wrong), sees SVC/0365, her section and the masked Aadhaar, changes her blood group, and finds her by her Tamil name.
 
 ### Phase 2 M1 part E – the school calendar (decisions 85, 89)
 - **Settings → School calendar** shows a year's weekly offs and its entries by date, with the working days of the year and each term, for the whole school or one class.
