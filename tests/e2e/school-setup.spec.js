@@ -260,3 +260,35 @@ test('a principal adds subjects and gives Class 6 English with a choice of Tamil
     await expect(page.getByText('Subjects of Class 6 saved.')).toBeVisible();
     await expect(six.getByRole('listitem')).toHaveText(['English', 'Tamil Choice: Second language', 'Hindi Choice: Second language']);
 });
+
+test('a principal adds a Hindi batch, which needs its subject, and a club, and archives the club and brings it back', async ({ page }) => {
+    // Runs after the journey above, which gave Bharathi its Hindi subject.
+    await signInWithPassword(page, 'bharathi-coimbatore', 'arun@bharathi.example');
+    await page.getByRole('navigation').getByRole('link', { name: 'Batches' }).click();
+    await expect(page.getByRole('heading', { name: 'Batches', level: 1 })).toBeVisible();
+    await expect(page.getByText('No batches this year')).toBeVisible();
+
+    const drawer = page.getByRole('dialog');
+    await page.getByRole('button', { name: 'Add a batch' }).click();
+    await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill('Class 6 Hindi');
+    await drawer.getByRole('combobox', { name: 'Kind', exact: true }).selectOption({ label: 'Language' });
+    await drawer.getByRole('button', { name: 'Save' }).click();
+    await expect(drawer.getByText('A language or elective batch needs its subject.').first()).toBeVisible();
+    await drawer.getByRole('combobox', { name: 'Subject', exact: true }).selectOption({ label: 'Hindi' });
+    await drawer.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Class 6 Hindi added.')).toBeVisible();
+    await expect(page.getByRole('row', { name: /^Class 6 Hindi Language Hindi/ })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Add a batch' }).click();
+    await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill('Eco Club');
+    await drawer.getByRole('combobox', { name: 'Kind', exact: true }).selectOption({ label: 'Club' });
+    await drawer.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('row', { name: /^Eco Club Club —/ })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Archive: Eco Club' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Archive', exact: true }).click();
+    await expect(page.getByText('Eco Club archived.')).toBeVisible();
+    await expect(page.getByRole('row', { name: /^Eco Club Archived/ })).toBeVisible();
+    await page.getByRole('button', { name: 'Bring back: Eco Club' }).click();
+    await expect(page.getByRole('button', { name: 'Archive: Eco Club' })).toBeVisible();
+});

@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\SchoolSetup\Models\AcademicYear;
+use App\Modules\SchoolSetup\Models\Batch;
 use App\Modules\SchoolSetup\Models\ClassSubject;
 use App\Modules\SchoolSetup\Models\LegalEntity;
 use App\Modules\SchoolSetup\Models\SchoolClass;
@@ -50,7 +51,9 @@ it('gives Sri Vidya its legal entities, bank accounts, academic years and classe
         // Chennai: LKG to 10 in A and B, then Science A and Commerce A in 11 and 12; Madurai: LKG to 10 in A and B.
         ->and(Section::on('platform')->orderBy('school_id')->get()->groupBy('school_id')->map->count()->values()->all())->toBe([28, 24])
         ->and(Section::on('platform')->where('medium', 'ta')->count())->toBe(12)
-        ->and(Subject::on('platform')->count())->toBe(30);
+        ->and(Subject::on('platform')->count())->toBe(30)
+        ->and(Batch::on('platform')->orderBy('school_id')->get()->groupBy('school_id')->map->count()->values()->all())->toBe([6, 5])
+        ->and(Batch::on('platform')->whereNull('subject_id')->count())->toBe(4);
 
     // Chennai's Class 11 Science: English and a language with all of Class 11, then its own five.
     $science = ClassSubject::on('platform')->with('subject')->whereHas('stream', fn ($q) => $q->where('code', 'SCI'))
