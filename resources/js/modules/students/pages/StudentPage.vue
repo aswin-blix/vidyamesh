@@ -32,6 +32,7 @@
                 </div>
                 <div class="col-lg-8">
                     <EnrollmentCard v-if="student.enrollments.length" :enrollment-id="student.enrollments[0].id" :student-name="student.full_name" @moved="load" />
+                    <StudentFamilyCards v-if="canSeeGuardians" :student="student" />
 
                     <section class="card mb-3" aria-labelledby="student-years">
                         <div class="card-body">
@@ -108,15 +109,16 @@ import ErrorState from '@/components/feedback/ErrorState.vue';
 import LoadingState from '@/components/feedback/LoadingState.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
+import StudentFamilyCards from '@/modules/guardians/components/StudentFamilyCards.vue';
 import EnrollmentCard from '../components/EnrollmentCard.vue';
 import { useSessionStore } from '@/stores/session';
 import { formatDate } from '@/utils/format';
 import { FLAGS } from '../students';
 
-/** A student's page: the profile, this year's roll number, house, subjects and batches (decision 92), and the class and section of every year (decision 90). */
+/** A student's page: the profile, this year's roll number, house, subjects and batches (decision 92), guardians and brothers and sisters (decision 94), and the class and section of every year (decision 90). */
 export default {
     name: 'StudentPage',
-    components: { AppIcon, EnrollmentCard, ErrorState, LoadingState, PageHeader },
+    components: { AppIcon, EnrollmentCard, ErrorState, LoadingState, PageHeader, StudentFamilyCards },
     props: {
         id: { type: String, required: true },
     },
@@ -126,6 +128,9 @@ export default {
     computed: {
         canEdit() {
             return useSessionStore().can('students.profile.edit');
+        },
+        canSeeGuardians() {
+            return useSessionStore().can('guardians.profile.view');
         },
         subtitle() {
             const now = this.student.enrollments[0];

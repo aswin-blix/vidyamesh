@@ -63,6 +63,20 @@ const appRoutes = [
         meta: { title: 'classLists.batchTitle', parent: 'class-lists', permission: 'students.profile.view' },
     },
     {
+        // Guardians (decision 94): the school's guardians and each one's family view.
+        path: 'guardians',
+        name: 'guardians',
+        component: () => import('@/modules/guardians/pages/GuardiansPage.vue'),
+        meta: { title: 'nav.guardians', parent: 'home', nav: { icon: 'user', order: 12 }, permission: 'guardians.profile.view' },
+    },
+    {
+        path: 'guardians/:id',
+        name: 'guardian',
+        component: () => import('@/modules/guardians/pages/GuardianPage.vue'),
+        props: true,
+        meta: { title: 'guardians.familyTitle', parent: 'guardians', permission: 'guardians.profile.view' },
+    },
+    {
         path: 'students/new',
         name: 'student-admit',
         component: () => import('@/modules/students/pages/StudentFormPage.vue'),

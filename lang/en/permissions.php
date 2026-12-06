@@ -16,6 +16,7 @@ return [
         'imports' => 'Imports',
         'data' => 'Exports',
         'students' => 'Students',
+        'guardians' => 'Guardians',
     ],
     'access.role.view' => 'See roles and who holds them',
     'access.role.manage' => 'Create and change roles, and give them to people',
@@ -67,5 +68,9 @@ return [
     'students.profile.create' => 'Admit students into a section of an academic year',
     'students.profile.edit' => 'Change a student\'s details and photo',
     'students.enrollment.edit' => 'Change roll numbers, houses, subject choices and batches, and move students to another section',
+    'guardians.profile.view' => 'See guardians: their details, children here and the family view',
+    'guardians.profile.create' => 'Add guardians and link them to students',
+    'guardians.profile.edit' => 'Change guardians\' details and how they are linked to students',
+    'guardians.link.end' => 'Unlink a guardian from a student',
     'students.sensitive_field.view' => 'See and change students\' custom fields marked sensitive',
 ];
