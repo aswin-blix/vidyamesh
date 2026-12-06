@@ -24,7 +24,7 @@ While changing the web app, run `npm run dev` in a second terminal so pages relo
 Messages (the bell, emails, the fake SMS and WhatsApp driver) go through the queue. Run a worker and the scheduler in two more terminals; sign-in codes come first:
 
 ```sh
-php artisan queue:work --queue=critical,messaging,default
+php artisan queue:work --queue=critical,messaging,imports,default
 php artisan schedule:work
 ```
 

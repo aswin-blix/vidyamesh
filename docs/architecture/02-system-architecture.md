@@ -139,12 +139,12 @@ Not built yet: `batch_runs` and bulk PDF output arrive with the first document i
 | `default` | Ordinary side effects, virus scans | |
 | `messaging` | Normal-priority messages on every channel (in-app, push, email, SMS, WhatsApp, voice) | Bulk sends are throttled per provider |
 | `pdf` | Document generation | Limited by Gotenberg's capacity |
-| `imports` | Imports and exports | Long, memory-heavy |
+| `imports` | Reading, checking and running imports; exports above 1,000 rows later | Long, memory-heavy |
 | `reports` | Scheduled and heavy reports | Can run on a read replica later |
 
-In use today: `critical`, `messaging` and `default`. The others start with the work they carry. Sign-in codes, password resets and lockout notices are sent during the request through the channel drivers, outside the school pipeline (decision 66). Audit entries are written in the request, not queued.
+In use today: `critical`, `messaging`, `imports` and `default`. The others start with the work they carry. Sign-in codes, password resets and lockout notices are sent during the request through the channel drivers, outside the school pipeline (decision 66). Audit entries are written in the request, not queued.
 
-On the Lite profile one Horizon process runs all queues with a fixed number of workers for each. On larger profiles each queue can have its own servers. Locally: `php artisan queue:work --queue=critical,messaging,default`.
+On the Lite profile one Horizon process runs all queues with a fixed number of workers for each. On larger profiles each queue can have its own servers. Locally: `php artisan queue:work --queue=critical,messaging,imports,default`.
 
 ## 7. Reliability rules
 

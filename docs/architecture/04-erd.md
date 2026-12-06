@@ -148,6 +148,8 @@ erDiagram
     messages ||--o| notifications : shown_as
     message_batches ||--o{ credit_transactions : charged
     import_batches ||--o{ import_rows : contains
+    import_batches }o--|| files : reads
+    import_mappings }o--|| schools : remembers
     service_request_types ||--o{ service_requests : typed
     number_sequences }o--|| schools : for
 ```
@@ -170,8 +172,9 @@ erDiagram
 | `messages` | S (part.) | message_batch_id, template_key, template_version, recipient morph (member now; guardian in Phase 2), recipient_name, user_id, about morph (the record the message is about), channel, to_address, language, subject, body, status (queued, held, skipped, sent, delivered, failed, read), skip_reason, provider, provider_message_id, error_code, units, cost, fallback_of_id, held_until, sent_at, delivered_at, created_at, updated_at. One row per attempt on one channel. |
 | `notifications` | S (part.) | ulid, user_id, type, title, body, data (jsonb), message_id, read_at, created_at, updated_at — the in-app inbox |
 | `notification_preferences` | O | user_id, category, channel, enabled, quiet_from, quiet_to. A row with no category and channel holds only the person's quiet hours. Unique (organization, user, category, channel). |
-| `import_batches` | S | importer_key, file_id, mode (dry_run, live), status, total_rows, ok_rows, error_rows, error_file_id, started_by, rolled_back_at |
-| `import_rows` | S | import_batch_id, row_no, data (jsonb), errors (jsonb), created morph (the record it produced, for rollback) |
+| `import_batches` | S (no del.) | importer_key, file_id (composite foreign key to `files`), status (reading, mapping, checking, checked, running, completed, failed, rolled_back), headers (jsonb, the file's headers in order), mapping (jsonb, header index => column key), total_rows, ok_rows, warning_rows, error_rows, imported_rows, failed_rows, totals (jsonb, control totals of money columns), failure, started_by, checked_at, completed_at, rolled_back_at, rolled_back_by. The error file is made on request, not stored; a batch is dry-run before its live run, so there is no mode (decision 84). |
+| `import_rows` | S (no del.) | import_batch_id, row_no (the row in the file; unique per batch), raw (jsonb, as read, by header index), values (jsonb, normalised, by column key), errors (jsonb, by column key), warnings (jsonb), status (new, ok, warning, error, imported, failed, rolled_back), created morph (the record it made, for rollback) |
+| `import_mappings` | S | importer_key (unique per school), mapping (jsonb, normalised header text => column key, as the school last saved it), saved_by |
 | `batch_runs` | S | kind (pdf, import, export, messages, promotion…), total, done, failed, status, result_file_id, started_by |
 | `service_request_types` | S | key, name, form_schema, fee_head_id, amount, approval_workflow_id, is_active |
 | `service_requests` | S | service_request_type_id, guardian_id, student_id, data, status, fee_demand_id, approval_request_id, fulfilled_at |

@@ -155,8 +155,8 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 
 ### M4 – School setup
 - [x] Setup wizard: profile, branding, legal entities and bank accounts, board, academic year _(decision 78; profile, board and branding built in part A; legal entities and bank accounts in part B, decision 79; academic years in part C, decision 81; the wizard in part D, decision 82, which marks C1 and C2 done and C3 in progress. Its number series step joins with the first module that defines a series)_
-- [ ] School settings pages
-- [ ] Import and export framework (engine only; first importers arrive in Phase 2)
+- [x] ~~School settings pages~~ _(dropped by decision 83: every setting has its page already)_
+- [x] Import and export framework (engine only; first importers arrive in Phase 2) _(decision 84, part F: template, mapping remembered per school, dry run, error file, control totals, live run on the `imports` queue, rollback; Excel and CSV exports up to 1,000 rows with `data.export.personal`. The import screens come with the first importer; queued and PDF exports with `batch_runs`)_
 
 ### M5 – Module switches _(decision 80, confirmed 05/12/2026. Built before M4 part C, so everything school setup still adds is declared the new way)_
 - [x] Module manifests and registry (core or optional, requires, works with); each optional module is a plan flag _(part A)_

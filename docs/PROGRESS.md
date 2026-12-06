@@ -3,12 +3,41 @@
 _Last updated: 06/12/2026_
 
 ## Current phase
-**Phase 1b – Platform**, M4 (school setup) has started. M1, M2 and M3 are done. M4 (decision 78) is the first business module, `app/Modules/SchoolSetup`, built in parts A–F: A (profile and branding, done), B (legal entities and bank accounts, done), C (academic years and terms, built), D (setup wizard, built), E (settings pages) and F (import and export engine). M5 (module switches, decision 80) was built before M4 part C: M5 is built (parts A to E); only its browser journey waits for the first optional module. Next: M4 part E (school settings pages).
+**Phase 1b – Platform**: M1 to M5 are built. M4 (school setup, decision 78) was built in parts: A (profile and branding), B (legal entities and bank accounts), C (academic years and terms), D (setup wizard) and F (import and export engine). Part E (settings pages) was dropped by decision 83. M5 (module switches, decision 80) was built before M4 part C. Its browser journey waits for the first optional module. **Phase 1b is at its end-of-phase review** (rule 1): nothing more is started until the product owner has reviewed it.
 
 ### Where to pick up (06/12/2026)
-- M5 is on the branch `feat/module-switches`, waiting for the product owner's review before it is merged to `main`.
-- M4 part C is on the branch `feat/academic-years`, taken from `feat/module-switches` (it needs M5), and part D on `feat/setup-wizard`, taken from `feat/academic-years`. All three wait for review; merge them in that order.
-- Next: M4 part E (school settings pages). Before starting it, settle with the product owner what "school settings" covers beyond what already has a page (profile, legal entities, academic years, modules, custom fields, templates): document 08 names thresholds, idle timeouts per school (a known gap) and attendance settings (Phase 3).
+- Four branches wait for review, each taken from the one before. Merge them to `main` in this order:
+  1. `feat/module-switches` (M5)
+  2. `feat/academic-years` (M4 part C)
+  3. `feat/setup-wizard` (M4 part D)
+  4. `feat/import-export` (M4 part F)
+- Phase 1b exit criteria, checked 06/12/2026:
+  - **Sign-up to a configured, branded workspace:** sign-up, approval, profile, branding, legal entities, academic year and the setup wizard each have a browser journey. No single demo script runs them end to end yet. The product owner walks it at review.
+  - **An impersonation session appears in the audit log:** covered by tests (decision 76).
+  - **A templated PDF with Hindi text prints correctly:** covered by tests against the real Gotenberg (M2).
+- After review: Phase 2 (school setup and people). Its first importers (students with guardians, staff, opening fee balances) use the engine from part F and bring the import screens with them.
+
+### Phase 1b M4 part F – the import and export engine (decision 84)
+- **Package:** `maatwebsite/excel` ^4.0 (with PhpSpreadsheet 5), approved by the product owner and named in the specification.
+- **What it is:** a platform engine in `app/Platform/Imports`. A module declares an importer in its provider (`Importers::define`); the importer belongs to the module and is refused where the module is off. The importer lists its columns and writes only how to check, save, spot a used record and undo one row. The engine does the rest: template, upload, mapping, dry run, preview, error file, live run, rollback and audit. Design: document 11, Section 6.
+- **Steps:**
+  1. Download the Excel template. It has the columns, the school's custom fields, an example row, and a sheet explaining each column.
+  2. Upload an .xlsx or .csv file through the files engine (at most 5 MB and 10,000 rows).
+  3. The file is read once, and a mapping of its headers to columns is proposed from what the school saved last time, or from the labels and aliases.
+  4. Saving the mapping runs the dry run on the `imports` queue. It checks every row and writes nothing outside the batch.
+  5. The preview shows counts, errors and warnings per row, control totals of money columns, and an error file of the rows to fix.
+  6. The live run saves each good row in its own transaction, so one failure stops nothing else. Control totals must be confirmed first.
+  7. The whole batch can be rolled back, unless a record it made has since been used.
+- **Forgiving values:** "VI", "6", "Std VI" and "Class 6" are one class. Dates are read day first, including Excel serial numbers. Mobile numbers are cleaned to ten digits. Amounts are read as decimals, never floats. Yes and no are understood in English, Hindi and Tamil.
+- **Exports:** a list goes to the browser as Excel or CSV, up to 1,000 rows. A list with personal data needs `data.export.personal`, which is never usable in a support session. Every export is audited with its filter and row count.
+- **Permissions:** `imports.batch.run` (Principal, School Admin), plus each importer's own permission; and `data.export.personal` (Principal, School Admin; sensitive). Document 08 is updated.
+- **Tables:** `import_batches`, `import_rows`, `import_mappings`. Batches and rows can never be deleted. Document 04 is updated: the planned `mode` and `error_file_id` columns are dropped, because a batch is dry-run before its live run and the error file is made on request.
+- **Not built, on purpose:**
+  - **Import screens:** they come with the first importer in Phase 2, when a browser journey can follow them. Until then no school has anything to import, so no screen and no switch exist (rule 2). The engine is tested through a test-only importer.
+  - **Exports over 1,000 rows** (they will run on the queue and give a link that expires), **PDF exports**, and **the DataTable export button:** these come with `batch_runs` and the first list that exports.
+  - **The school's full data export when it leaves:** planned separately.
+- **Found on the way:** part C noted that a role given in the middle of a test session was not picked up by that session's later requests. The cause: the permission resolver and the active membership are kept for the life of the application, and inside one test the application is not rebuilt between requests. Real requests and jobs always start fresh, so this happens only in tests. Tests give roles before signing in, or set the membership as the middleware does.
+- **Tests (end of part F):** Pest 425 passed: 9 new for the engine and exports, and four permission lists now include the two new permissions. Larastan and Pint are clean. No web-app screen or translation changed, so the frontend checks and the 24 Playwright journeys were not run again.
 
 ### Phase 1b M4 part D – the setup wizard (decision 82)
 - **Settings → Set up your school** shows the setup items of the go-live checklist as three steps: **profile and branding** (C1), **legal entities and bank accounts** (C2) and **academic year** (C3). Each step lists what is required and what is recommended, worked out on the server from the school's own data, and opens its settings page; that page offers **Back to setup**.

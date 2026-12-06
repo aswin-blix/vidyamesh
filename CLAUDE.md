@@ -104,6 +104,14 @@ Tests run on the PostgreSQL database `vidyamesh_test`, never SQLite, with the re
 - To audit custom field changes, list `custom_fields` in `auditedFields()`; each field is logged separately and sensitive ones are hidden.
 - In forms, use `<CustomFieldInputs v-model="form.custom_fields" :fields entity :errors />` with `fetchCustomFields(entity)`.
 
+## Imports and exports in practice
+
+- A module declares an importer in its provider: `Importers::define(new ImporterDefinition(key, label, ImporterClass::class, permission))`. The class implements `Importer`: `columns()` (`ImportColumn`s with a `ColumnType`; `total: true` on money columns), `customFieldEntity()`, `lookup()`, `check()` (errors and warnings; `$context->seen()` for duplicates within the file), `persist()` (one row, returns the record it made), `inUse()` and `undo()` (cancel, never hard-delete financial or academic records).
+- Never read a spreadsheet or write `import_*` rows yourself; the engine (`Imports`) does template, mapping, dry run, error file, live run and rollback. Amounts arrive as decimal strings.
+- A historical importer moves the number sequence forward in `persist()`.
+- Export a list with `app(Exports::class)->download($what, $columns, $rows, 'xlsx'|'csv', $filter, personal: true|false)`; never build an Excel file another way. More than 1,000 rows is refused until queued exports exist.
+- The import screens come with the first importer, with a browser journey. Tests use `Tests\Support\NoteImporter`; a test that defines an importer removes it afterwards.
+
 ## Console in practice
 
 - The Super Admin console is the same app on the `admin` host (decision 72). Code lives in `app/Platform/Console` (controllers in `Console/Http`), routes under `/api/v1/platform/*`, screens in `resources/js/pages/console`.

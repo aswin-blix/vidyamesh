@@ -69,7 +69,7 @@ app/
 │   │   ├── Implementation/      Go-live checklist per school; checklist.php mirrors document 16 (decision 75);
 │   │   │                        GoLiveChecks, the registry modules add their automatic checks to (decision 79)
 │   │   └── Dashboard/           The console's home page figures and the nightly message summary (decision 77)
-│   ├── Imports/                 (planned, Phase 1b M4) Import and export framework
+│   ├── Imports/                 Import and export framework (decision 84)
 │   └── Batches/                 (planned) Progress tracking for bulk jobs
 │
 ├── Modules/                     One folder per business module. Built: SchoolSetup (Phase 1b M4:

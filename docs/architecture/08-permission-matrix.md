@@ -253,6 +253,8 @@ The areas built so far and the keys they registered. "Row" is the matrix row the
 | `school.academic_year.view` | school | Academic years, terms, rollover | Principal, Vice Principal, School Admin, Academic Coordinator, Exam Controller (decision 81) |
 | `school.academic_year.manage` | school | Academic years, terms, rollover | Principal, School Admin: add and change years and terms, activate a year, choose the current year (decision 81) |
 | `school.academic_year.close` | school | Academic years, terms, rollover | Principal: the matrix's A; a closed year cannot be changed (decision 81) |
+| `imports.batch.run` | school | Import and bulk update | Principal, School Admin; each importer also needs its own permission, and support staff signed in as someone may import (decision 84) |
+| `data.export.personal` (sensitive; not during support sessions) | school | Sensitive permissions (Section 3) | School Admin, Principal; every export is audited with its filter and row count (decision 84) |
 | `custom_fields.field.view` | school | School profile, branding, settings | Principal, Vice Principal, School Admin (decision 64) |
 | `custom_fields.field.manage` | school | School profile, branding, settings | Principal, School Admin (decision 64) |
 | `messaging.template.view` | school | Message templates and credits | Principal, Vice Principal, School Admin |

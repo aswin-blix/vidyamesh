@@ -2,9 +2,9 @@
 
 Phase 0 deliverable 11. The shared services every module uses (SPEC Section 6). Tables are in document 04, Section 4.
 
-Updated 05/12/2026 to match what Phase 1b M1, M2 and M3 part B built (decisions 55 to 71, 73).
+Updated 06/12/2026 to match what Phase 1b M1, M2, M3 part B, M4 part F and M5 built (decisions 55 to 71, 73, 80, 84).
 
-Each engine lives in its own folder under `app/Platform/<Engine>/` (one Laravel project at the repository root, decision 30) and is used through a small class. A module declares what it needs from an engine in its own service provider, inside `declarations()` (`Approvals::define`, `CustomFields::entity`, `MessageTemplates::define`, `DocumentTypes::define`, `FileCategories::define`, `Sequences::define`, `GoLiveChecks::define`), and calls the engine from its Actions. What is declared there belongs to the module and is held back where the module is off (Section 14). Engines own their tables; no module writes them.
+Each engine lives in its own folder under `app/Platform/<Engine>/` (one Laravel project at the repository root, decision 30) and is used through a small class. A module declares what it needs from an engine in its own service provider, inside `declarations()` (`Approvals::define`, `CustomFields::entity`, `MessageTemplates::define`, `DocumentTypes::define`, `FileCategories::define`, `Sequences::define`, `GoLiveChecks::define`, `Importers::define`), and calls the engine from its Actions. What is declared there belongs to the module and is held back where the module is off (Section 14). Engines own their tables; no module writes them.
 
 | Engine | Section | Status |
 |---|---|---|
@@ -13,7 +13,7 @@ Each engine lives in its own folder under `app/Platform/<Engine>/` (one Laravel 
 | Document templates | 3 | Built, Phase 1b M2 (decisions 69 to 71). `documents` flag off until the first type |
 | Charge posting | 4 | Design. Built with fees (Phase 3) |
 | Accounting posting | 5 | Design. Built with accounting 4a |
-| Import and export | 6 | Design. Built in Phase 1b M4 |
+| Import and export | 6 | Built, Phase 1b M4 part F (decision 84). Engine and API only: the first importers and the import screens come in Phase 2 |
 | Messaging, push and live updates | 7 | Built, Phase 1b M2 (decisions 65 to 68) |
 | Number sequences | 8 | Built, Phase 1b M1 (decisions 55, 56) |
 | Files | 9 | Built, Phase 1b M1 (decisions 58 to 60) |
@@ -232,31 +232,82 @@ Posting::for($payment->legalEntity)
 
 ```mermaid
 flowchart LR
-    A[Download template<br/>with the school's custom fields] --> B[Upload file]
-    B --> C[Map columns<br/>remembered per school]
-    C --> D[Dry run<br/>validate every row]
-    D --> E[Preview: OK, warnings, errors<br/>download error file]
-    E --> F{Proceed?}
-    F -- fix and re-upload --> B
-    F -- yes --> G[Live run on the queue<br/>with progress]
+    A[Download template<br/>with the school's custom fields] --> B[Upload .xlsx or .csv<br/>through the files engine]
+    B --> C[Read once into import_rows<br/>mapping proposed]
+    C --> D[Save the mapping<br/>remembered per school]
+    D --> E[Dry run on the queue<br/>every row checked, nothing written]
+    E --> F[Preview: counts, errors and warnings per row,<br/>control totals, error file]
+    F -- fix and upload again --> B
+    F -- totals confirmed --> G[Live run on the queue<br/>one transaction per row]
     G --> H[Summary and audit entry]
-    H --> I[Rollback available<br/>until records are used]
+    H --> I[Rollback of the batch<br/>refused once a record is used]
 ```
 
-**How a module adds an importer:** it writes one class that declares the columns (name, type, required, example, validation rules, lookups) and a `persist(row)` method. The framework does the template, mapping, validation, preview, queueing, error file, and rollback. Uploaded files go through the files engine (Section 9).
+**How a module adds an importer**
+
+It declares the importer in its provider, inside `declarations()`, so the importer belongs to the module and is refused where the module is off (Section 14):
+
+```php
+Importers::define(new ImporterDefinition(
+    key:        'students',
+    label:      'students.import.label',
+    class:      StudentImporter::class,
+    permission: 'students.student.import',
+));
+```
+
+The class implements `Importer`. It lists its columns (`ImportColumn`: key, label, type, required, example, extra validation rules, header aliases, and `total: true` on a decimal column that needs a control total). The types are text, integer, decimal, date, mobile, email, yes/no, choice (with the other ways of writing each choice) and lookup. It also says which custom field entity, if any, adds columns, and implements five methods:
+
+- `lookup($column, $text)` finds the record a lookup cell names.
+- `check($values, $rowNo, $context)` applies rules across columns and against existing records, returning errors and warnings. `$context->seen()` finds an earlier row of the same file with the same value.
+- `persist($values, $context)` saves one row and returns the record it made.
+- `inUse($record)` says whether the record has been used since.
+- `undo($record)` removes or cancels the record for a rollback. A financial or academic record is cancelled, never hard-deleted (rule 7).
+
+The engine does the rest: template, reading, mapping, checks, preview, queueing, error file and rollback. The engine's own tests use a test-only importer (`tests/Support/NoteImporter.php`) until the first real one.
+
+**API** (behind `imports.batch.run`, and the importer's own permission for everything about its batches)
+
+| Route | What it does |
+|---|---|
+| `GET /api/v1/imports/importers` | The importers this person may run, with their columns (custom fields included) |
+| `GET /api/v1/imports/importers/{key}/template` | The Excel template: the columns, an example row, and a sheet explaining each column |
+| `GET /api/v1/imports` | The latest 50 batches |
+| `POST /api/v1/imports` | Starts a batch from a confirmed upload in the `imports.source` category |
+| `GET /api/v1/imports/{batch}` | The batch with its counts, totals, headers and mapping, and its rows with errors, warnings or failures, 50 at a time |
+| `PUT /api/v1/imports/{batch}/mapping` | Saves the mapping and starts the dry run |
+| `POST /api/v1/imports/{batch}/run` | Starts the live run (`totals_confirmed` when the batch has control totals) |
+| `POST /api/v1/imports/{batch}/rollback` | Rolls the whole batch back |
+| `GET /api/v1/imports/{batch}/errors` | The error file |
+
+**Tables:** `import_batches`, `import_rows` and `import_mappings` (document 04). A batch moves through reading → mapping → checking → checked → running → completed, and may then be rolled back. If a step cannot finish, the batch is marked failed with the reason. Batches and rows are never deleted.
 
 **Rules**
-- A dry run writes nothing. The live run processes rows in chunks; one bad row never stops the others.
-- Lookups are forgiving and reported: "VI", "6", and "Class 6" all match Class 6; dates accept DD/MM/YYYY, DD-MM-YY, and Excel serial dates; mobile numbers are cleaned to ten digits.
-- Possible duplicates (same name and date of birth, or same admission number) are shown as warnings for the user to decide.
-- Every row records the record it created, so a whole batch can be rolled back. Rollback is refused for records that have since been used (for example a student with a payment).
-- Imports of money (opening fee balances, opening account balances) show control totals for the user to confirm before the live run.
-- Historical importers (old receipts, old TC numbers, past marks) move the number sequences forward so new numbers continue from the school's last one (Section 8).
+- Files are at most 5 MB and 10,000 rows. They are read once; empty rows are skipped; each row keeps its row number in the file.
+- The mapping is proposed from the mapping the school last saved for that importer, then from the column labels, keys and aliases. A required column must be mapped, and a column can be mapped only once.
+- A dry run writes nothing but the batch's own rows. The live run saves only rows without errors (warnings included), in chunks, each in its own transaction, so one failure never stops the others. A failed row is recorded with its reason.
+- Values are forgiving and reported:
+  - "VI", "6", "Std VI" and "Class 6" all match Class 6.
+  - Dates are read as DD/MM/YYYY, DD-MM-YY, DD.MM.YYYY, YYYY-MM-DD or Excel serial numbers, never month first.
+  - Mobile numbers are cleaned to ten digits.
+  - Amounts are read as decimal strings, never floats.
+  - Yes and no are understood in English, Hindi and Tamil.
+- Custom field columns are checked by the custom fields engine (Section 2), as the form checks them.
+- Possible duplicates are warnings for the person to decide. Each importer says what a duplicate is, for example the same name and date of birth, or the same admission number.
+- Every imported row records the record it made, so the whole batch can be rolled back. Rollback is refused if any of those records has since been used (for example a student with a payment).
+- Imports of money (opening fee balances, opening account balances) show a control total for each money column. The person confirms the totals before the live run.
+- Historical importers (old receipts, old TC numbers, past marks) move the number sequences forward, so new numbers continue from the school's last one (Section 8). This is each such importer's job, in `persist()`.
+- Every live run and rollback is audited with its counts.
 
 **Export rules**
-- Any DataTable can export what is currently filtered, to Excel or PDF, respecting the user's column choices and permissions.
-- More than 1,000 rows runs on the queue and delivers a download link.
-- Exports containing personal data need `data.export.personal`, are logged with the filter and row count, and the file link expires in 24 hours.
+- `Exports::download($what, $columns, $rows, 'xlsx'|'csv', $filter, $personal)` sends a list to the browser as Excel or CSV. Dates are written as DD/MM/YYYY, and numbers that are identifiers stay text.
+- A list with personal data needs `data.export.personal`, which is never usable during a support session.
+- Every export is audited with what was exported, the filter, the row count and whether it held personal data.
+- **Not built yet:**
+  - The DataTable's export button arrives with the first list that exports.
+  - Exports above 1,000 rows, which are refused today, will run on the queue and deliver a link that expires in 24 hours (with `batch_runs`, Section 12).
+  - PDF exports.
+  - The school's full data export when it leaves.
 
 ---
 
