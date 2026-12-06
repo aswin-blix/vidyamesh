@@ -1,0 +1,204 @@
+# Running Vidyamesh on your own computer
+
+This guide takes you from a fresh checkout to a running copy of Vidyamesh with demo schools, people and data. It covers the first setup, starting it each day, what to try, updating after new code, and fixes for common problems.
+
+Vidyamesh is one Laravel project. The API is Laravel; the web app is Vue 3 in `resources/js`. The databases and other services run in Docker.
+
+## 1. What you need
+
+| Tool | Version | Notes |
+|---|---|---|
+| PHP | 8.3 or newer (CI uses 8.4) | With the extensions `pdo_pgsql`, `intl`, `bcmath`, `gd`, `zip` and `sodium` |
+| Composer | 2 | PHP packages |
+| Node.js | 22 or newer | The web app and the browser tests |
+| Docker | Docker Desktop or another Docker engine with Compose | Runs PostgreSQL, Redis, Gotenberg, Mailpit and SeaweedFS |
+| Git | any recent | |
+
+On a Mac with Homebrew, `brew install php composer node` installs the first three, and Docker Desktop comes from docker.com. Check with:
+
+```sh
+php -v && php -m | grep -E 'pdo_pgsql|intl|bcmath|gd|zip|sodium'
+composer -V
+node -v
+docker compose version
+```
+
+You do not need PostgreSQL, Redis or anything else installed on the computer itself. Docker runs them on high port numbers (55432, 56379 and so on) so they do not clash with copies you may already have.
+
+## 2. First-time setup
+
+Run these from the repository's root folder.
+
+**Step 1. Start the services.**
+
+```sh
+docker compose up -d --wait
+```
+
+This starts PostgreSQL 16, Redis 7, Gotenberg (makes PDFs), Mailpit (catches outgoing email) and SeaweedFS (stores uploaded files). `--wait` returns once all of them are healthy. The first run downloads the images, which takes a few minutes. PostgreSQL creates the three database users and the test databases itself on first start.
+
+**Step 2. Install and prepare the app.**
+
+```sh
+composer setup
+```
+
+This does the following, in order:
+1. Installs the PHP packages.
+2. Copies `.env.example` to `.env` if there is no `.env` yet.
+3. Creates the app key.
+4. Runs the migrations.
+5. Creates the files bucket in SeaweedFS.
+6. Installs the JavaScript packages.
+7. Builds the web app.
+
+The `.env` it copies already points at the Docker services, so nothing needs editing.
+
+**Step 3. Load the demo data.**
+
+```sh
+php artisan db:seed
+```
+
+This loads trusts, schools, people, plans and each school's setup (section 4 lists what is in it). It refuses to run in production. Running it twice does no harm.
+
+**Step 4. Install the browser for the browser tests** (only if you will run them):
+
+```sh
+npx playwright install chromium
+```
+
+## 3. Starting it each day
+
+Start the services, then the app. Each long-running command needs its own terminal.
+
+| Terminal | Command | What it does | Needed for |
+|---|---|---|---|
+| 1 | `docker compose up -d --wait` | Starts the services (returns at once if they are already running) | Everything |
+| 1 | `php artisan serve` | The app on port 8000 | Everything |
+| 2 | `npm run dev` | Reloads pages as you edit the web app | Only while changing files in `resources/js` |
+| 3 | `php artisan queue:work --queue=critical,messaging,imports,default` | Runs background jobs: sign-in codes first, then messages, imports, file checks | Emails, the bell, sign-in codes, imports, uploaded files |
+| 4 | `php artisan schedule:work` | Runs the scheduled tasks, such as nightly summaries and reminders | Anything on a timetable |
+
+Without `npm run dev`, the app serves the last `npm run build`. After you pull new web app code, run `npm run build` again or keep `npm run dev` running.
+
+To stop: press Ctrl+C in each terminal, then `docker compose stop`. Your data stays in Docker volumes until you remove them.
+
+## 4. Opening it and signing in
+
+**Every school has its own address.** Locally the addresses end in `.vidyamesh.localhost:8000`. Browsers send every `*.localhost` name to your own computer, so you don't need to edit a hosts file or set up DNS. Opening `localhost:8000` on its own shows no school.
+
+| Address | What it is |
+|---|---|
+| `http://sri-vidya-chennai.vidyamesh.localhost:8000` | Sri Vidya, Chennai campus |
+| `http://sri-vidya-madurai.vidyamesh.localhost:8000` | Sri Vidya, Madurai campus |
+| `http://sri-vidya-trust.vidyamesh.localhost:8000` | The Sri Vidya trust itself (group level) |
+| `http://bharathi-coimbatore.vidyamesh.localhost:8000` | Bharathi, Coimbatore: another trust's school |
+| `http://admin.vidyamesh.localhost:8000` | The Super Admin console |
+| `http://app.vidyamesh.localhost:8000` | The mobile app's API (with an `X-School` header) and the public sign-up form |
+
+### Demo people
+
+Every password is `Vidyamesh-Demo-2027`.
+
+| Person | Sign in at | Login | What they can do |
+|---|---|---|---|
+| Priya Raghavan | Chennai | `9876543210` or `priya@srividya.example` | School Admin at Chennai (try **Manage roles**); Class Teacher at Madurai (choose **Open** next to Madurai) |
+| Divya Krishnan | Chennai | `divya@srividya.example` | Class Teacher at Chennai: can look at classes, sections, subjects, batches and the calendar |
+| Karthik Subramanian | Chennai | `karthik@srividya.example` | Accountant at Chennai. The role has no permissions until the fee module, so he sees "Nothing here for your role yet" |
+| Ramesh Kumar | Chennai | `9123456780` | Parent; choose **One-time code** |
+| Lakshmi Narayanan | Sri Vidya trust | `lakshmi@srividya.example` | Group Admin of the trust: legal entities, bank accounts, the subscription |
+| Arun Prakash | Bharathi | `arun@bharathi.example` | Principal at a school with nothing set up yet: try the setup wizard |
+| Meena Iyer | Console | `meena@vidyamesh.example` | Super Admin. Must set up two-step sign-in first, with an authenticator app |
+
+A person signs in only at a school where they are a member. For example, Divya and Karthik cannot sign in at Madurai.
+
+**One-time codes:** no SMS provider is set up, so sign-in and sign-up codes are written to `storage/logs/laravel.log`. Search it for the newest code. The queue worker (terminal 3) must be running.
+
+**Emails** (password reset, sign-up, welcome) arrive in Mailpit at http://localhost:58025.
+
+### What the demo schools hold
+
+| School | Setup |
+|---|---|
+| Sri Vidya, Chennai | Academic years 2025-26 (closed), 2026-27 (current, three terms) and 2027-28 (planned). LKG to Class 12, with Science, Commerce and Humanities streams. 28 sections, 15 subjects with what each class takes, 6 batches. A 2026-27 calendar with Tamil Nadu holidays, off on Sundays and the second Saturday |
+| Sri Vidya, Madurai | 2026-27 (current). LKG to Class 10 in a morning English-medium and an afternoon Tamil-medium shift sharing classrooms. 24 sections, the same subjects, 5 batches. A calendar off on Sundays and the second and fourth Saturdays |
+| Bharathi, Coimbatore | Nothing set up, so you can try the setup wizard, academic years, classes and the rest from the start |
+| Both trusts | Sri Vidya on the Standard plan, paid until 31/03/2028, with two legal entities; Bharathi on a Basic trial |
+
+### Things worth trying
+
+- **School setup:** as Arun at Bharathi, follow **Set up your school**, then add an academic year, the usual classes, sections, subjects, batches and the school calendar.
+- **School structure:** as Priya at Chennai, open **Settings → School calendar** and choose a class to see its working days.
+- **Sign-up of a new school:**
+  1. Open `http://app.vidyamesh.localhost:8000/sign-up`, fill in the form, and open the link in Mailpit.
+  2. As Meena in the console, approve it under **Sign-ups**.
+  3. The welcome email in Mailpit has the new administrator's link to choose a password.
+  The queue worker must be running, because it checks the uploaded documents.
+- **The console:** as Meena, look at each school's go-live checklist under **Implementation**. **Sign in as** next to a school (on its organization's page) opens a support session in a new tab. Message figures on the console's home page appear after `php artisan usage:summarise`.
+- **Messages:** SMS, WhatsApp and calls cost credit. Give a school some with `php artisan messaging:topup sri-vidya-chennai sms 500 --note="Local testing"`. The fake driver writes each message to the log instead of sending it. A number ending in 0000 is treated as wrong, and one ending in 1111 never reports delivery.
+- **Live updates:** set `BROADCAST_CONNECTION=reverb` in `.env` and run `php artisan reverb:start` in another terminal. The bell then changes at once instead of checking every minute.
+- **Screen components:** after signing in, `/dev/components` on any school's address shows the gallery (local only).
+
+## 5. After pulling new code
+
+```sh
+composer install          # if composer.lock changed
+npm install               # if package-lock.json changed
+php artisan migrate       # new tables and columns
+php artisan access:sync   # new permissions, default roles and plan features
+npm run build             # unless npm run dev is running
+```
+
+New demo data in a later change is added by running `php artisan db:seed` again. Parts already loaded are skipped, so a school that already has classes does not get the new structure data. If the files bucket is missing, `php artisan files:prepare-bucket` creates it.
+
+## 6. Running the checks
+
+```sh
+composer lint                   # code style (Pint); vendor/bin/pint fixes it
+composer analyse                # static analysis (Larastan, level 8)
+composer test                   # tests (Pest)
+npm run lint                    # ESLint
+npm run i18n:check              # English, Tamil and Hindi have the same keys
+npm run build && npm run size   # build and the bundle-size budget
+npm run build && npm run e2e    # browser journeys (Playwright)
+```
+
+- Tests use the PostgreSQL database `vidyamesh_test` (never SQLite) with the real database users. They also need the Docker services, because they use the real Gotenberg and the `vidyamesh-test` files bucket.
+- The browser journeys start their own server on port 8010 with the `vidyamesh_e2e` database, which they reset each run. Your development data is not touched.
+- The same checks run on GitHub Actions for every push and pull request.
+
+## 7. Local services
+
+| Service | Address | Sign-in |
+|---|---|---|
+| App and API | `http://{school}.vidyamesh.localhost:8000` (API under `/api/v1`) | Demo people above |
+| System status page | http://localhost:8000/status | |
+| Health check | http://localhost:8000/api/v1/health | |
+| Mailpit (sent email) | http://localhost:58025 (SMTP on port 51025) | |
+| PostgreSQL | `localhost:55432`, database `vidyamesh` | Password `secret`. Users: `vidyamesh_app` (the application; cannot get round row-level security), `vidyamesh_platform` (the console), `vidyamesh_owner` (migrations) |
+| Redis | `localhost:56379` | |
+| Gotenberg (PDF) | http://localhost:53000 | |
+| SeaweedFS (files, S3 API) | http://localhost:58333 | Access key `vidyamesh`, secret `vidyamesh-local-secret` |
+
+Uploaded files are not virus-scanned locally (`FILES_SCANNER=skip` in `.env`); servers use ClamAV.
+
+To look at the data with a database tool, connect as `vidyamesh_owner`, which sees every school's rows. As `vidyamesh_app` you see none, because row-level security shows a school's rows only inside that school's context, which the app sets on each request.
+
+## 8. When something goes wrong
+
+| Problem | Fix |
+|---|---|
+| `docker compose up` says a port is already in use | Another program uses that port. Stop it, or choose another port in `.env`, for example `FORWARD_DB_PORT=55433` together with `DB_PORT=55433`. The other ports are `FORWARD_REDIS_PORT`, `FORWARD_GOTENBERG_PORT`, `FORWARD_MAILPIT_SMTP_PORT`, `FORWARD_MAILPIT_UI_PORT` and `FORWARD_S3_PORT`. Update the matching address in `.env` too |
+| `php artisan serve` says port 8000 is in use | Another copy is already running. Use it, or start one on another port with `APP_URL=http://localhost:8011 php artisan serve --port=8011` and open the school addresses on 8011. Port 8010 belongs to the browser tests |
+| `could not find driver` or a missing PHP class | A PHP extension is missing; see section 1 |
+| `localhost:8000` shows no school | Open a school's own address, such as `sri-vidya-chennai.vidyamesh.localhost:8000` |
+| Sign-in fails with the right password | The person is not a member of that school; see the table in section 4 |
+| No sign-in code arrives | Codes go to `storage/logs/laravel.log`, not to a phone, and the queue worker (terminal 3) must be running |
+| No email in Mailpit | Start the queue worker; emails are sent from the queue |
+| A page shows "Nothing here for your role yet" | That role has no permissions in the current build, such as the Accountant until the fee module |
+| A new menu item or permission is missing after a pull | Run `php artisan migrate` and `php artisan access:sync`, then sign in again |
+| Pages look old after a pull | Run `npm run build`, or keep `npm run dev` running |
+| Uploads fail, or "bucket does not exist" | Run `php artisan files:prepare-bucket` while Docker is running |
+| Browser tests fail with database `vidyamesh_e2e` does not exist | Your PostgreSQL volume is older than that database. Create it once with `PGPASSWORD=secret psql -h 127.0.0.1 -p 55432 -U vidyamesh_owner -d vidyamesh -f infra/docker/postgres/init/03-e2e-database.sql` |
+| Browser tests say port 8010 is in use | A previous run's server is still running; stop it |

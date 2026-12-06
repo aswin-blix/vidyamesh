@@ -55,7 +55,7 @@ Tests run on the PostgreSQL database `vidyamesh_test`, never SQLite, with the re
 - Signed-in routes use `auth:sanctum` then `member`. `member:personal` allows routes about the person themselves; `member:setup` lets platform staff in before two-step sign-in is on. Inside, the tenant context carries the user ID.
 - The web app uses a session cookie on the school's own address; the mobile app uses a token on `app.{base}` plus the `X-School` header (decision 38).
 - In tests, use `$this->browser($host)` for anything with a session: it keeps a cookie jar per browser. Plain `postJson` sends no cookies.
-- Demo data: `php artisan db:seed` (local only). People and passwords are in the README.
+- Demo data: `php artisan db:seed` (local only). People, passwords and running it locally are in `docs/LOCAL_SETUP.md`.
 
 ## Screens in practice
 
