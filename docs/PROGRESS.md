@@ -20,11 +20,11 @@ _Last updated: 06/12/2026_
   - **A templated PDF with Hindi text prints correctly:** covered by tests against the real Gotenberg (M2).
 - **Phase 2 M1 exit check:** the three M1 items in `docs/PLAN.md` are ticked. Each part has feature tests and a browser journey on Bharathi (tests/e2e/school-setup.spec.js, run as a whole file). Demo data covers Chennai and Madurai. Bharathi is left empty for trying setup by hand.
 - **Running it locally:** [docs/LOCAL_SETUP.md](LOCAL_SETUP.md), written 06/12/2026. A development database seeded before Phase 1b needs `php artisan migrate`, `php artisan access:sync` and `php artisan db:seed` to get academic years, classes and the calendar.
-- **Nothing is pushed.** All work is committed locally on the five branches above.
+- **Nothing is pushed.** All work is committed locally on the six branches above.
 - **Next:**
   1. The product owner reviews Phase 1b and Phase 2 M1 against the plan, M2 parts A to D1, the presets of decision 91 and the CBSE plan of decision 93.
   2. Make any changes the reviews ask for, on the branch they concern, and carry them forward.
-  3. Before M2 part D2, the product owner decides two things (decision 95): whether to turn on Settings → Modules so a school can switch on the full Aadhaar number, and whether closure messages go now by email only (no SMS or WhatsApp provider is connected yet) or wait for a provider.
+  3. Before M2 part D2, the product owner decides two things (decision 95, and the D1 section below): whether to turn on Settings → Modules so a school can switch on the full Aadhaar number, and whether closure messages go now by email only (no SMS or WhatsApp provider is connected yet) or wait for a provider.
 
 ### Phase 2 M2 part D1 – pickup persons, medical details, documents (decision 95)
 - Part D is split: **D1** here; **D2** (the full Aadhaar number, closure messages to guardians) waits for two decisions, below.
@@ -510,11 +510,10 @@ _Last updated: 06/12/2026_
 - With no SMS provider, sign-in codes were written to the log whenever debug mode was on, which can be left on by mistake on a server. Now only in the `local` environment.
 
 ## Next
-1. Phase 1b M4 part E: school settings pages (decision 78), after agreeing its scope. Then F (import and export engine).
-2. Stop for review at the end of Phase 1b.
-3. Before part F: the product owner's approval to add a spreadsheet package (the specification names `maatwebsite/excel`); no package is added without it.
-4. For the product owner: the texts of the terms of service and the Data Processing Agreement, so the sign-up can record their acceptance (checklist A4).
-5. For the product owner: SaaS billing (GST invoices, payments, proration, dunning) is in the specification (Section 7A) but in no phase of `docs/PLAN.md`; it needs a place before the first paying school.
+1. The current list is under **Where to pick up** at the top of this file.
+2. After the product owner's two decisions: M2 part D2 (full Aadhaar number, closure messages to guardians), then part E (search, bulk update, export, corrections through approval), then the M2 exit check and a stop for review.
+3. For the product owner: the texts of the terms of service and the Data Processing Agreement, so the sign-up can record their acceptance (checklist A4).
+4. For the product owner: SaaS billing (GST invoices, payments, proration, dunning) is in the specification (Section 7A) but in no phase of `docs/PLAN.md`; it needs a place before the first paying school.
 
 Phase 1b is being committed straight to `main`, not to a `phase-1b/platform` branch as the branching rule in docs/PLAN.md asks. To settle at the Phase 1b review: keep it that way (and change the rule), or move the work to a branch.
 
