@@ -25,6 +25,8 @@ test('the school admin links a Class 8 child\'s guardian to a Class 6 child by t
     const first = guardians.getByRole('listitem').first();
     const guardian = (await first.getByRole('link').first().textContent()).trim();
     const mobile = (await first.locator('a[href^="tel:"]').textContent()).trim();
+    // Names can repeat between families, so the guardian is also known by their page's address.
+    const page_ = await first.getByRole('link').first().getAttribute('href');
 
     // The younger child: the number finds the guardian, with the elder child shown as theirs.
     const younger = await openFirstStudent(page, nav, 'Class 6 A');
@@ -41,15 +43,16 @@ test('the school admin links a Class 8 child\'s guardian to a Class 6 child by t
     await expect(page.getByRole('region', { name: 'Brothers and sisters' }).getByRole('link', { name: elder })).toBeVisible();
 
     // A custody restriction takes away collecting; then the link is ended, and kept as history.
-    await guardians.getByRole('button', { name: `Change: ${guardian}` }).click();
+    const linked = guardians.getByRole('listitem').filter({ hasText: `${guardian} · Guardian` });
+    await linked.getByRole('button', { name: /^Change:/ }).click();
     await dialog.getByLabel('Custody restriction').check();
     await expect(dialog.getByLabel('May collect the student from school')).toBeDisabled();
     await dialog.getByLabel('What the restriction is').fill('Not to collect the child without the mother\'s written note');
     await dialog.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByText(`Link of ${guardian} saved.`)).toBeVisible();
-    await expect(guardians.getByRole('listitem').filter({ hasText: guardian }).getByText('Custody restriction')).toBeVisible();
+    await expect(linked.getByText('Custody restriction')).toBeVisible();
 
-    await guardians.getByRole('button', { name: `Unlink: ${guardian}` }).click();
+    await linked.getByRole('button', { name: /^Unlink:/ }).click();
     await dialog.getByLabel('Reason').fill('Linked to the wrong child');
     await dialog.getByRole('button', { name: 'Unlink' }).click();
     await expect(page.getByText(`${guardian} unlinked.`)).toBeVisible();
@@ -59,8 +62,8 @@ test('the school admin links a Class 8 child\'s guardian to a Class 6 child by t
     // The family view, and a new number with its reason.
     await nav.getByRole('link', { name: 'Guardians' }).click();
     await expect(page.getByRole('heading', { name: 'Guardians', level: 1 })).toBeVisible();
-    await page.getByLabel('Search').fill(guardian);
-    await page.getByRole('link', { name: guardian }).first().click();
+    await page.getByLabel('Search').fill(mobile);
+    await page.locator(`a[href="${page_}"]`).first().click();
     await expect(page.getByRole('heading', { name: guardian, level: 1 })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Children at this school' }).getByRole('link', { name: elder })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Unlinked' }).getByText(new RegExp(`${younger.replace('.', '\\.')} \\(Guardian\\).*Linked to the wrong child`))).toBeVisible();
