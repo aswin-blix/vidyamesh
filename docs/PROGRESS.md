@@ -3,7 +3,7 @@
 _Last updated: 06/12/2026_
 
 ## Current phase
-**Phase 2 – School Setup & People**, M1 (academic structure) has started. The product owner asked to start Phase 2 before reviewing Phase 1b (decision 85), so Phase 1b's review is still to come and Phase 2 is built on top of its branches. M1 is built in parts (decision 85): A (classes, streams, shifts, houses, rooms, built), B (sections of each year, built), C (subjects and class subjects, built), D (batches, built), E (school calendar).
+**Phase 2 – School Setup & People**, M1 (academic structure) has started. The product owner asked to start Phase 2 before reviewing Phase 1b (decision 85), so Phase 1b's review is still to come and Phase 2 is built on top of its branches. M1 is built in parts (decision 85): A (classes, streams, shifts, houses, rooms, built), B (sections of each year, built), C (subjects and class subjects, built), D (batches, built), E (school calendar, built). **M1 is built** and waits for review.
 
 ### Where to pick up (06/12/2026)
 - Five branches, each taken from the one before. Review and merge them to `main` in this order:
@@ -17,7 +17,22 @@ _Last updated: 06/12/2026_
   - **Sign-up to a configured, branded workspace:** sign-up, approval, profile, branding, legal entities, academic year and the setup wizard each have a browser journey. No single demo script runs them end to end. The product owner walks it at review.
   - **An impersonation session appears in the audit log:** covered by tests (decision 76).
   - **A templated PDF with Hindi text prints correctly:** covered by tests against the real Gotenberg (M2).
-- **Next:** M1 part E, the school calendar: holidays, working-day overrides, events and sudden closures for each year, for the whole school or some classes. That finishes M1.
+- **Next:** review of Phase 2 M1 against the plan (all three items ticked), alongside the Phase 1b review. Then M2, students and guardians.
+
+### Phase 2 M1 part E – the school calendar (decisions 85, 89)
+- **Settings → School calendar** shows a year's weekly offs and its entries by date, with the working days of the year and each term, for the whole school or one class.
+- **Weekly offs** belong to each year: weekdays off every week (Sunday by default) and which Saturdays of a month are off, such as the second and fourth.
+- **Entries** are holidays, extra working days, events and sudden closures. Each runs over one or more days inside the year, for the whole school or some classes.
+- **Working days**, in this order: a closure closes the school; an extra working day opens it; a holiday closes it; a weekly off closes it; otherwise it is open. Events change nothing. Attendance (M4) will use the same rule.
+- **Rules:**
+  - Entries are called off, never deleted. A called-off entry does not change.
+  - Nothing in a closed year changes, and the database refuses it too.
+  - A year's dates cannot move so as to leave an entry outside.
+  - Every change is audited.
+- **Permissions:** everyone in the matrix row may see it; the Principal, Vice Principal, School Admin and Academic Coordinator add and change; the first three call off. The table is `calendar_entries` with date ranges, not document 04's one-day `calendar_days` (decision 89; ERD updated).
+- **Not yet:** telling parents of a sudden closure (with guardians, M2), cancelling that day's absence alerts (with attendance, M4), and copying the calendar into the next year (with the rollover, M5).
+- **Demo data (2026-27):** Tamil Nadu holidays from Independence Day to Republic Day, the quarterly and half-yearly breaks, Pongal, a Saturday worked in place of Deepavali, special classes for Classes 10 and 12 during Pongal, Sports Day and Annual Day. Chennai is off on the second Saturday and lost 25 November to heavy rain; Madurai is off on the second and fourth Saturdays.
+- **Tests (end of part E):** Pest 446 passed (3 new; the demo data test and five permission lists extended). Larastan and Pint are clean. ESLint is clean. Translations: 1,615 keys in en, ta and hi (Tamil and Hindi are drafts for a native reader). Initial JavaScript: 168.8 KB gzip. Playwright: 29 passed. New journey: Arun makes the second Saturday off and sees 287 working days drop to 276, adds the Pongal holidays (273), adds a Science exhibition for Class 10, which changes nothing, and calls off the Pongal holidays (276 again).
 
 ### Phase 2 M1 part D – batches (decisions 85, 88)
 - **Settings → Batches** lists a year's batches: groups of students that cut across sections. Each has a name and a kind: language, elective, club, remedial or foundation. A language or elective batch names its subject; the others may.

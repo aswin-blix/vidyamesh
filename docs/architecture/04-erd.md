@@ -204,12 +204,12 @@ erDiagram
     sections ||--o{ section_subject_teachers : taught_by
     academic_years ||--o{ batches : has
     batches ||--o{ batch_students : contains
-    schools ||--o{ calendar_days : marks
+    academic_years ||--o{ calendar_entries : marks
 ```
 
 | Table | Kind | Key columns |
 |---|---|---|
-| `academic_years` | S | name (2027-28; unique in the school), starts_on, ends_on, status (planned, active, closed; forward only), is_current (one active year per school); no two years of a school overlap; never deleted, a closed year never changes (decision 81) |
+| `academic_years` | S | name (2027-28; unique in the school), starts_on, ends_on, status (planned, active, closed; forward only), is_current (one active year per school), weekly_offs (jsonb: ISO weekdays off and which Saturdays of a month, decision 89); no two years of a school overlap; never deleted, a closed year never changes (decision 81) |
 | `terms` | S | academic_year_id, name (unique in the year), starts_on, ends_on; inside the year, not overlapping, listed by start date; removed only while the year is planned (decision 81) |
 | `school_classes` | S (no del.) | name and code (each unique in the school, ignoring case, among classes not archived), stage (pre_primary, primary, middle, secondary, senior_secondary), level (−5 to 12; Pre-KG −2, LKG −1, UKG 0, then 1 to 12; orders the classes, so there is no sort_order), next_class_id (the class students are promoted to; never itself; null for the last class), archived_at (decision 85) |
 | `streams` | S (no del.) | name (Science, Commerce, Humanities; unique among those not archived), code, archived_at (decision 85) |
@@ -222,7 +222,7 @@ erDiagram
 | `section_subject_teachers` | S | section_id, subject_id, staff_id, batch_id (for elective groups) |
 | `batches` | S (no del.) | academic_year_id (never changes), name (unique in the year among those not archived), kind (language, elective, club, remedial, foundation), subject_id (needed for language and elective), archived_at; nothing in a closed year changes (decision 88). The teacher, staff_id, comes with staff (Phase 2 M3). |
 | `batch_students` | S | batch_id, student_enrollment_id (with enrollments, Phase 2 M2) |
-| `calendar_days` | S | academic_year_id, date, kind (holiday, working_override, event, sudden_closure), title, applies_to (jsonb: classes or all) |
+| `calendar_entries` | S (no del.) | academic_year_id (never changes), kind (holiday, working_day, event, closure), title, starts_on, ends_on (inside the year), applies_to (jsonb: null for the whole school, else school_classes IDs), cancelled_at (called off; then it never changes). Nothing in a closed year changes. The weekly offs are `academic_years.weekly_offs` (jsonb: days, saturdays). Decision 89. |
 
 Classes, streams, shifts, houses and rooms are never deleted: they are archived (`archived_at`) and can be brought back, the way custom fields are (decision 85), instead of the soft delete of Section 1. Sections belong to one academic year. A new year gets new section rows (copied by the rollover wizard), so last year's class teacher and strength are never overwritten.
 

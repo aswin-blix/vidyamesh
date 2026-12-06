@@ -258,6 +258,9 @@ The areas built so far and the keys they registered. "Row" is the matrix row the
 | `school.structure.view` | school | Classes, sections, subjects, batches | Principal, Vice Principal, School Admin, Academic Coordinator, Class Teacher, Subject Teacher, Exam Controller; school-wide, as the list of classes says nothing private (decision 85) |
 | `school.structure.manage` | school | Classes, sections, subjects, batches | Principal, Vice Principal, School Admin: add and change. The Academic Coordinator's VCE for their class group waits for class groups (Phase 2 M3) (decision 85) |
 | `school.structure.archive` | school | Classes, sections, subjects, batches | Principal, School Admin: the matrix's D; nothing is deleted, an item is archived and can be brought back (decision 85) |
+| `school.calendar.view` | school | Calendar and holidays | Principal, Vice Principal, School Admin, Academic Coordinator, Class Teacher, Subject Teacher, Exam Controller (decision 89) |
+| `school.calendar.manage` | school | Calendar and holidays | Principal, Vice Principal, School Admin, Academic Coordinator: add and change entries and the weekly offs; the coordinator's is school-wide until class groups (Phase 2 M3) (decision 89) |
+| `school.calendar.cancel` | school | Calendar and holidays | Principal, Vice Principal, School Admin: the matrix's D; an entry is called off, never deleted (decision 89) |
 | `custom_fields.field.view` | school | School profile, branding, settings | Principal, Vice Principal, School Admin (decision 64) |
 | `custom_fields.field.manage` | school | School profile, branding, settings | Principal, School Admin (decision 64) |
 | `messaging.template.view` | school | Message templates and credits | Principal, Vice Principal, School Admin |
