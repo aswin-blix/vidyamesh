@@ -35,6 +35,13 @@ const appRoutes = [
         meta: { title: 'nav.messages', parent: 'home', nav: { icon: 'bell', order: 60 }, permission: 'messaging.log.view' },
     },
     {
+        // The setup wizard (decision 82): links to the settings pages below.
+        path: 'setup',
+        name: 'setup',
+        component: () => import('@/modules/school-setup/pages/SetupPage.vue'),
+        meta: { title: 'nav.setup', parent: 'home', nav: { icon: 'check', order: 85 }, permission: 'school.profile.edit' },
+    },
+    {
         // The first business module (decision 78).
         path: 'settings/school',
         name: 'school-profile',

@@ -2,6 +2,7 @@
     <div>
         <PageHeader :title="$t('legalEntities.title')" :subtitle="$t('legalEntities.intro')">
             <template #actions>
+                <RouterLink v-if="$route.query.from === 'setup'" :to="{ name: 'setup' }" class="btn btn-outline-secondary">{{ $t('setup.back') }}</RouterLink>
                 <button v-if="canManage && !loading && !error" type="button" class="btn btn-primary" @click="startEntity(null)">{{ $t('legalEntities.add') }}</button>
             </template>
         </PageHeader>

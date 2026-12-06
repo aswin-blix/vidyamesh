@@ -1,6 +1,10 @@
 <template>
     <div>
-        <PageHeader :title="$t('schoolSetup.title')" :subtitle="$t('schoolSetup.intro')" />
+        <PageHeader :title="$t('schoolSetup.title')" :subtitle="$t('schoolSetup.intro')">
+            <template #actions>
+                <RouterLink v-if="$route.query.from === 'setup'" :to="{ name: 'setup' }" class="btn btn-outline-secondary">{{ $t('setup.back') }}</RouterLink>
+            </template>
+        </PageHeader>
         <LoadingState v-if="loading" :rows="6" />
         <ErrorState v-else-if="error" :message="error" @retry="load" />
 

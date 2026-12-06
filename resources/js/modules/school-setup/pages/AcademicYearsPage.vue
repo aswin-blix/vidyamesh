@@ -2,6 +2,7 @@
     <div>
         <PageHeader :title="$t('academicYears.title')" :subtitle="$t('academicYears.intro')">
             <template #actions>
+                <RouterLink v-if="$route.query.from === 'setup'" :to="{ name: 'setup' }" class="btn btn-outline-secondary">{{ $t('setup.back') }}</RouterLink>
                 <button v-if="canManage && !loading && !error" type="button" class="btn btn-primary" @click="startYear(null)">{{ $t('academicYears.add') }}</button>
             </template>
         </PageHeader>
