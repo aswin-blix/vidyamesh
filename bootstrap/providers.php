@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\SchoolSetup\SchoolSetupServiceProvider;
+use App\Modules\Students\StudentsServiceProvider;
 use App\Platform\Access\AccessServiceProvider;
 use App\Platform\Approvals\ApprovalsServiceProvider;
 use App\Platform\Audit\AuditServiceProvider;
@@ -35,4 +36,5 @@ return [
     ConsoleServiceProvider::class,
     // Business modules (decision 78).
     SchoolSetupServiceProvider::class,
+    StudentsServiceProvider::class,
 ];

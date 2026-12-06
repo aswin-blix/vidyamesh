@@ -16,9 +16,8 @@ return [
     // The approvals inbox. Arrives with the first module that needs approval.
     'approvals' => (bool) env('FEATURE_APPROVALS', false),
 
-    // Settings → Custom fields. Arrives with the first module that registers an entity
-    // for custom fields (students, Phase 2); until then there is nothing to add fields to.
-    'custom_fields' => (bool) env('FEATURE_CUSTOM_FIELDS', false),
+    // Settings → Custom fields. On since students registered the first entity (decision 90).
+    'custom_fields' => (bool) env('FEATURE_CUSTOM_FIELDS', true),
 
     // Settings → Document templates. Arrives with the first module that issues documents
     // (fee receipts, Phase 3); until then there is no document to lay out. The engine and the

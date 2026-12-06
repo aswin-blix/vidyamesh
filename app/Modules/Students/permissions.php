@@ -1,0 +1,17 @@
+<?php
+
+/*
+| Students (decision 90). Labels are in lang/{locale}/permissions.php.
+| docs/architecture/08, Section 5 and 6, row "Students (profile)": the roles that see every
+| student get `view`; roles limited to their class group, section or subjects get it with staff
+| allocation (Phase 2 M3), and roles that see a part of the profile with their own modules.
+| Admitting also enrols the student in a section (row "Enrollment, section transfer", C).
+| Custom fields marked sensitive are shown only with `students.sensitive_field.view`.
+*/
+
+return [
+    'students.profile.view' => ['levels' => ['school']],
+    'students.profile.create' => ['levels' => ['school']],
+    'students.profile.edit' => ['levels' => ['school']],
+    'students.sensitive_field.view' => ['levels' => ['school'], 'sensitive' => true, 'impersonation' => false],
+];

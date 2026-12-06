@@ -1,0 +1,38 @@
+<?php
+
+namespace App\Modules\Students;
+
+use App\Modules\Students\Models\Student;
+use App\Modules\Students\Models\StudentEnrollment;
+use App\Modules\Students\Policies\StudentPolicy;
+use App\Platform\Audit\AuditSubjects;
+use App\Platform\CustomFields\CustomFieldEntity;
+use App\Platform\CustomFields\CustomFields;
+use App\Platform\Files\FileCategories;
+use App\Platform\Files\FileCategory;
+use App\Platform\Modules\ModuleServiceProvider;
+use App\Platform\Sequences\SequenceFormat;
+use App\Platform\Sequences\Sequences;
+use App\Platform\Sequences\SeriesDefinition;
+use Illuminate\Support\Facades\Gate;
+
+/** Students (decision 90): the student's profile, admission into a section of a year, the admission number and the photo. */
+class StudentsServiceProvider extends ModuleServiceProvider
+{
+    /** A student's photo, for the profile, ID cards and certificates. */
+    public const PHOTO_FILES = 'students.photo';
+
+    /** Admission numbers: plain numbers from 0001 that never reset. */
+    public const ADMISSION_SERIES = 'admission';
+
+    protected function declarations(): void
+    {
+        $this->routes(__DIR__.'/routes.php');
+        Gate::policy(Student::class, StudentPolicy::class);
+        FileCategories::define(new FileCategory(self::PHOTO_FILES, ['image/png' => ['png'], 'image/jpeg' => ['jpg', 'jpeg'], 'image/webp' => ['webp']], 2 * 1024 * 1024, 'students.profile.edit', thumbnails: true));
+        Sequences::define(new SeriesDefinition(self::ADMISSION_SERIES, 'students.admission_series', new SequenceFormat('', 4)));
+        CustomFields::entity(new CustomFieldEntity('student', Student::class, 'students.title', 'students.profile.view', 'students.profile.edit', 'students.sensitive_field.view'));
+        AuditSubjects::register('student', Student::class);
+        AuditSubjects::register('student_enrollment', StudentEnrollment::class);
+    }
+}

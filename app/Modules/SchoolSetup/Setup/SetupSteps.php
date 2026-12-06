@@ -11,7 +11,8 @@ use App\Platform\Tenancy\Models\School;
 /**
  * The setup wizard's steps (decision 82), each worked out from the school's own data in its
  * context: what is required before the step can be marked done, and what is recommended.
- * The number series step joins when the first module defines a series.
+ * The number series step (C6) joins with receipt numbers (Phase 4a); until then a school continues
+ * its admission numbers on Settings → Number series (decision 90).
  */
 final class SetupSteps
 {

@@ -15,6 +15,7 @@ return [
         'billing' => 'Subscription',
         'imports' => 'Imports',
         'data' => 'Exports',
+        'students' => 'Students',
     ],
     'access.role.view' => 'See roles and who holds them',
     'access.role.manage' => 'Create and change roles, and give them to people',
@@ -62,4 +63,8 @@ return [
     'documents.template.edit' => 'Change the layout of printed documents and go back to the default',
     'messaging.log.view' => 'See every message sent, to whom, on which channel, and what it cost',
     'messaging.wallet.view' => 'See SMS, WhatsApp and voice credit and how it was spent',
+    'students.profile.view' => 'See students: their profile, class and section in each year',
+    'students.profile.create' => 'Admit students into a section of an academic year',
+    'students.profile.edit' => 'Change a student\'s details and photo',
+    'students.sensitive_field.view' => 'See and change students\' custom fields marked sensitive',
 ];

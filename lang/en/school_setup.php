@@ -52,6 +52,7 @@ return [
     ],
     // The sections of each academic year (decision 85).
     'sections' => [
+        'has_students' => 'Section :section has students. Move them to another section before archiving it.',
         'label' => ':section of :year',
         'unknown' => 'Choose one the school has and has not archived.',
         'name_taken' => ':section is already in this year.',

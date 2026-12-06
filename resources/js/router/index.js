@@ -35,6 +35,33 @@ const appRoutes = [
         meta: { title: 'nav.messages', parent: 'home', nav: { icon: 'bell', order: 60 }, permission: 'messaging.log.view' },
     },
     {
+        // Students (decision 90): one year's students, a student's page, admitting and changing.
+        path: 'students',
+        name: 'students',
+        component: () => import('@/modules/students/pages/StudentsPage.vue'),
+        meta: { title: 'nav.students', parent: 'home', nav: { icon: 'users', order: 10 }, permission: 'students.profile.view' },
+    },
+    {
+        path: 'students/new',
+        name: 'student-admit',
+        component: () => import('@/modules/students/pages/StudentFormPage.vue'),
+        meta: { title: 'students.admitTitle', parent: 'students', permission: 'students.profile.create' },
+    },
+    {
+        path: 'students/:id',
+        name: 'student',
+        component: () => import('@/modules/students/pages/StudentPage.vue'),
+        props: true,
+        meta: { title: 'students.profileTitle', parent: 'students', permission: 'students.profile.view' },
+    },
+    {
+        path: 'students/:id/edit',
+        name: 'student-edit',
+        component: () => import('@/modules/students/pages/StudentFormPage.vue'),
+        props: true,
+        meta: { title: 'students.edit', parent: 'student', permission: 'students.profile.edit' },
+    },
+    {
         // The setup wizard (decision 82): links to the settings pages below.
         path: 'setup',
         name: 'setup',
@@ -102,6 +129,13 @@ const appRoutes = [
         name: 'modules',
         component: () => import('@/pages/settings/ModulesPage.vue'),
         meta: { title: 'nav.modules', parent: 'home', nav: { icon: 'grid', order: 87 }, permission: 'school.module.view', feature: 'modules' },
+    },
+    {
+        // How the school's numbers look, such as admission numbers (decision 90).
+        path: 'settings/number-series',
+        name: 'number-series',
+        component: () => import('@/pages/settings/NumberSeriesPage.vue'),
+        meta: { title: 'nav.numberSeries', parent: 'home', nav: { icon: 'checklist', order: 90.5 }, permission: 'sequences.series.view' },
     },
     {
         path: 'settings/custom-fields',
