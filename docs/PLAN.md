@@ -177,6 +177,7 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 - [x] Academic years and terms; classes, sections (shift, medium), streams, houses, batches, rooms _(academic years and terms built in Phase 1b, decision 81; classes, streams, shifts, houses and rooms in part A, sections in part B (decision 86), batches in part D (decision 88); who is in each batch comes with enrollments, M2)_
 - [x] Subjects, class-subject mapping, language and elective groups _(decision 87, part C; each student's own choice comes with enrollments, M2)_
 - [x] School calendar: holidays and working days _(decision 89, part E: weekly offs, holidays, extra working days, events and sudden closures for the school or some classes, and the working days of the year and each term; telling parents of a closure comes with guardians, M2)_
+- _Addition (decision 91, asked for 06/12/2026): one-step presets beside "Add the usual classes": the usual streams, houses and subjects, a numbered run of rooms, and the holidays of the same date every year._
 
 ### M2 – Students and guardians _(decision 90: parts A to E)_
 - [ ] Student profile with custom fields, documents, medical (encrypted) _(part A: the profile, photo and custom fields; documents and medical in part D)_

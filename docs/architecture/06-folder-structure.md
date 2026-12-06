@@ -183,7 +183,7 @@ resources/js/
 │                                billing (the organization's subscription), console (Super Admin),
 │                                public (document verification), dev
 ├── modules/                     One folder per business module, lazy-loaded:
-│   ├── school-setup/            pages/SchoolProfilePage, pages/LegalEntitiesPage, components/BrandingPicture (built)
+│   ├── school-setup/            pages/SchoolProfilePage, pages/LegalEntitiesPage, components/BrandingPicture, components/UsualPicker (built)
 │   ├── students/                pages/StudentsPage, StudentPage, StudentFormPage, components/StudentPhoto,
 │                                students.js (the profile's choices) (built, decision 90)
 │   └── fees/                    (planned) pages/, components/, routes.js, store.js (only if needed)

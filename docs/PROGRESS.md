@@ -12,7 +12,7 @@ _Last updated: 06/12/2026_
   3. `feat/setup-wizard` (M4 part D)
   4. `feat/import-export` (M4 part F)
   5. `feat/academic-structure` (Phase 2 M1, built: parts A to E)
-  6. `feat/students` (Phase 2 M2, part A built)
+  6. `feat/students` (Phase 2 M2, part A built; also the one-step presets of decision 91)
   A change asked for in a Phase 1b review is made on its branch and carried forward into the later ones.
 - **Phase 1b exit criteria**, checked 06/12/2026:
   - **Sign-up to a configured, branded workspace:** sign-up, approval, profile, branding, legal entities, academic year and the setup wizard each have a browser journey. No single demo script runs them end to end. The product owner walks it at review.
@@ -22,9 +22,22 @@ _Last updated: 06/12/2026_
 - **Running it locally:** [docs/LOCAL_SETUP.md](LOCAL_SETUP.md), written 06/12/2026. A development database seeded before Phase 1b needs `php artisan migrate`, `php artisan access:sync` and `php artisan db:seed` to get academic years, classes and the calendar.
 - **Nothing is pushed.** All work is committed locally on the five branches above.
 - **Next:**
-  1. The product owner reviews Phase 1b and Phase 2 M1 against the plan, and M2 part A.
+  1. The product owner reviews Phase 1b and Phase 2 M1 against the plan, M2 part A, and the presets of decision 91.
   2. Make any changes the reviews ask for, on the branch they concern, and carry them forward.
   3. On "go ahead": M2 part B, the rest of each year's enrollment (roll numbers, house, each student's subjects and elective choices, batch members, and the history of changes).
+
+### Addition to M1 – one-step presets (decision 91)
+- Asked for on 06/12/2026: more of "Add the usual classes", wherever it fits. Built on `feat/students`.
+- **Classes and rooms:**
+  - **Streams, Houses and Subjects** each have an **Add the usual …** button. It opens a tick list: 4 streams; 8 houses (four colour houses, and Tagore, Raman, Shivaji, Ashoka), each with a colour; 31 subjects grouped by kind, each with a short code. Nothing is ticked to begin with; **Tick all** and **Untick all** help.
+  - **Rooms** has **Add numbered rooms**: a name with # for the number ("Room #"), first and last numbers, kind and seats. It shows what it will add ("Adds Room 101 to Room 110: 10 rooms"); at most 50 at a time.
+- **School calendar** has **Add the usual holidays**: Republic Day, Tamil New Year, May Day, Independence Day, Gandhi Jayanti and Christmas, those that fall in the year, all ticked to begin with. Lunar festivals (Pongal, Deepavali) are left out: their dates change each year.
+- **What the school already has** is shown as "Already there" and cannot be ticked:
+  - an item of the same name, or the same code;
+  - for a holiday, an entry of the same title that day, or a whole-school holiday or closure covering it. Chennai's "Quarterly holidays and Gandhi Jayanti" covers 2 October, for example.
+  - Asking twice adds nothing twice. Each item added is audited as if typed by hand.
+- **Left out on purpose:** board codes of subjects, shift times, lunar festivals, a whole scheme of studies per class (that is "copy from another year").
+- **Tests:** Pest 456 passed (4 new). Larastan and Pint are clean. ESLint is clean. Translations: 1,799 keys in en, ta and hi. Initial JavaScript: 177.9 KB gzip. Playwright: 31 passed. New journey: Priya at Chennai adds Red and Blue House (Tagore shown as already there), Vocational, Rooms 113 to 116 (2 added, 113 and 114 exist), and Tamil New Year (the only usual holiday not yet in Chennai's calendar).
 
 ### Phase 2 M2 part A – students (decision 90)
 - **Students** (a new item at the top of the menu) lists one academic year's students by class, section and name, 50 a page, opening on the current year. Choose a year or a section, or search by name, by the name in Tamil or by the exact admission number.
