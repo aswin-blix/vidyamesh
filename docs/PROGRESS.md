@@ -3,7 +3,7 @@
 _Last updated: 06/12/2026_
 
 ## Current phase
-**Phase 2 – School Setup & People**, M1 (academic structure) has started. The product owner asked to start Phase 2 before reviewing Phase 1b (decision 85), so Phase 1b's review is still to come and Phase 2 is built on top of its branches. M1 is built in parts (decision 85): A (classes, streams, shifts, houses, rooms, built), B (sections of each year), C (subjects and class subjects), D (batches), E (school calendar).
+**Phase 2 – School Setup & People**, M1 (academic structure) has started. The product owner asked to start Phase 2 before reviewing Phase 1b (decision 85), so Phase 1b's review is still to come and Phase 2 is built on top of its branches. M1 is built in parts (decision 85): A (classes, streams, shifts, houses, rooms, built), B (sections of each year, built), C (subjects and class subjects), D (batches), E (school calendar).
 
 ### Where to pick up (06/12/2026)
 - Five branches, each taken from the one before. Review and merge them to `main` in this order:
@@ -17,7 +17,28 @@ _Last updated: 06/12/2026_
   - **Sign-up to a configured, branded workspace:** sign-up, approval, profile, branding, legal entities, academic year and the setup wizard each have a browser journey. No single demo script runs them end to end. The product owner walks it at review.
   - **An impersonation session appears in the audit log:** covered by tests (decision 76).
   - **A templated PDF with Hindi text prints correctly:** covered by tests against the real Gotenberg (M2).
-- **Next:** M1 part B, the sections of each academic year (class, stream, name, shift, medium, capacity, room). Archiving a class, stream, shift or room is then refused while a section of a year not closed uses it.
+- **Next:** M1 part C, subjects and the subjects of each class in a year, with elective and language groups.
+
+### Phase 2 M1 part B – sections of each academic year (decisions 85, 86)
+- **Settings → Sections** shows one academic year's sections, opening on the current year. Each section has its class (and stream for Classes 11 and 12), shift, medium, seats and room.
+- **Adding:** several sections of a class at once ("A, B, C") with the same shift, medium and seats. A room is given to one section at a time.
+- **Copy from another year:** brings in that year's sections with their stream, shift, medium, seats and room. Sections the year already has, and those whose class, stream or shift is archived, are left out. A room already taken is dropped. The class teacher will not be copied.
+- **Rules:**
+  - A section keeps its year and class.
+  - Its name is unique in its class and stream.
+  - A room holds one section per shift, so morning and afternoon sections can share a classroom.
+  - Streams are only for senior secondary classes.
+  - The medium is one of twelve Indian languages, English included.
+  - Sections are archived, never deleted.
+  - Nothing in a closed year changes.
+  - The database holds these rules too, and every change is audited.
+- **Effect on part A:** a class, stream, shift or room can no longer be archived while a section of a year not closed uses it. What a closed year used doesn't count.
+- **Who:** the same permissions as part A. A class teacher sees sections and can choose a year without seeing the academic years page: the list of sections brings the years with it.
+- **Demo data (2026-27):**
+  - **Chennai:** A and B of each class to Class 10, then Science A and Commerce A in 11 and 12.
+  - **Madurai:** English-medium A in the morning and Tamil-medium B in the afternoon, sharing a classroom.
+- **Not yet:** the class teacher (M3), students in sections (M2), and refusing to archive a section with students (M2).
+- **Tests (end of part B):** Pest 435 passed (5 new; the demo data test extended). Larastan and Pint are clean. ESLint is clean. Translations: 1,480 keys in en, ta and hi (Tamil and Hindi are drafts for a native reader). Initial JavaScript: 162.9 KB gzip. Playwright: 26 passed. New journey: Arun adds Class 6 A and B at once, gives B Tamil medium and the Physics Lab, and is told the lab is taken when he tries it for A in the same shift.
 
 ### Phase 2 M1 part A – classes, streams, shifts, houses and rooms (decision 85)
 - **Settings → Classes and rooms** has a tab for each of the school's lists:

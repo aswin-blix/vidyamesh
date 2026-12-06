@@ -2,7 +2,7 @@
 
 Phase 0 deliverable 4. Tables and relationships, grouped by module. **Detailed** (with key columns) for Phases 1a to 3a; **outline** (tables and relationships only) for later phases, which get their column-level design at the start of their own phase.
 
-> Updated 06/12/2026: every table that exists in `database/migrations` is described here as built (decisions 37, 43, 44, 55, 57, 60, 63, 64, 65, 67, 71, 72, 81, 84, 85). Tables not yet built remain the design.
+> Updated 06/12/2026: every table that exists in `database/migrations` is described here as built (decisions 37, 43, 44, 55, 57, 60, 63, 64, 65, 67, 71, 72, 81, 84, 85, 86). Tables not yet built remain the design.
 
 ## 1. Conventions
 
@@ -214,7 +214,7 @@ erDiagram
 | `school_classes` | S (no del.) | name and code (each unique in the school, ignoring case, among classes not archived), stage (pre_primary, primary, middle, secondary, senior_secondary), level (−5 to 12; Pre-KG −2, LKG −1, UKG 0, then 1 to 12; orders the classes, so there is no sort_order), next_class_id (the class students are promoted to; never itself; null for the last class), archived_at (decision 85) |
 | `streams` | S (no del.) | name (Science, Commerce, Humanities; unique among those not archived), code, archived_at (decision 85) |
 | `shifts` | S (no del.) | name (unique among those not archived), starts_at, ends_at (after the start), attendance_cutoff_at (within the shift; IST wall-clock times), archived_at (decision 85) |
-| `sections` | S | academic_year_id, school_class_id, stream_id, name, shift_id, medium, capacity, room_id, class_teacher_staff_id; unique (year, class, stream, name) |
+| `sections` | S (no del.) | academic_year_id and school_class_id (never change), stream_id (senior secondary classes only), name, shift_id, medium (en, ta, hi, te, kn, ml, mr, bn, gu, pa, or, ur), capacity (1 to 200, optional), room_id, archived_at; unique (year, class, stream, name) and (year, room, shift) among sections not archived; nothing in a closed year changes (decision 86). class_teacher_staff_id comes with staff (Phase 2 M3) |
 | `houses` | S (no del.) | name (unique among those not archived), colour (#rrggbb, lower case), archived_at (decision 85) |
 | `rooms` | S (no del.) | name (unique among those not archived), kind (classroom, lab, hall), capacity (1 to 2,000, optional), archived_at (decision 85) |
 | `subjects` | S | name, name_local, code, board_code, kind (scholastic, co_scholastic, language, activity) |
