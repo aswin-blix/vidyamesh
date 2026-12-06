@@ -29,15 +29,19 @@ _Last updated: 06/12/2026_
 ### Addition to M1 – one-step presets (decision 91)
 - Asked for on 06/12/2026: more of "Add the usual classes", wherever it fits. Built on `feat/students`.
 - **Classes and rooms:**
-  - **Streams, Houses and Subjects** each have an **Add the usual …** button. It opens a tick list: 4 streams; 8 houses (four colour houses, and Tagore, Raman, Shivaji, Ashoka), each with a colour; 31 subjects grouped by kind, each with a short code. Nothing is ticked to begin with; **Tick all** and **Untick all** help.
+  - **Streams, Shifts, Houses and Subjects** each have an **Add the usual …** button. It opens a tick list. Nothing is ticked to begin with; **Tick all** and **Untick all** help.
+    - Streams: Science, Commerce, Humanities, Vocational.
+    - Shifts: Regular 9:00–3:30, Full day 9:00–4:20, Early 8:00–2:30, Kindergarten 9:00–12:30, Morning 7:30–12:30, Afternoon 12:30–5:30. The attendance cut-off is left for the school.
+    - Houses: four colour houses, and Tagore, Raman, Shivaji, Ashoka, each with a colour.
+    - Subjects, with a **Board** choice: General (31 subjects by kind, short codes, no board codes) or CBSE (40 subjects with CBSE's names and codes, grouped Classes 9 and 10 and Classes 11 and 12). A subject the school has by the same name but without a board code is marked "Gets the board code" and only that code is filled in.
   - **Rooms** has **Add numbered rooms**: a name with # for the number ("Room #"), first and last numbers, kind and seats. It shows what it will add ("Adds Room 101 to Room 110: 10 rooms"); at most 50 at a time.
 - **School calendar** has **Add the usual holidays**: Republic Day, Tamil New Year, May Day, Independence Day, Gandhi Jayanti and Christmas, those that fall in the year, all ticked to begin with. Lunar festivals (Pongal, Deepavali) are left out: their dates change each year.
 - **What the school already has** is shown as "Already there" and cannot be ticked:
   - an item of the same name, or the same code;
   - for a holiday, an entry of the same title that day, or a whole-school holiday or closure covering it. Chennai's "Quarterly holidays and Gandhi Jayanti" covers 2 October, for example.
   - Asking twice adds nothing twice. Each item added is audited as if typed by hand.
-- **Left out on purpose:** board codes of subjects, shift times, lunar festivals, a whole scheme of studies per class (that is "copy from another year").
-- **Tests:** Pest 456 passed (4 new). Larastan and Pint are clean. ESLint is clean. Translations: 1,799 keys in en, ta and hi. Initial JavaScript: 177.9 KB gzip. Playwright: 31 passed. New journey: Priya at Chennai adds Red and Blue House (Tagore shown as already there), Vocational, Rooms 113 to 116 (2 added, 113 and 114 exist), and Tamil New Year (the only usual holiday not yet in Chennai's calendar).
+- **Left out on purpose:** other boards' codes (State Board and CISCE could not be confirmed), lunar festivals, a whole scheme of studies per class (that is "copy from another year").
+- **Tests:** Pest 458 passed (6 new). Larastan and Pint are clean. ESLint is clean. Translations: 1,810 keys in en, ta and hi. Initial JavaScript: 178.8 KB gzip. Playwright: 31 passed. New journey: Priya at Chennai adds Red and Blue House (Tagore shown as already there), Vocational, the Full day shift (Regular already there), CBSE's Information Technology and the CBSE code 006 for the school's Tamil, Rooms 113 to 116 (2 added, 113 and 114 exist), and Tamil New Year (the only usual holiday not yet in Chennai's calendar).
 
 ### Phase 2 M2 part A – students (decision 90)
 - **Students** (a new item at the top of the menu) lists one academic year's students by class, section and name, 50 a page, opening on the current year. Choose a year or a section, or search by name, by the name in Tamil or by the exact admission number.
