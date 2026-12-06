@@ -220,8 +220,8 @@ erDiagram
 | `subjects` | S (no del.) | name (unique among those not archived), name_local, code (unique when given), board_code, kind (scholastic, co_scholastic, language, activity), archived_at (decision 87) |
 | `class_subjects` | S (no del.) | academic_year_id, school_class_id, stream_id (null: the whole class; a stream: that stream's own, in addition), subject_id (these four never change; one row per year, class, stream and subject), elective_group (subjects sharing one are a choice; there is no is_elective column, a row is elective when it has a group), periods_per_week, sort_order (the report card's order), archived_at (taken off the class); nothing in a closed year changes (decision 87) |
 | `section_subject_teachers` | S | section_id, subject_id, staff_id, batch_id (for elective groups) |
-| `batches` | S | academic_year_id, name, kind (language, elective, club, remedial, foundation), subject_id, staff_id |
-| `batch_students` | S | batch_id, student_enrollment_id |
+| `batches` | S (no del.) | academic_year_id (never changes), name (unique in the year among those not archived), kind (language, elective, club, remedial, foundation), subject_id (needed for language and elective), archived_at; nothing in a closed year changes (decision 88). The teacher, staff_id, comes with staff (Phase 2 M3). |
+| `batch_students` | S | batch_id, student_enrollment_id (with enrollments, Phase 2 M2) |
 | `calendar_days` | S | academic_year_id, date, kind (holiday, working_override, event, sudden_closure), title, applies_to (jsonb: classes or all) |
 
 Classes, streams, shifts, houses and rooms are never deleted: they are archived (`archived_at`) and can be brought back, the way custom fields are (decision 85), instead of the soft delete of Section 1. Sections belong to one academic year. A new year gets new section rows (copied by the rollover wizard), so last year's class teacher and strength are never overwritten.

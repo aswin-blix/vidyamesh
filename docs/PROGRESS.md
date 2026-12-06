@@ -3,7 +3,7 @@
 _Last updated: 06/12/2026_
 
 ## Current phase
-**Phase 2 – School Setup & People**, M1 (academic structure) has started. The product owner asked to start Phase 2 before reviewing Phase 1b (decision 85), so Phase 1b's review is still to come and Phase 2 is built on top of its branches. M1 is built in parts (decision 85): A (classes, streams, shifts, houses, rooms, built), B (sections of each year, built), C (subjects and class subjects, built), D (batches), E (school calendar).
+**Phase 2 – School Setup & People**, M1 (academic structure) has started. The product owner asked to start Phase 2 before reviewing Phase 1b (decision 85), so Phase 1b's review is still to come and Phase 2 is built on top of its branches. M1 is built in parts (decision 85): A (classes, streams, shifts, houses, rooms, built), B (sections of each year, built), C (subjects and class subjects, built), D (batches, built), E (school calendar).
 
 ### Where to pick up (06/12/2026)
 - Five branches, each taken from the one before. Review and merge them to `main` in this order:
@@ -17,7 +17,21 @@ _Last updated: 06/12/2026_
   - **Sign-up to a configured, branded workspace:** sign-up, approval, profile, branding, legal entities, academic year and the setup wizard each have a browser journey. No single demo script runs them end to end. The product owner walks it at review.
   - **An impersonation session appears in the audit log:** covered by tests (decision 76).
   - **A templated PDF with Hindi text prints correctly:** covered by tests against the real Gotenberg (M2).
-- **Next:** M1 part D, batches: groups that cut across sections (language, elective, club, remedial, foundation), without their students until M2.
+- **Next:** M1 part E, the school calendar: holidays, working-day overrides, events and sudden closures for each year, for the whole school or some classes. That finishes M1.
+
+### Phase 2 M1 part D – batches (decisions 85, 88)
+- **Settings → Batches** lists a year's batches: groups of students that cut across sections. Each has a name and a kind: language, elective, club, remedial or foundation. A language or elective batch names its subject; the others may.
+- **Rules:**
+  - A batch's name is unique in its year.
+  - A batch keeps its year.
+  - Batches are archived, not deleted.
+  - Nothing in a closed year changes, and the database refuses it too.
+  - Every change is audited.
+  - A subject cannot be archived while an open year's batch is for it.
+- **Copy from another year** adds that year's batches, leaving out names already there and batches whose subject is archived.
+- **Not yet:** who is in each batch comes with enrollments (M2), and its teacher with staff (M3).
+- **Demo data (2026-27):** both Sri Vidya schools have Class 6-8 Hindi, Class 6-8 Tamil, Class 9 Maths Remedial, Eco Club and Junior Robotics Club. Chennai also has NEET Foundation 9-10.
+- **Tests (end of part D):** Pest 443 passed (3 new; the demo data test extended). Larastan and Pint are clean. ESLint is clean. Translations: 1,556 keys in en, ta and hi (Tamil and Hindi are drafts for a native reader). Initial JavaScript: 166.4 KB gzip. Playwright: 28 passed. New journey: Arun adds a Class 6 Hindi batch, is told a language batch needs its subject, chooses Hindi, adds Eco Club, then archives it and brings it back.
 
 ### Phase 2 M1 part C – subjects and the subjects of each class (decisions 85, 87)
 - **Subjects** are a new tab on **Settings → Classes and rooms**. Each has a name, a name in the regional language, an optional short code, an optional board code (such as CBSE 184) and a kind: scholastic, language, co-scholastic or activity.
