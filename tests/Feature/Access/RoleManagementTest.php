@@ -170,7 +170,7 @@ it('never leaves a school without someone who can manage roles', function () {
     $browser->put('/api/v1/access/roles/'.chennaiRole('school_admin')->ulid, ['name' => 'School Admin', 'permissions' => ['access.role.view']])
         ->assertStatus(422)->assertJsonValidationErrors(['permissions' => __('access.last_manager')]);
 
-    expect(chennaiRole('school_admin')->permissionNames())->toBe(['access.impersonation.view', 'access.role.manage', 'access.role.view', 'approvals.workflow.edit', 'approvals.workflow.view', 'audit.log.view', 'custom_fields.field.manage', 'custom_fields.field.view', 'documents.template.edit', 'documents.template.view', 'messaging.log.view', 'messaging.template.edit', 'messaging.template.view', 'messaging.wallet.view', 'school.academic_year.manage', 'school.academic_year.view', 'school.module.manage', 'school.module.view', 'school.profile.edit', 'school.profile.view', 'sequences.series.edit', 'sequences.series.view']);
+    expect(chennaiRole('school_admin')->permissionNames())->toBe(['access.impersonation.view', 'access.role.manage', 'access.role.view', 'approvals.workflow.edit', 'approvals.workflow.view', 'audit.log.view', 'custom_fields.field.manage', 'custom_fields.field.view', 'data.export.personal', 'documents.template.edit', 'documents.template.view', 'imports.batch.run', 'messaging.log.view', 'messaging.template.edit', 'messaging.template.view', 'messaging.wallet.view', 'school.academic_year.manage', 'school.academic_year.view', 'school.module.manage', 'school.module.view', 'school.profile.edit', 'school.profile.view', 'sequences.series.edit', 'sequences.series.view']);
 
     // With a second manager, the first may step down.
     $teacher = $this->makeUser('Divya Krishnan', '9840011111');
