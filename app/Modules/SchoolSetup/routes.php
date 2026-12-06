@@ -4,6 +4,8 @@ use App\Modules\SchoolSetup\Http\Controllers\AcademicYearController;
 use App\Modules\SchoolSetup\Http\Controllers\LegalEntityController;
 use App\Modules\SchoolSetup\Http\Controllers\SchoolProfileController;
 use App\Modules\SchoolSetup\Http\Controllers\SetupController;
+use App\Modules\SchoolSetup\Http\Controllers\StructureController;
+use App\Modules\SchoolSetup\Structure\StructureLists;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -45,6 +47,20 @@ Route::middleware('tenant')->group(function () {
         });
         Route::post('/{year}/close', [AcademicYearController::class, 'close'])->middleware('can:school.academic_year.close')->name('close');
     });
+
+    // The school's structure lists: classes, streams, shifts, houses and rooms (decision 85).
+    Route::middleware(['auth:sanctum', 'member'])->prefix('structure')->name('structure.')->group(function () {
+        Route::post('/classes/presets', [StructureController::class, 'presets'])->middleware('can:school.structure.manage')->name('classes.presets');
+        Route::get('/{list}', [StructureController::class, 'index'])->middleware('can:school.structure.view')->name('index');
+        Route::middleware('can:school.structure.manage')->group(function () {
+            Route::post('/{list}', [StructureController::class, 'store'])->name('store');
+            Route::put('/{list}/{item}', [StructureController::class, 'update'])->name('update');
+        });
+        Route::middleware('can:school.structure.archive')->group(function () {
+            Route::post('/{list}/{item}/archive', [StructureController::class, 'archive'])->name('archive');
+            Route::post('/{list}/{item}/restore', [StructureController::class, 'restore'])->name('restore');
+        });
+    })->whereIn('list', StructureLists::keys());
 
     // The setup wizard (decision 82). Each step checks its own permissions as well.
     Route::middleware(['auth:sanctum', 'member', 'can:school.profile.edit'])->prefix('setup')->name('setup.')->group(function () {

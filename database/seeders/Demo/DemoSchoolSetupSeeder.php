@@ -6,9 +6,16 @@ use App\Modules\SchoolSetup\Enums\AcademicYearStatus;
 use App\Modules\SchoolSetup\Enums\AccountingBasis;
 use App\Modules\SchoolSetup\Enums\BankAccountType;
 use App\Modules\SchoolSetup\Enums\LegalEntityKind;
+use App\Modules\SchoolSetup\Enums\RoomKind;
 use App\Modules\SchoolSetup\Models\AcademicYear;
 use App\Modules\SchoolSetup\Models\BankAccount;
+use App\Modules\SchoolSetup\Models\House;
 use App\Modules\SchoolSetup\Models\LegalEntity;
+use App\Modules\SchoolSetup\Models\Room;
+use App\Modules\SchoolSetup\Models\SchoolClass;
+use App\Modules\SchoolSetup\Models\Shift;
+use App\Modules\SchoolSetup\Models\Stream;
+use App\Modules\SchoolSetup\Structure\ClassPresets;
 use App\Platform\Tenancy\Models\Organization;
 use App\Platform\Tenancy\Models\School;
 use App\Platform\Tenancy\Tenancy;
@@ -64,7 +71,10 @@ class DemoSchoolSetupSeeder extends Seeder
 
         foreach (['sri-vidya-chennai' => true, 'sri-vidya-madurai' => false] as $slug => $history) {
             $school = School::on('platform')->where('slug', $slug)->firstOrFail();
-            $tenancy->run(TenantContext::school($trust->id, $school->id), fn () => $this->academicYears($history));
+            $tenancy->run(TenantContext::school($trust->id, $school->id), function () use ($history) {
+                $this->academicYears($history);
+                $this->structure(senior: $history);
+            });
         }
     }
 
@@ -82,6 +92,47 @@ class DemoSchoolSetupSeeder extends Seeder
         if ($history) {
             AcademicYear::query()->create(['name' => '2027-28', 'starts_on' => '2027-06-01', 'ends_on' => '2028-04-30']);
         }
+    }
+
+    /**
+     * Classes, streams, shifts, houses and rooms (decision 85). Chennai runs LKG to Class 12 with
+     * three streams in one shift; Madurai LKG to Class 10 in two shifts. Bharathi has none, so the
+     * browser journey adds its classes.
+     */
+    private function structure(bool $senior): void
+    {
+        if (SchoolClass::query()->exists()) {
+            return;
+        }
+
+        $next = null;
+        foreach (array_reverse(ClassPresets::all()) as $preset) {
+            if ($preset['level'] < -1 || (! $senior && $preset['level'] > 10)) {
+                continue;
+            }
+            $next = SchoolClass::query()->create([...$preset, 'next_class_id' => $next?->id]);
+        }
+
+        if ($senior) {
+            foreach ([['Science', 'SCI'], ['Commerce', 'COM'], ['Humanities', 'HUM']] as [$name, $code]) {
+                Stream::query()->create(['name' => $name, 'code' => $code]);
+            }
+            Shift::query()->create(['name' => 'Regular', 'starts_at' => '08:15', 'ends_at' => '15:30', 'attendance_cutoff_at' => '08:45']);
+        } else {
+            Shift::query()->create(['name' => 'Morning', 'starts_at' => '07:30', 'ends_at' => '12:30', 'attendance_cutoff_at' => '08:00']);
+            Shift::query()->create(['name' => 'Afternoon', 'starts_at' => '12:45', 'ends_at' => '17:15', 'attendance_cutoff_at' => '13:15']);
+        }
+
+        foreach (['Bharathi' => '#d32f2f', 'Tagore' => '#1976d2', 'Kalam' => '#388e3c', 'Vivekananda' => '#f9a825'] as $name => $colour) {
+            House::query()->create(['name' => $name, 'colour' => $colour]);
+        }
+        foreach (range(101, $senior ? 114 : 108) as $number) {
+            Room::query()->create(['name' => "Room {$number}", 'kind' => RoomKind::Classroom, 'capacity' => 40]);
+        }
+        foreach ($senior ? ['Physics Lab', 'Chemistry Lab', 'Biology Lab', 'Computer Lab'] : ['Science Lab', 'Computer Lab'] as $lab) {
+            Room::query()->create(['name' => $lab, 'kind' => RoomKind::Lab, 'capacity' => 30]);
+        }
+        Room::query()->create(['name' => 'Assembly Hall', 'kind' => RoomKind::Hall, 'capacity' => 600]);
     }
 
     private function year(string $name, int $from, AcademicYearStatus $status): void

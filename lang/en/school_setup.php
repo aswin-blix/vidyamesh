@@ -37,4 +37,17 @@ return [
 
     // The setup wizard (decision 82).
     'step_not_ready' => 'Some required parts of this step are still missing.',
+    // Classes, streams, shifts, houses and rooms (decision 85).
+    'structure' => [
+        'archived' => 'This is archived. Bring it back before changing it.',
+        'taken' => [
+            'name' => 'Another one in this list is already called “:value”.',
+            'code' => 'Another class already has the short code “:value”.',
+        ],
+        'next_class_invalid' => 'Choose a class the school has, other than this one, for promotion.',
+        'class_promotes_here' => ':class is promoted to this class. Change that first.',
+        'shift_ends_before_start' => 'The shift must end after it starts.',
+        'cutoff_outside_shift' => 'The attendance cut-off must fall within the shift.',
+        'colour_invalid' => 'Choose a colour.',
+    ],
 ];

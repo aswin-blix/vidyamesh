@@ -62,6 +62,13 @@ const appRoutes = [
         meta: { title: 'nav.academicYears', parent: 'home', nav: { icon: 'calendar', order: 86 }, permission: 'school.academic_year.view' },
     },
     {
+        // Classes, streams, shifts, houses and rooms (decision 85).
+        path: 'settings/structure',
+        name: 'structure',
+        component: () => import('@/modules/school-setup/pages/StructurePage.vue'),
+        meta: { title: 'nav.structure', parent: 'home', nav: { icon: 'columns', order: 86.5 }, permission: 'school.structure.view' },
+    },
+    {
         // The school's own choice of modules (decision 80). Off until the first optional module exists.
         path: 'settings/modules',
         name: 'modules',
