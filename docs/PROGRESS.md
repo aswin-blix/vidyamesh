@@ -3,7 +3,7 @@
 _Last updated: 06/12/2026_
 
 ## Current phase
-**Phase 2 – School Setup & People**, M1 (academic structure) has started. The product owner asked to start Phase 2 before reviewing Phase 1b (decision 85), so Phase 1b's review is still to come and Phase 2 is built on top of its branches. M1 is built in parts (decision 85): A (classes, streams, shifts, houses, rooms, built), B (sections of each year, built), C (subjects and class subjects, built), D (batches, built), E (school calendar, built). **M1 is built** and waits for review.
+**Phase 2 – School Setup & People**, M1 (academic structure) is built. The product owner asked to start Phase 2 before reviewing Phase 1b (decision 85), so Phase 1b's review is still to come and Phase 2 is built on top of its branches. M1 is built in parts (decision 85): A (classes, streams, shifts, houses, rooms, built), B (sections of each year, built), C (subjects and class subjects, built), D (batches, built), E (school calendar, built). **M1 is built** and waits for review.
 
 ### Where to pick up (06/12/2026)
 - Five branches, each taken from the one before. Review and merge them to `main` in this order:
@@ -11,13 +11,19 @@ _Last updated: 06/12/2026_
   2. `feat/academic-years` (M4 part C)
   3. `feat/setup-wizard` (M4 part D)
   4. `feat/import-export` (M4 part F)
-  5. `feat/academic-structure` (Phase 2 M1, in progress)
+  5. `feat/academic-structure` (Phase 2 M1, built: parts A to E)
   A change asked for in a Phase 1b review is made on its branch and carried forward into the later ones.
 - **Phase 1b exit criteria**, checked 06/12/2026:
   - **Sign-up to a configured, branded workspace:** sign-up, approval, profile, branding, legal entities, academic year and the setup wizard each have a browser journey. No single demo script runs them end to end. The product owner walks it at review.
   - **An impersonation session appears in the audit log:** covered by tests (decision 76).
   - **A templated PDF with Hindi text prints correctly:** covered by tests against the real Gotenberg (M2).
-- **Next:** review of Phase 2 M1 against the plan (all three items ticked), alongside the Phase 1b review. Then M2, students and guardians.
+- **Phase 2 M1 exit check:** the three M1 items in `docs/PLAN.md` are ticked. Each part has feature tests and a browser journey on Bharathi (tests/e2e/school-setup.spec.js, run as a whole file). Demo data covers Chennai and Madurai. Bharathi is left empty for trying setup by hand.
+- **Running it locally:** [docs/LOCAL_SETUP.md](LOCAL_SETUP.md), written 06/12/2026. A development database seeded before Phase 1b needs `php artisan migrate`, `php artisan access:sync` and `php artisan db:seed` to get academic years, classes and the calendar.
+- **Nothing is pushed.** All work is committed locally on the five branches above.
+- **Next:**
+  1. The product owner reviews Phase 1b and Phase 2 M1 against the plan.
+  2. Make any changes the reviews ask for, on the branch they concern, and carry them forward.
+  3. Start M2, students and guardians. M2 brings batch members, each student's subjects and elective choices, and telling parents of a sudden closure.
 
 ### Phase 2 M1 part E – the school calendar (decisions 85, 89)
 - **Settings → School calendar** shows a year's weekly offs and its entries by date, with the working days of the year and each term, for the whole school or one class.
