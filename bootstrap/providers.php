@@ -9,6 +9,7 @@ use App\Platform\CustomFields\CustomFieldsServiceProvider;
 use App\Platform\Documents\DocumentsServiceProvider;
 use App\Platform\Files\FilesServiceProvider;
 use App\Platform\Identity\IdentityServiceProvider;
+use App\Platform\Imports\ImportsServiceProvider;
 use App\Platform\Messaging\MessagingServiceProvider;
 use App\Platform\Modules\ModulesServiceProvider;
 use App\Platform\Plans\PlansServiceProvider;
@@ -23,6 +24,7 @@ return [
     AccessServiceProvider::class,
     AuditServiceProvider::class,
     SequencesServiceProvider::class,
+    ImportsServiceProvider::class,
     FilesServiceProvider::class,
     ApprovalsServiceProvider::class,
     CustomFieldsServiceProvider::class,

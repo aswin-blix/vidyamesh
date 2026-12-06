@@ -30,6 +30,7 @@ use App\Platform\Identity\Http\Controllers\MeController;
 use App\Platform\Identity\Http\Controllers\PasswordController;
 use App\Platform\Identity\Http\Controllers\SupportSessionController;
 use App\Platform\Identity\Http\Controllers\TwoFactorController;
+use App\Platform\Imports\Http\Controllers\ImportController;
 use App\Platform\Messaging\Http\Controllers\MessageLogController;
 use App\Platform\Messaging\Http\Controllers\MessageTemplateController;
 use App\Platform\Messaging\Http\Controllers\NotificationController;
@@ -131,6 +132,19 @@ Route::middleware('tenant')->group(function () {
         Route::get('/', [NumberSeriesController::class, 'index'])->middleware('can:sequences.series.view')->name('index');
         Route::put('/{key}', [NumberSeriesController::class, 'update'])->middleware('can:sequences.series.edit')->name('update');
         Route::put('/{key}/periods/{period}', [NumberSeriesController::class, 'advance'])->middleware('can:sequences.series.edit')->name('advance');
+    });
+
+    // The import engine (decision 84). Each importer also checks its own permission.
+    Route::middleware(['auth:sanctum', 'member', 'can:imports.batch.run'])->prefix('imports')->name('imports.')->group(function () {
+        Route::get('/importers', [ImportController::class, 'importers'])->name('importers');
+        Route::get('/importers/{importer}/template', [ImportController::class, 'template'])->name('template');
+        Route::get('/', [ImportController::class, 'index'])->name('index');
+        Route::post('/', [ImportController::class, 'store'])->middleware('throttle:20,1')->name('store');
+        Route::get('/{batch}', [ImportController::class, 'show'])->name('show');
+        Route::put('/{batch}/mapping', [ImportController::class, 'map'])->name('map');
+        Route::post('/{batch}/run', [ImportController::class, 'run'])->name('run');
+        Route::post('/{batch}/rollback', [ImportController::class, 'rollBack'])->name('rollback');
+        Route::get('/{batch}/errors', [ImportController::class, 'errors'])->name('errors');
     });
 
     // "My Approvals": deciding needs no permission of its own; each step names who decides.
