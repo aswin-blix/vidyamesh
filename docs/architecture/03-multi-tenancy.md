@@ -36,7 +36,7 @@ A single object, `TenantContext`, holds the answer to "who is asking, and inside
 | `scope` | `platform`, `organization`, or `school` |
 | `organizationId` | Set for organization and school scope |
 | `schoolId` | Set for school scope |
-| `academicYearId` | The year the user is working in (defaults to the school's active year). Unused until academic years exist. |
+| `academicYearId` | The year the user is working in (defaults to the school's current year). Academic years exist (decision 81), but nothing sets or reads this yet; it is filled with the first screens that read a year (Phase 2), together with the year switcher. |
 | `userId` | The authenticated user |
 | `impersonatorId` | The Vidyamesh staff member during a support session (decision 76); set by the `member` middleware from the running session |
 

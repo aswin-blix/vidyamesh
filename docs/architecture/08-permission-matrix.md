@@ -2,7 +2,7 @@
 
 Phase 0 deliverable 8. What each default role may do. Schools can edit these roles and create their own; this matrix is what a new school starts with, and it is the source for the role templates in `app/Platform/Access/role_templates.php`.
 
-Updated 05/12/2026 to match decisions 43–47, 56, 63, 64 and 72. Section 11 lists the permission keys that exist in code today; the rest of the matrix is the design for areas not built yet.
+Updated 06/12/2026 to match decisions 43–47, 56, 63, 64, 72 and 78–81. Section 11 lists the permission keys that exist in code today; the rest of the matrix is the design for areas not built yet.
 
 ## 1. How permissions work
 
@@ -250,6 +250,9 @@ The areas built so far and the keys they registered. "Row" is the matrix row the
 | `school.legal_entity.manage` | organization | Schools, legal entities, bank accounts | Group Admin (decision 79) |
 | `school.bank_account.manage` (sensitive; not during support sessions) | organization | Schools, legal entities, bank accounts | Group Admin; the password is asked again (decision 79) |
 | `school.profile.edit` | school | School profile, branding, settings | Principal, School Admin; includes the logo, letterhead, signature, stamp and colour (decision 78) |
+| `school.academic_year.view` | school | Academic years, terms, rollover | Principal, Vice Principal, School Admin, Academic Coordinator, Exam Controller (decision 81) |
+| `school.academic_year.manage` | school | Academic years, terms, rollover | Principal, School Admin: add and change years and terms, activate a year, choose the current year (decision 81) |
+| `school.academic_year.close` | school | Academic years, terms, rollover | Principal: the matrix's A; a closed year cannot be changed (decision 81) |
 | `custom_fields.field.view` | school | School profile, branding, settings | Principal, Vice Principal, School Admin (decision 64) |
 | `custom_fields.field.manage` | school | School profile, branding, settings | Principal, School Admin (decision 64) |
 | `messaging.template.view` | school | Message templates and credits | Principal, Vice Principal, School Admin |

@@ -206,8 +206,8 @@ erDiagram
 
 | Table | Kind | Key columns |
 |---|---|---|
-| `academic_years` | S | name (2027-28), starts_on, ends_on, status (planned, active, closed), is_current |
-| `terms` | S | academic_year_id, name, starts_on, ends_on, sort_order |
+| `academic_years` | S | name (2027-28; unique in the school), starts_on, ends_on, status (planned, active, closed; forward only), is_current (one active year per school); no two years of a school overlap; never deleted, a closed year never changes (decision 81) |
+| `terms` | S | academic_year_id, name (unique in the year), starts_on, ends_on; inside the year, not overlapping, listed by start date; removed only while the year is planned (decision 81) |
 | `school_classes` | S | name, code, stage (pre_primary, primary, middle, secondary, senior_secondary), numeric_level, sort_order, next_class_id (for promotion) |
 | `streams` | S | name (Science, Commerce, Humanities), code |
 | `shifts` | S | name, starts_at, ends_at, attendance_cutoff_at |

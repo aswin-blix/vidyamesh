@@ -3,12 +3,23 @@
 _Last updated: 06/12/2026_
 
 ## Current phase
-**Phase 1b – Platform**, M4 (school setup) has started. M1, M2 and M3 are done. M4 (decision 78) is the first business module, `app/Modules/SchoolSetup`, built in parts A–F: A (profile and branding, done), B (legal entities and bank accounts, done), C (academic years and terms), D (setup wizard), E (settings pages) and F (import and export engine). M5 (module switches, decision 80) is being built before M4 part C: M5 is built (parts A to E); only its browser journey waits for the first optional module. Next: M4 part C (academic years and terms), declared the new way.
+**Phase 1b – Platform**, M4 (school setup) has started. M1, M2 and M3 are done. M4 (decision 78) is the first business module, `app/Modules/SchoolSetup`, built in parts A–F: A (profile and branding, done), B (legal entities and bank accounts, done), C (academic years and terms, built), D (setup wizard), E (settings pages) and F (import and export engine). M5 (module switches, decision 80) was built before M4 part C: M5 is built (parts A to E); only its browser journey waits for the first optional module. Next: M4 part D (the setup wizard).
 
 ### Where to pick up (06/12/2026)
-- M5 is on the branch `feat/module-switches`, committed in batches and waiting for the product owner's review before it is merged to `main`.
-- Next: M4 part C (academic years and terms). School setup is a core module, so its new routes go in `app/Modules/SchoolSetup/routes.php` and its definitions in the provider's `declarations()` (CLAUDE.md, "Modules in practice").
+- M5 is on the branch `feat/module-switches`, waiting for the product owner's review before it is merged to `main`.
+- M4 part C is on the branch `feat/academic-years`, taken from `feat/module-switches` (it needs M5), also waiting for review. Merge M5 first.
+- Next: M4 part D (the setup wizard: profile, branding, legal entities and bank accounts, academic year, number series; it marks the matching go-live checklist items).
 - When the first optional module is built (Phase 2 or 3): give it a `module.php`, turn on the `modules` switch, and add the Settings → Modules browser journey.
+
+### Phase 1b M4 part C – academic years and terms (decision 81)
+- **Settings → Academic years** lists the school's years, newest first, each with its terms. Principal and School Admin add and change them (`school.academic_year.manage`); the Vice Principal, Academic Coordinator and Exam Controller only see them (`.view`); only the Principal closes a year (`.close`, the matrix's A).
+- **A year** has a name (the screen suggests "2026-27" from the dates), start and end dates (at most 18 months apart) and terms. It moves only forward: **planned → active → closed**. Two years can be active at once (the old year finishing exams while the new year's fees are collected); exactly one active year is the **current year**. The first year activated becomes current; another active year can be made current; the current year cannot be closed.
+- **Terms** lie inside their year and do not overlap; a year may have none. They are saved together with the year. Once the year is active, a term can be renamed, moved or added, but not removed; a closed year and its terms never change.
+- **The database holds the same rules:** no two years of a school overlap and no two terms of a year overlap (exclusion constraints on date ranges, no extension needed), one current year per school, status only forward, nothing in a closed year changes, years are never deleted, terms only while the year is planned. Every change is audited (added, changed with the terms before and after, activated, made current, closed).
+- **Demo data:** Sri Vidya Chennai has 2025-26 (closed), 2026-27 (current) and 2027-28 (planned); Madurai has 2026-27. Each year runs 1 June to 30 April in three terms, as Tamil Nadu matriculation schools do. Bharathi has none, so the browser journey adds its year.
+- **Not built yet:** the year switcher and each person's choice of year (`TenantContext::academicYearId`): nothing reads a year until Phase 2, so the `academic_year` switch stays off (rule 2). The rollover wizard, calendar and holidays are Phase 2 M1. The go-live check for an active year with sections waits for sections.
+- **Found on the way:** a role given to someone in the middle of a test session was not picked up by that session's later requests, while one given before signing in was. Real sign-ins always start fresh, so the new tests give roles before signing in; it was not investigated further.
+- Tests (end of part C): Pest 411 passed (5 new for academic years, plus the demo data and four permission lists updated). Larastan and Pint clean. ESLint clean; translations 1295 keys in en, ta and hi (Tamil and Hindi are drafts for a native reader). Initial JavaScript 154.6 KB gzip. Playwright: 23 passed (new journey: Arun adds 2026-27 with three terms, is told the second term overlaps the first, fixes it, activates the year, and it becomes the current year).
 
 ### Phase 1b M5 – module switches (decision 80)
 - **Why:** the product owner asked that most of a school's features be switched on and off from an admin setting, and not as patchwork. The plan engine (decision 73) decided correctly whether a feature was on, but enforced it by hand in four places; for a whole module that would leave the API open behind a hidden menu.
@@ -276,7 +287,7 @@ _Last updated: 06/12/2026_
 - With no SMS provider, sign-in codes were written to the log whenever debug mode was on, which can be left on by mistake on a server. Now only in the `local` environment.
 
 ## Next
-1. Phase 1b M4 part C: academic years and terms (decision 78). Then D (setup wizard), E (settings pages), F (import and export engine).
+1. Phase 1b M4 part D: the setup wizard (decision 78). Then E (settings pages), F (import and export engine).
 2. Stop for review at the end of Phase 1b.
 3. Before part F: the product owner's approval to add a spreadsheet package (the specification names `maatwebsite/excel`); no package is added without it.
 4. For the product owner: the texts of the terms of service and the Data Processing Agreement, so the sign-up can record their acceptance (checklist A4).
