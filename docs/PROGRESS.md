@@ -3,7 +3,7 @@
 _Last updated: 06/12/2026_
 
 ## Current phase
-**Phase 2 – School Setup & People**, M1 (academic structure) is built and M2 (students and guardians) has begun. The product owner asked to start Phase 2 before reviewing Phase 1b (decision 85), so Phase 1b's review is still to come and Phase 2 is built on top of its branches. M1 was built in parts A to E (decision 85) and waits for review. M2 is built in parts (decision 90): **A** (students: profile, admission into a section, admission numbers, photo, custom fields, built), **B** (roll numbers, houses, subjects and batches of each student, built), C (guardians, families, siblings), D (pickup persons, medical, documents, full Aadhaar, closure messages), E (search, bulk update, export, corrections through approval).
+**Phase 2 – School Setup & People**, M1 (academic structure) is built and M2 (students and guardians) has begun. The product owner asked to start Phase 2 before reviewing Phase 1b (decision 85), so Phase 1b's review is still to come and Phase 2 is built on top of its branches. M1 was built in parts A to E (decision 85) and waits for review. M2 is built in parts (decision 90): **A** (students: profile, admission into a section, admission numbers, photo, custom fields, built), **B** (roll numbers, houses, subjects and batches of each student, built), **C** (guardians, siblings and the family view, built), D (pickup persons, medical, documents, full Aadhaar, closure messages), E (search, bulk update, export, corrections through approval).
 
 ### Where to pick up (06/12/2026)
 - Six branches, each taken from the one before. Review and merge them to `main` in this order:
@@ -12,7 +12,7 @@ _Last updated: 06/12/2026_
   3. `feat/setup-wizard` (M4 part D)
   4. `feat/import-export` (M4 part F)
   5. `feat/academic-structure` (Phase 2 M1, built: parts A to E)
-  6. `feat/students` (Phase 2 M2, parts A and B built; also the one-step presets of decision 91 and the CBSE plan of decision 93)
+  6. `feat/students` (Phase 2 M2, parts A to C built; also the one-step presets of decision 91 and the CBSE plan of decision 93)
   A change asked for in a Phase 1b review is made on its branch and carried forward into the later ones.
 - **Phase 1b exit criteria**, checked 06/12/2026:
   - **Sign-up to a configured, branded workspace:** sign-up, approval, profile, branding, legal entities, academic year and the setup wizard each have a browser journey. No single demo script runs them end to end. The product owner walks it at review.
@@ -22,9 +22,24 @@ _Last updated: 06/12/2026_
 - **Running it locally:** [docs/LOCAL_SETUP.md](LOCAL_SETUP.md), written 06/12/2026. A development database seeded before Phase 1b needs `php artisan migrate`, `php artisan access:sync` and `php artisan db:seed` to get academic years, classes and the calendar.
 - **Nothing is pushed.** All work is committed locally on the five branches above.
 - **Next:**
-  1. The product owner reviews Phase 1b and Phase 2 M1 against the plan, M2 parts A and B, the presets of decision 91 and the CBSE plan of decision 93.
+  1. The product owner reviews Phase 1b and Phase 2 M1 against the plan, M2 parts A to C, the presets of decision 91 and the CBSE plan of decision 93.
   2. Make any changes the reviews ask for, on the branch they concern, and carry them forward.
-  3. On "go ahead": M2 part C, the Guardians module (guardians, their link to students, families and siblings, the family view, matching by mobile number with unlink).
+  3. On "go ahead": M2 part D: authorized pickup persons with photos, medical details (encrypted), the student's documents, the full Aadhaar number where the school turns it on, and telling guardians of a sudden closure.
+
+### Phase 2 M2 part C – guardians (decision 94)
+- **A student's page** has **Guardians** and **Brothers and sisters**.
+  - Each guardian shows the relation, mobile (tap to call) and what they are for this student: primary contact, pays fees, lives with, may collect, or under a custody restriction (with its note, in red).
+  - **Add a guardian** starts from the mobile number. If the trust already has guardians with that number, they are offered first with their children here ("Link R. Murugan"); otherwise, or by choice, a new guardian is added. Nothing is linked without a person choosing it.
+  - **Change** how a guardian is linked; **Unlink** for a reason (School Admin only). Unlinked guardians stay under "past guardians" with who, when and why.
+  - The first guardian is the primary contact; making another one the primary contact moves it. A custody restriction takes away primary contact and collecting.
+  - **Brothers and sisters** are the school's students who share a guardian, with whom they share.
+- **Guardians** (new, in the menu) lists the school's guardians, searched by name or mobile number. Each opens the **family view**: details, children at this school with class, the children's other guardians, and unlinked children. **Change details** asks for a reason when the mobile number changes; the reason is kept in the audit log.
+- **One guardian for the whole trust:** a parent with children at Chennai and Madurai is one record. Each campus sees only its own children: Madurai finds the father by his number but not his Chennai daughter. Another trust does not find him at all.
+- **Who may:** see: Principal, Vice Principal, School Admin, Accountant, Counselor; add: Principal, School Admin; change: Principal, Vice Principal, School Admin; unlink: School Admin.
+- **Differs from document 04** (decision 94): links are per school; no stored families yet (read from shared guardians until fees need a fixed family); portal access, PAN and custom fields on guardians come later. Documents 03, 04, 06 and 08 are updated.
+- **Demo data:** a father and a mother for every student, mothers sharing the father's number in about half the families, about one child in seven a brother or sister of another, one family with a child at each campus, and one Chennai father under a custody restriction.
+- **Tests:** Pest 469 passed (4 new, plus the demo data check). Larastan and Pint are clean. ESLint is clean. Translations: 2,002 keys in en, ta and hi. Initial JavaScript: 188.8 KB gzip. Playwright: 33 passed. New journey: Priya at Chennai finds a Class 8 child's guardian by the mobile number while adding a guardian to a Class 6 child, links them (the two now show as brother and sister), puts a custody restriction on the link, unlinks it for a reason (kept as a past guardian), and on the family view changes the guardian's number with a reason.
+- **Development database:** `php artisan migrate` and `php artisan access:sync`; `php artisan db:seed` on a fresh database for the demo guardians.
 
 ### Phase 2 M2 part B – class lists (decision 92)
 - **Class lists** (new, in the menu under Students) shows one year's sections with how many students have a roll number, a house and their subject choices ("12 of 13"), and the year's batches with how many members.

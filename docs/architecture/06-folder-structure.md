@@ -74,7 +74,8 @@ app/
 │
 ├── Modules/                     One folder per business module. Built: SchoolSetup (profile, branding, legal
 │                                entities and bank accounts, academic years and structure, calendar, decisions 78-89),
-│                                Students (profile and admission so far, decision 90). Planned: Guardians, Staff, Attendance, Fees, Accounting,
+│                                Students (profile, admission and class lists, decisions 90 and 92), Guardians (guardians, links,
+│                                siblings and the family view, decision 94). Planned: Staff, Attendance, Fees, Accounting,
 │                                Communication, Academics, Homework, Examinations, Admissions, Transport,
 │                                Hostel, Library, Inventory, Payroll, FrontOffice, PrePrimary, Reports, Website
 │
@@ -184,8 +185,10 @@ resources/js/
 │                                public (document verification), dev
 ├── modules/                     One folder per business module, lazy-loaded:
 │   ├── school-setup/            pages/SchoolProfilePage, pages/LegalEntitiesPage, components/BrandingPicture, components/UsualPicker (built)
-│   ├── students/                pages/StudentsPage, StudentPage, StudentFormPage, components/StudentPhoto,
-│                                students.js (the profile's choices) (built, decision 90)
+│   ├── students/                pages/StudentsPage, StudentPage, StudentFormPage, ClassListsPage, SectionListPage, BatchListPage,
+│                                components/StudentPhoto, EnrollmentCard, students.js (the profile's choices) (built, decisions 90, 92)
+│   ├── guardians/               pages/GuardiansPage, GuardianPage (the family view), components/StudentFamilyCards (on the
+│                                student's page), GuardianFields, LinkFields, guardians.js (the choices) (built, decision 94)
 │   └── fees/                    (planned) pages/, components/, routes.js, store.js (only if needed)
 ├── portals/                     (planned) Parent, student and teacher mobile-first screens
 ├── offline/                     (planned) Offline queue, sync, idempotency keys

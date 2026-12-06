@@ -17,15 +17,15 @@ Tables fall into these kinds:
 | Platform | none, or an `organization_id` that is not a boundary | `domains`, `access_scopes`, `permissions`, `plans`, `features`, `plan_features`; later `boards`, `states` | Not needed; the application role can read them and cannot write them (`TenantSchema::platformTable`) |
 | Global identity | none | `users` | Special policy (Section 5.4) |
 | Private identity | none | `user_devices`, `personal_access_tokens`, `login_events` | The application role has no rights at all; only the identity store reads and writes them (decision 37) |
-| Organization-scoped | `organization_id` | `organizations`, `notification_preferences`, `subscriptions` (read-only for the application role, decision 73), `legal_entities`, `bank_accounts` (decision 79); later `guardians` | Organization policy |
+| Organization-scoped | `organization_id` | `organizations`, `notification_preferences`, `subscriptions` (read-only for the application role, decision 73), `legal_entities`, `bank_accounts` (decision 79), `guardians` (decision 94) | Organization policy |
 | Organization or school | `organization_id`, nullable `school_id` | `credit_wallets`, `credit_transactions` | A school sees its own rows and its organization's (no school); the organization sees all of them |
-| School-scoped | `organization_id`, `school_id` | `files`, `number_sequences`, `approval_*`, `custom_field_definitions`, `message_templates`, `messages`, `document_templates`, `generated_documents`, `implementation_items` (read-only for the application role, decision 75); later `students`, `receipts`, `attendance_records` | School policy |
+| School-scoped | `organization_id`, `school_id` | `files`, `number_sequences`, `approval_*`, `custom_field_definitions`, `message_templates`, `messages`, `document_templates`, `generated_documents`, `implementation_items` (read-only for the application role, decision 75), `students` and their enrollments, `guardian_student` (decision 94); later `receipts`, `attendance_records` | School policy |
 
 `memberships`, `roles`, `role_permissions`, `role_assignments` and `audit_logs` span more than one scope and have their own policies (Sections 5.4 and 8).
 
 `organization_id` is repeated on school-scoped tables on purpose: every policy and index can then check the outer boundary without a join.
 
-Guardians are organization-scoped, not school-scoped, because one parent often has children in two campuses of the same trust.
+Guardians are organization-scoped, not school-scoped, because one parent often has children in two campuses of the same trust. Their links to students (`guardian_student`) are school-scoped, so each campus sees only its own children (decision 94).
 
 ## 2. Tenant context
 

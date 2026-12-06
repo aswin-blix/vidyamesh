@@ -267,6 +267,10 @@ The areas built so far and the keys they registered. "Row" is the matrix row the
 | `students.profile.edit` | school | Students (profile) | Principal, Vice Principal, School Admin; includes the photo. Name, date of birth and category are corrected directly until corrections through approval (part E) (decision 90) |
 | `students.enrollment.edit` | school | Enrollment, section transfer (E) | Principal, Vice Principal, School Admin: roll numbers, houses, subject choices, batch members and moving to another section of the class; seeing them is `students.profile.view`. The Academic Coordinator's, for their class group, comes with class groups (M3) (decision 92) |
 | `students.sensitive_field.view` (sensitive; not during support sessions) | school | Sensitive permissions (Section 3) | Principal, School Admin: students' custom fields marked sensitive (decision 90) |
+| `guardians.profile.view` | school | Guardians | Principal, Vice Principal, School Admin, Accountant, Counselor: guardians, their children here and the family view. Class group, section and subject roles get it with staff allocation (M3); Cashier, Receptionist and the operations roles with their own modules (decision 94) |
+| `guardians.profile.create` | school | Guardians (C) | Principal, School Admin: add a guardian and link them to a student (decision 94) |
+| `guardians.profile.edit` | school | Guardians (E) | Principal, Vice Principal, School Admin: a guardian's details (a new mobile needs a reason) and how they are linked (decision 94) |
+| `guardians.link.end` | school | Guardians (D) | School Admin: unlink a guardian from a student, for a reason; the link is kept (decision 94) |
 | `custom_fields.field.view` | school | School profile, branding, settings | Principal, Vice Principal, School Admin (decision 64) |
 | `custom_fields.field.manage` | school | School profile, branding, settings | Principal, School Admin (decision 64) |
 | `messaging.template.view` | school | Message templates and credits | Principal, Vice Principal, School Admin |

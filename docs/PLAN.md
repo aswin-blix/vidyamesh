@@ -183,7 +183,7 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 ### M2 – Students and guardians _(decision 90: parts A to E)_
 - [ ] Student profile with custom fields, documents, medical (encrypted) _(part A: the profile, photo and custom fields; documents and medical in part D)_
 - [x] Enrollment per academic year; admission number; per-student subject selection _(part A: admission into a section of a year, the admission number series and Settings → Number series; part B (decision 92): roll numbers, houses, each student's subject choices, batch members, moving section and the history, on Class lists and the student's page)_
-- [ ] Guardians, siblings, family view, authorized pickup
+- [ ] Guardians, siblings, family view, authorized pickup _(part C, decision 94: guardians for the whole organization, their links to students, matching by mobile number, brothers and sisters, the family view; authorized pickup in part D)_
 - [ ] Search and filters; bulk update
 
 ### M3 – Staff
