@@ -66,5 +66,6 @@ return [
     'students.profile.view' => 'See students: their profile, class and section in each year',
     'students.profile.create' => 'Admit students into a section of an academic year',
     'students.profile.edit' => 'Change a student\'s details and photo',
+    'students.enrollment.edit' => 'Change roll numbers, houses, subject choices and batches, and move students to another section',
     'students.sensitive_field.view' => 'See and change students\' custom fields marked sensitive',
 ];

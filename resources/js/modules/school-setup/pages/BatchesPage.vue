@@ -32,7 +32,8 @@
                     <tbody>
                         <tr v-for="batch in batches" :key="batch.id" :class="{ 'text-body-secondary': batch.archived }">
                             <td>
-                                {{ batch.name }}
+                                <router-link v-if="canSeeMembers" :to="{ name: 'class-list-batch', params: { id: batch.id } }">{{ batch.name }}</router-link>
+                                <template v-else>{{ batch.name }}</template>
                                 <span v-if="batch.archived" class="badge text-bg-light ms-1">{{ $t('structure.archived') }}</span>
                             </td>
                             <td>{{ $t(`batches.kinds.${batch.kind}`) }}</td>
@@ -106,7 +107,7 @@ const KINDS = ['language', 'elective', 'club', 'remedial', 'foundation'];
 /**
  * Settings → Batches: the groups of students that cut across sections in a year (decision 85),
  * such as a second-language group, an elective, a club or a foundation class. A language or
- * elective batch names its subject. Who is in each batch comes with the students (Phase 2 M2).
+ * elective batch names its subject. Who is in each batch is on its own page, from Class lists (decision 92).
  */
 export default {
     name: 'BatchesPage',
@@ -120,6 +121,9 @@ export default {
         },
         canArchive() {
             return useSessionStore().can('school.structure.archive');
+        },
+        canSeeMembers() {
+            return useSessionStore().can('students.profile.view');
         },
         current() {
             return this.years.find((y) => y.id === this.year);

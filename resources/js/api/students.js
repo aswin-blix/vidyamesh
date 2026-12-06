@@ -26,3 +26,67 @@ export async function admitStudent(student) {
 export async function updateStudent(id, student) {
     return (await client.put(`/students/${id}`, student)).data.data;
 }
+
+/*
+| The year's class lists (decision 92): roll numbers, houses, subject choices, batch members, and
+| one student's year with its history.
+*/
+
+/** The year's sections and batches with how much of each is done; without `year`, the current one. */
+export async function fetchClassLists(year = null) {
+    return (await client.get('/students/class-lists', { params: year ? { year } : {} })).data.data;
+}
+
+/** A section's students with roll number, house and choices, and the class's subjects and choice groups. */
+export async function fetchSectionList(id) {
+    return (await client.get(`/students/sections/${id}`)).data;
+}
+
+/** Numbers the section's roll by `rule`: name, girls_first, boys_first or admission_no. `meta.changed` says how many moved. */
+export async function numberRoll(id, rule) {
+    return (await client.post(`/students/sections/${id}/roll`, { rule })).data;
+}
+
+/** Gives a house to each student of the section who has none. `meta.changed` says how many. */
+export async function fillHouses(id) {
+    return (await client.post(`/students/sections/${id}/houses`)).data;
+}
+
+/** `choices`: by enrollment ID, a subject ID (or null) by group key. */
+export async function saveSectionChoices(id, choices) {
+    return (await client.put(`/students/sections/${id}/choices`, { choices })).data;
+}
+
+/** A batch's members, and the year's sections to add from. */
+export async function fetchBatchMembers(id) {
+    return (await client.get(`/students/batches/${id}`)).data;
+}
+
+/** Adds students by enrollment ID. `meta.added` says how many were not in it already. */
+export async function addBatchMembers(id, students) {
+    return (await client.post(`/students/batches/${id}/members`, { students })).data;
+}
+
+/** Adds every student of the year who takes the batch's subject. */
+export async function addBatchTakers(id) {
+    return (await client.post(`/students/batches/${id}/takers`)).data;
+}
+
+export async function removeBatchMember(id, enrollment) {
+    return (await client.delete(`/students/batches/${id}/members/${enrollment}`)).data;
+}
+
+/** One student's year: roll number, house, subjects, batches and history, with what each can change to. */
+export async function fetchEnrollment(id) {
+    return (await client.get(`/students/enrollments/${id}`)).data;
+}
+
+/** Any of `roll_no`, `house`, `choices` (by group key) and `batches` (IDs); what is left out is kept. */
+export async function updateEnrollment(id, changes) {
+    return (await client.put(`/students/enrollments/${id}`, changes)).data;
+}
+
+/** Moves the student to `section` from `effective_on`, for `reason`. */
+export async function moveEnrollment(id, move) {
+    return (await client.post(`/students/enrollments/${id}/move`, move)).data;
+}

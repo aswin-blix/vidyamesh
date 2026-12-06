@@ -7,11 +7,14 @@
 | allocation (Phase 2 M3), and roles that see a part of the profile with their own modules.
 | Admitting also enrols the student in a section (row "Enrollment, section transfer", C).
 | Custom fields marked sensitive are shown only with `students.sensitive_field.view`.
+| Part B (decision 92): `enrollment.edit` changes roll numbers, houses, subject choices, batch
+| members and moves a student to another section (row "Enrollment, section transfer", E).
 */
 
 return [
     'students.profile.view' => ['levels' => ['school']],
     'students.profile.create' => ['levels' => ['school']],
     'students.profile.edit' => ['levels' => ['school']],
+    'students.enrollment.edit' => ['levels' => ['school']],
     'students.sensitive_field.view' => ['levels' => ['school'], 'sensitive' => true, 'impersonation' => false],
 ];

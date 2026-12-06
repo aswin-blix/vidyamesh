@@ -3,9 +3,14 @@
 namespace Database\Seeders\Demo;
 
 use App\Modules\SchoolSetup\Models\AcademicYear;
+use App\Modules\SchoolSetup\Models\Batch;
+use App\Modules\SchoolSetup\Models\House;
 use App\Modules\SchoolSetup\Models\SchoolClass;
 use App\Modules\SchoolSetup\Models\Section;
+use App\Modules\Students\Enrollment\SubjectScheme;
 use App\Modules\Students\Enums\EnrollmentStatus;
+use App\Modules\Students\Models\BatchStudent;
+use App\Modules\Students\Models\EnrollmentSubject;
 use App\Modules\Students\Models\Student;
 use App\Modules\Students\Models\StudentEnrollment;
 use App\Modules\Students\StudentsServiceProvider;
@@ -24,6 +29,11 @@ use RuntimeException;
  * section of Madurai, in 2026-27. Many joined in earlier years, in a lower class, so their admission
  * dates and numbers run back to 2014. Madurai's Tamil-medium students have their names in Tamil.
  * The same students every time: the names come from a fixed seed. Bharathi has none.
+ *
+ * Class lists (decision 92): every section is numbered by name, with houses taken in turn and each
+ * student's subject choices (Tamil for most), except Chennai's Class 6 B, left for trying it by
+ * hand. The language batches of Classes 6 to 8 hold those who chose the language; the remedial
+ * class, the foundation class and the clubs hold a few students each.
  */
 class DemoStudentsSeeder extends Seeder
 {
@@ -92,7 +102,7 @@ class DemoStudentsSeeder extends Seeder
         usort($people, fn (array $a, array $b) => [$a['student']['admission_date'], $a['student']['full_name']] <=> [$b['student']['admission_date'], $b['student']['full_name']]);
 
         // Seeders run on the owner's connection; the students and their numbers are on the tenant's.
-        DB::connection('tenant')->transaction(function () use ($people, $year) {
+        DB::connection('tenant')->transaction(function () use ($people, $year, $city) {
             $sequences = app(Sequences::class);
             foreach ($people as ['student' => $attributes, 'section' => $section]) {
                 $student = new Student($attributes);
@@ -104,7 +114,48 @@ class DemoStudentsSeeder extends Seeder
                     'joined_on' => max($attributes['admission_date'], $year->starts_on->toDateString()),
                 ]);
             }
+            $this->classLists($year, $city === 'chennai' ? 'Class 6 B' : null);
         });
+    }
+
+    /** Roll numbers, houses, choices and batch members, as at the start of the year: no history yet. */
+    private function classLists(AcademicYear $year, ?string $leaveUndone): void
+    {
+        $houses = House::query()->orderBy('name')->pluck('id')->all();
+        foreach (Section::query()->with(['schoolClass', 'stream'])->where('academic_year_id', $year->id)->get() as $section) {
+            if ($section->label() === $leaveUndone) {
+                continue;
+            }
+            $scheme = SubjectScheme::of($year->id, $section->school_class_id, $section->stream_id);
+            $students = StudentEnrollment::query()->with('student')->where('section_id', $section->id)->get()
+                ->sortBy(fn (StudentEnrollment $e) => mb_strtolower($e->student->full_name))->values();
+            foreach ($students as $i => $enrollment) {
+                $enrollment->forceFill(['roll_no' => $i + 1, 'house_id' => $houses[$i % count($houses)]])->saveQuietly();
+                foreach ($scheme->groups as $key => $group) {
+                    // The first of the group (Tamil before Hindi) for most.
+                    $subject = mt_rand(1, 10) <= 7 ? $group['subjects'][0] : $this->pick($group['subjects']);
+                    EnrollmentSubject::query()->create(['student_enrollment_id' => $enrollment->id, 'group_key' => $key, 'subject_id' => $subject->id]);
+                }
+            }
+        }
+
+        $enrolled = fn (int $from, int $to) => StudentEnrollment::query()->with(['schoolClass', 'choices.subject'])
+            ->where('academic_year_id', $year->id)->whereHas('schoolClass', fn ($q) => $q->whereBetween('level', [$from, $to]))->get()
+            ->sortBy('id')->values();
+        $some = fn ($students, int $count) => $students->filter(fn () => mt_rand(1, max(1, intdiv($students->count(), $count))) === 1)->take($count);
+        $join = function (string $batch, $students) use ($year) {
+            $id = Batch::query()->where('academic_year_id', $year->id)->where('name', $batch)->value('id');
+            foreach ($id === null ? [] : $students as $enrollment) {
+                BatchStudent::query()->create(['batch_id' => $id, 'student_enrollment_id' => $enrollment->id]);
+            }
+        };
+        foreach (['Hindi', 'Tamil'] as $language) {
+            $join("Class 6-8 {$language}", $enrolled(6, 8)->filter(fn (StudentEnrollment $e) => $e->choices->contains(fn ($c) => $c->subject->name === $language)));
+        }
+        $join('Class 9 Maths Remedial', $some($enrolled(9, 9), 6));
+        $join('NEET Foundation 9-10', $some($enrolled(9, 10), 10));
+        $join('Eco Club', $some($enrolled(6, 9), 12));
+        $join('Junior Robotics Club', $some($enrolled(6, 8), 10));
     }
 
     /**

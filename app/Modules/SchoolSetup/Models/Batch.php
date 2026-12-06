@@ -42,6 +42,15 @@ class Batch extends Model implements TenantOwnedModel
         return ['kind' => BatchKind::class, 'archived_at' => 'immutable_datetime'];
     }
 
+    /**
+     * A language or elective batch is the class taught apart for one subject, so it takes only
+     * students who take that subject (decisions 88, 92).
+     */
+    public function isForSubject(): bool
+    {
+        return in_array($this->kind, [BatchKind::Language, BatchKind::Elective], true) && $this->subject_id !== null;
+    }
+
     /** @return BelongsTo<AcademicYear, $this> */
     public function academicYear(): BelongsTo
     {

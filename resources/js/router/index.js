@@ -42,6 +42,27 @@ const appRoutes = [
         meta: { title: 'nav.students', parent: 'home', nav: { icon: 'users', order: 10 }, permission: 'students.profile.view' },
     },
     {
+        // The year's class lists (decision 92): before `students/:id`.
+        path: 'students/class-lists',
+        name: 'class-lists',
+        component: () => import('@/modules/students/pages/ClassListsPage.vue'),
+        meta: { title: 'nav.classLists', parent: 'home', nav: { icon: 'checklist', order: 11 }, permission: 'students.profile.view' },
+    },
+    {
+        path: 'students/class-lists/sections/:id',
+        name: 'class-list-section',
+        component: () => import('@/modules/students/pages/SectionListPage.vue'),
+        props: true,
+        meta: { title: 'classLists.sectionTitle', parent: 'class-lists', permission: 'students.profile.view' },
+    },
+    {
+        path: 'students/class-lists/batches/:id',
+        name: 'class-list-batch',
+        component: () => import('@/modules/students/pages/BatchListPage.vue'),
+        props: true,
+        meta: { title: 'classLists.batchTitle', parent: 'class-lists', permission: 'students.profile.view' },
+    },
+    {
         path: 'students/new',
         name: 'student-admit',
         component: () => import('@/modules/students/pages/StudentFormPage.vue'),

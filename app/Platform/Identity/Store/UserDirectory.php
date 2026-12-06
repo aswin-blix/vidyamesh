@@ -25,6 +25,21 @@ use InvalidArgumentException;
  */
 final class UserDirectory
 {
+    /**
+     * People's names by user ID, for showing who did something (decision 92). Unknown IDs are left out.
+     *
+     * @param  list<int>  $ids
+     * @return array<int, string>
+     */
+    public function names(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        return User::on('platform')->whereIn('id', $ids)->pluck('name', 'id')->map(fn ($name) => (string) $name)->all();
+    }
+
     /** A mobile number becomes +91XXXXXXXXXX, an email is lowercased. Null if it is neither. */
     public static function normalizeLogin(string $login): ?string
     {

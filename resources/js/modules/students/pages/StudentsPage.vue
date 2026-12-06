@@ -39,6 +39,7 @@
                 <router-link :to="{ name: 'student', params: { id: row.id } }">{{ row.name }}</router-link>
                 <span v-if="row.name_local" class="d-block small text-body-secondary">{{ row.name_local }}</span>
             </template>
+            <template #cell-roll_no="{ value }">{{ value ?? '—' }}</template>
             <template #cell-gender="{ value }">{{ $t(`students.genders.${value}`) }}</template>
             <template #cell-date_of_birth="{ value }">{{ formatDate(value) }}</template>
             <template #empty>
@@ -79,6 +80,7 @@ export default {
                 { key: 'admission_no', label: this.$t('students.admissionNo') },
                 { key: 'name', label: this.$t('students.name'), required: true },
                 { key: 'section', label: this.$t('students.section') },
+                { key: 'roll_no', label: this.$t('classLists.roll'), align: 'end' },
                 { key: 'gender', label: this.$t('students.gender') },
                 { key: 'date_of_birth', label: this.$t('students.dateOfBirth') },
             ];

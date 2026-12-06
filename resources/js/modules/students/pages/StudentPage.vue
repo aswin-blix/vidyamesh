@@ -31,6 +31,8 @@
                     </section>
                 </div>
                 <div class="col-lg-8">
+                    <EnrollmentCard v-if="student.enrollments.length" :enrollment-id="student.enrollments[0].id" :student-name="student.full_name" @moved="load" />
+
                     <section class="card mb-3" aria-labelledby="student-years">
                         <div class="card-body">
                             <h2 id="student-years" class="h5">{{ $t('students.years') }}</h2>
@@ -106,14 +108,15 @@ import ErrorState from '@/components/feedback/ErrorState.vue';
 import LoadingState from '@/components/feedback/LoadingState.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
+import EnrollmentCard from '../components/EnrollmentCard.vue';
 import { useSessionStore } from '@/stores/session';
 import { formatDate } from '@/utils/format';
 import { FLAGS } from '../students';
 
-/** A student's page: the profile, and the class and section of every year (decision 90). */
+/** A student's page: the profile, this year's roll number, house, subjects and batches (decision 92), and the class and section of every year (decision 90). */
 export default {
     name: 'StudentPage',
-    components: { AppIcon, ErrorState, LoadingState, PageHeader },
+    components: { AppIcon, EnrollmentCard, ErrorState, LoadingState, PageHeader },
     props: {
         id: { type: String, required: true },
     },

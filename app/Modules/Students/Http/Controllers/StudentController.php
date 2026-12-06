@@ -46,7 +46,10 @@ class StudentController
                     ->orWhereLike('students.admission_no', $escaped));
             })
             ->select('student_enrollments.*')
-            ->orderBy('school_classes.level')->orderBy('sections.name')->orderBy('students.full_name');
+            ->orderBy('school_classes.level')->orderBy('sections.name')
+            // In one section, by roll number (PostgreSQL puts those without one last), then name.
+            ->when($request->filled('section'), fn ($q) => $q->orderBy('student_enrollments.roll_no'))
+            ->orderBy('students.full_name');
 
         $page = $query->with(['student', 'section.schoolClass', 'section.stream'])->paginate(min(max($request->integer('per_page', 50), 10), 100));
 
@@ -59,6 +62,7 @@ class StudentController
                 'gender' => $e->student->gender->value,
                 'date_of_birth' => $e->student->date_of_birth->toDateString(),
                 'section' => $e->placement(),
+                'roll_no' => $e->roll_no,
                 'status' => $e->student->status->value,
             ])->all(),
             'meta' => ['year' => $year->ulid, 'total' => $page->total(), 'page' => $page->currentPage()],
