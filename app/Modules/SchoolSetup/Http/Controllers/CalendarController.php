@@ -2,8 +2,10 @@
 
 namespace App\Modules\SchoolSetup\Http\Controllers;
 
+use App\Modules\SchoolSetup\Actions\AddUsualHolidays;
 use App\Modules\SchoolSetup\Actions\SaveCalendar;
 use App\Modules\SchoolSetup\Calendar\WorkingDays;
+use App\Modules\SchoolSetup\Http\Requests\AddUsualHolidaysRequest;
 use App\Modules\SchoolSetup\Http\Requests\SaveCalendarEntryRequest;
 use App\Modules\SchoolSetup\Http\Requests\SaveWeeklyOffsRequest;
 use App\Modules\SchoolSetup\Http\YearChoice;
@@ -22,7 +24,7 @@ use Illuminate\Support\Collection;
  */
 class CalendarController
 {
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, AddUsualHolidays $usual): JsonResponse
     {
         $choice = YearChoice::from($request);
         $year = $choice->chosen;
@@ -43,6 +45,7 @@ class CalendarController
                 ...$meta,
                 'weekly_offs' => $year->weekly_offs,
                 'class' => $class?->ulid,
+                'usual_holidays' => $usual->offer($year),
                 'working_days' => [
                     'year' => $days->count(classId: $class?->id),
                     'terms' => $year->terms->map(fn (Term $t) => ['name' => $t->name, 'days' => $days->count($t->starts_on, $t->ends_on, $class?->id)])->all(),
@@ -61,6 +64,14 @@ class CalendarController
     public function store(SaveCalendarEntryRequest $request, string $year, SaveCalendar $save): JsonResponse
     {
         return response()->json(['data' => $this->entry($save->add($this->year($year), $request->validated()))], 201);
+    }
+
+    /** The usual holidays of the year that the school ticked (decision 91). */
+    public function usualHolidays(AddUsualHolidaysRequest $request, string $year, AddUsualHolidays $add): JsonResponse
+    {
+        $added = $add->handle($this->year($year), array_values(array_map('strval', (array) $request->validated('keys'))));
+
+        return response()->json(['data' => array_map(fn (CalendarEntry $e) => $this->entry($e), $added)], 201);
     }
 
     public function update(SaveCalendarEntryRequest $request, string $entry, SaveCalendar $save): JsonResponse

@@ -10,6 +10,7 @@ use App\Modules\SchoolSetup\Http\Controllers\SectionController;
 use App\Modules\SchoolSetup\Http\Controllers\SetupController;
 use App\Modules\SchoolSetup\Http\Controllers\StructureController;
 use App\Modules\SchoolSetup\Structure\StructureLists;
+use App\Modules\SchoolSetup\Structure\UsualItems;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -54,7 +55,11 @@ Route::middleware('tenant')->group(function () {
 
     // The school's structure lists: classes, streams, shifts, houses and rooms (decision 85).
     Route::middleware(['auth:sanctum', 'member'])->prefix('structure')->name('structure.')->group(function () {
-        Route::post('/classes/presets', [StructureController::class, 'presets'])->middleware('can:school.structure.manage')->name('classes.presets');
+        Route::middleware('can:school.structure.manage')->group(function () {
+            Route::post('/classes/presets', [StructureController::class, 'presets'])->name('classes.presets');
+            Route::post('/rooms/numbered', [StructureController::class, 'numberedRooms'])->name('rooms.numbered');
+            Route::post('/{list}/usual', [StructureController::class, 'usual'])->whereIn('list', UsualItems::lists())->name('usual');
+        });
         Route::get('/{list}', [StructureController::class, 'index'])->middleware('can:school.structure.view')->name('index');
         Route::middleware('can:school.structure.manage')->group(function () {
             Route::post('/{list}', [StructureController::class, 'store'])->name('store');
@@ -109,6 +114,7 @@ Route::middleware('tenant')->group(function () {
         Route::middleware('can:school.calendar.manage')->group(function () {
             Route::put('/academic-years/{year}/weekly-offs', [CalendarController::class, 'weeklyOffs'])->name('weekly-offs');
             Route::post('/academic-years/{year}/calendar', [CalendarController::class, 'store'])->name('store');
+            Route::post('/academic-years/{year}/calendar/usual-holidays', [CalendarController::class, 'usualHolidays'])->name('usual-holidays');
             Route::put('/calendar/{entry}', [CalendarController::class, 'update'])->name('update');
         });
         Route::post('/calendar/{entry}/cancel', [CalendarController::class, 'cancel'])->middleware('can:school.calendar.cancel')->name('cancel');

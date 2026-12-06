@@ -101,3 +101,13 @@ export async function restoreBatch(id) {
 export async function copyBatches(year, from) {
     return (await client.post(`/academic-years/${year}/batches/copy`, { from })).data.data;
 }
+
+/** Adds the usual streams, houses or subjects the school ticked (decision 91), by key; answers those added. */
+export async function addUsualItems(list, keys) {
+    return (await client.post(`/structure/${list}/usual`, { keys })).data.data;
+}
+
+/** { pattern, from, to, kind, capacity }: the name with # for the number, as in 'Room #'; adds a numbered run of rooms, at most 50; answers those added. */
+export async function addNumberedRooms(run) {
+    return (await client.post('/structure/rooms/numbered', run)).data.data;
+}

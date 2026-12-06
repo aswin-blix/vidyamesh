@@ -10,6 +10,7 @@
                 <div class="me-auto" style="min-width: 12rem">
                     <SelectField :model-value="year" :label="$t('sections.year')" :options="yearOptions" @update:model-value="load($event, '')" />
                 </div>
+                <button v-if="canManage && !yearClosed && usualHolidays.length" type="button" class="btn btn-outline-primary mb-3" @click="startUsual">{{ $t('calendar.usual.add') }}</button>
                 <button v-if="canManage && !yearClosed" type="button" class="btn btn-primary mb-3" @click="startAdd">{{ $t('calendar.add') }}</button>
             </div>
             <p v-if="yearClosed" class="small text-body-secondary">{{ $t('calendar.closedYear') }}</p>
@@ -121,13 +122,25 @@
                 <button type="button" class="btn btn-outline-secondary" @click="form = null">{{ $t('common.cancel') }}</button>
             </template>
         </AppDrawer>
+
+        <UsualPicker
+            :open="usualOpen"
+            :title="$t('calendar.usual.add')"
+            :help="$t('calendar.usual.help')"
+            :items="usualHolidays"
+            :busy="busy"
+            :errors="errors"
+            preselect
+            @add="addUsual"
+            @close="usualOpen = false"
+        />
     </div>
 </template>
 
 <script>
 import { errorMessage } from '@/api/client';
 import { fetchStructureList } from '@/api/structure';
-import { addCalendarEntry, cancelCalendarEntry, fetchCalendar, saveWeeklyOffs, updateCalendarEntry } from '@/api/calendar';
+import { addCalendarEntry, addUsualHolidays, cancelCalendarEntry, fetchCalendar, saveWeeklyOffs, updateCalendarEntry } from '@/api/calendar';
 import EmptyState from '@/components/feedback/EmptyState.vue';
 import ErrorState from '@/components/feedback/ErrorState.vue';
 import LoadingState from '@/components/feedback/LoadingState.vue';
@@ -141,6 +154,7 @@ import { useSessionStore } from '@/stores/session';
 import { confirmAction } from '@/utils/confirm';
 import { formatDate } from '@/utils/format';
 import { notifyError, notifySuccess } from '@/utils/notify';
+import UsualPicker from '../components/UsualPicker.vue';
 
 function fieldErrors(error, fallback) {
     const errors = error.response?.data?.errors;
@@ -157,11 +171,11 @@ const KINDS = ['holiday', 'working_day', 'event', 'closure'];
  */
 export default {
     name: 'CalendarPage',
-    components: { AppDrawer, DateField, EmptyState, ErrorState, FormErrors, LoadingState, PageHeader, SelectField, TextField },
+    components: { AppDrawer, DateField, EmptyState, ErrorState, FormErrors, LoadingState, PageHeader, SelectField, TextField, UsualPicker },
     data() {
         return {
             WEEKDAYS: [1, 2, 3, 4, 5, 6, 7],
-            year: null, years: [], classId: '', entries: [], classes: [], offs: { days: [], saturdays: [] }, workingDays: { year: 0, terms: [] },
+            year: null, years: [], classId: '', entries: [], classes: [], offs: { days: [], saturdays: [] }, workingDays: { year: 0, terms: [] }, usual: [], usualOpen: false,
             loading: true, error: null, form: null, errors: {}, offsError: null, busy: false,
         };
     },
@@ -190,6 +204,10 @@ export default {
         kindOptions() {
             return KINDS.map((kind) => ({ value: kind, label: this.$t(`calendar.kinds.${kind}`) }));
         },
+        /** The holidays of the same date every year that fall in this year (decision 91), as the picker shows them. */
+        usualHolidays() {
+            return this.usual.map((h) => ({ key: h.key, label: h.title, detail: formatDate(h.date), taken: h.taken }));
+        },
         offsSummary() {
             const parts = this.offs.days.map((d) => this.$t(`calendar.weekdays.${d}`));
             if (this.offs.saturdays.length) parts.push(this.$t('calendar.saturdaysOff', { list: this.offs.saturdays.map((n) => this.$t(`calendar.nth.${n}`)).join(', ') }));
@@ -210,6 +228,7 @@ export default {
                 this.years = result.meta.years;
                 this.classId = result.meta.class ?? '';
                 this.workingDays = result.meta.working_days ?? { year: 0, terms: [] };
+                this.usual = result.meta.usual_holidays ?? [];
                 this.offs = { days: [...(result.meta.weekly_offs?.days ?? [])], saturdays: [...(result.meta.weekly_offs?.saturdays ?? [])] };
                 this.classes = classes.data.filter((c) => !c.archived);
             } catch (error) {
@@ -259,6 +278,24 @@ export default {
                     notifySuccess(this.$t('calendar.added', { name: form.title }));
                 }
                 this.form = null;
+                await this.load(this.year, this.classId);
+            } catch (error) {
+                this.errors = fieldErrors(error, this.$t('errors.generic'));
+            } finally {
+                this.busy = false;
+            }
+        },
+        startUsual() {
+            this.errors = {};
+            this.usualOpen = true;
+        },
+        async addUsual(keys) {
+            this.busy = true;
+            this.errors = {};
+            try {
+                const added = await addUsualHolidays(this.year, keys);
+                this.usualOpen = false;
+                notifySuccess(this.$t('calendar.usual.added', { count: added.length }, added.length));
                 await this.load(this.year, this.classId);
             } catch (error) {
                 this.errors = fieldErrors(error, this.$t('errors.generic'));

@@ -3,15 +3,21 @@
 namespace App\Modules\SchoolSetup\Http\Controllers;
 
 use App\Modules\SchoolSetup\Actions\AddClassPresets;
+use App\Modules\SchoolSetup\Actions\AddNumberedRooms;
+use App\Modules\SchoolSetup\Actions\AddUsualItems;
 use App\Modules\SchoolSetup\Actions\ArchiveStructureItem;
 use App\Modules\SchoolSetup\Actions\SaveStructureItem;
 use App\Modules\SchoolSetup\Http\Requests\AddClassPresetsRequest;
+use App\Modules\SchoolSetup\Http\Requests\AddNumberedRoomsRequest;
+use App\Modules\SchoolSetup\Http\Requests\AddUsualItemsRequest;
 use App\Modules\SchoolSetup\Http\Requests\SaveStructureItemRequest;
 use App\Modules\SchoolSetup\Models\SchoolClass;
 use App\Modules\SchoolSetup\Structure\ClassList;
 use App\Modules\SchoolSetup\Structure\ClassPresets;
+use App\Modules\SchoolSetup\Structure\RoomList;
 use App\Modules\SchoolSetup\Structure\StructureList;
 use App\Modules\SchoolSetup\Structure\StructureLists;
+use App\Modules\SchoolSetup\Structure\UsualItems;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 
@@ -21,13 +27,15 @@ use Illuminate\Http\JsonResponse;
  */
 class StructureController
 {
-    public function index(string $list): JsonResponse
+    public function index(string $list, AddUsualItems $usual): JsonResponse
     {
         $definition = StructureLists::get($list);
         $items = $definition->sort($definition->query()->get());
-        $meta = $definition instanceof ClassList
-            ? ['presets' => array_map(fn (array $p) => ['code' => $p['code'], 'name' => $p['name']], ClassPresets::all())]
-            : (object) [];
+        $meta = match (true) {
+            $definition instanceof ClassList => ['presets' => array_map(fn (array $p) => ['code' => $p['code'], 'name' => $p['name']], ClassPresets::all())],
+            in_array($list, UsualItems::lists(), true) => ['usual' => $usual->offer($definition)],
+            default => (object) [],
+        };
 
         return response()->json(['data' => $items->map(fn (Model $i) => $this->item($definition, $i))->all(), 'meta' => $meta]);
     }
@@ -66,6 +74,26 @@ class StructureController
         $list = new ClassList;
 
         return response()->json(['data' => array_map(fn (SchoolClass $c) => $this->item($list, $c->load('nextClass')), $added)], 201);
+    }
+
+    /** The usual streams, houses or subjects the school ticked (decision 91). */
+    public function usual(AddUsualItemsRequest $request, string $list, AddUsualItems $add): JsonResponse
+    {
+        $definition = StructureLists::get($list);
+        $added = $add->handle($definition, array_values(array_map('strval', (array) $request->validated('keys'))));
+
+        return response()->json(['data' => array_map(fn (Model $i) => $this->item($definition, $i), $added)], 201);
+    }
+
+    /** A numbered run of rooms (decision 91). */
+    public function numberedRooms(AddNumberedRoomsRequest $request, AddNumberedRooms $add): JsonResponse
+    {
+        $data = $request->validated();
+        $capacity = $data['capacity'] ?? null;
+        $added = $add->handle((string) $data['pattern'], (int) $data['from'], (int) $data['to'], (string) $data['kind'], $capacity === null ? null : (int) $capacity);
+        $list = new RoomList;
+
+        return response()->json(['data' => array_map(fn (Model $r) => $this->item($list, $r), $added)], 201);
     }
 
     private function find(StructureList $list, string $ulid): Model

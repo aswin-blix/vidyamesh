@@ -49,6 +49,8 @@ return [
         'shift_ends_before_start' => 'The shift must end after it starts.',
         'cutoff_outside_shift' => 'The attendance cut-off must fall within the shift.',
         'colour_invalid' => 'Choose a colour.',
+        'room_pattern' => 'Put one # where the number goes, as in Room #.',
+        'too_many_rooms' => 'At most :max rooms at a time.',
     ],
     // The sections of each academic year (decision 85).
     'sections' => [

@@ -27,3 +27,8 @@ export async function updateCalendarEntry(id, entry) {
 export async function cancelCalendarEntry(id) {
     return (await client.post(`/calendar/${id}/cancel`)).data.data;
 }
+
+/** Adds the usual holidays of the year the school ticked (decision 91), by key; answers those added. */
+export async function addUsualHolidays(year, keys) {
+    return (await client.post(`/academic-years/${year}/calendar/usual-holidays`, { keys })).data.data;
+}

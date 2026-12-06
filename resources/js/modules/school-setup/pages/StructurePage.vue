@@ -11,6 +11,8 @@
                 <div v-if="canManage && !loading && !error" class="d-flex flex-wrap gap-2 mb-3">
                     <button type="button" class="btn btn-primary" @click="startItem(null)">{{ $t(`structure.${tab}.add`) }}</button>
                     <button v-if="tab === 'classes'" type="button" class="btn btn-outline-primary" @click="startPresets">{{ $t('structure.classes.addUsual') }}</button>
+                    <button v-if="usualItems.length" type="button" class="btn btn-outline-primary" @click="startUsual">{{ $t(`structure.usual.${tab}.add`) }}</button>
+                    <button v-if="tab === 'rooms'" type="button" class="btn btn-outline-primary" @click="startRooms">{{ $t('structure.rooms.addNumbered') }}</button>
                 </div>
 
                 <LoadingState v-if="loading" :rows="6" />
@@ -96,12 +98,46 @@
                 <button type="button" class="btn btn-outline-secondary" @click="presets = null">{{ $t('common.cancel') }}</button>
             </template>
         </AppModal>
+
+        <UsualPicker
+            :open="usual !== null"
+            :title="usual ? $t(`structure.usual.${usual}.add`) : ''"
+            :help="usual ? $t(`structure.usual.${usual}.help`) : ''"
+            :items="usualItems"
+            :busy="busy"
+            :errors="errors"
+            @add="addUsual"
+            @close="usual = null"
+        />
+
+        <AppModal :open="rooms !== null" :title="$t('structure.rooms.addNumbered')" @close="rooms = null">
+            <form v-if="rooms" id="rooms-form" novalidate @submit.prevent="addRooms">
+                <p class="small text-body-secondary">{{ $t('structure.rooms.numberedHelp') }}</p>
+                <FormErrors :errors="errors" />
+                <TextField v-model="rooms.pattern" :label="$t('structure.rooms.pattern')" :hint="$t('structure.rooms.patternHint')" :maxlength="40" :error="errors.pattern" required />
+                <div class="row g-2">
+                    <div class="col">
+                        <TextField v-model="rooms.from" :label="$t('structure.rooms.from')" type="number" inputmode="numeric" :error="errors.from" required />
+                    </div>
+                    <div class="col">
+                        <TextField v-model="rooms.to" :label="$t('structure.rooms.to')" type="number" inputmode="numeric" :error="errors.to" required />
+                    </div>
+                </div>
+                <SelectField v-model="rooms.kind" :label="$t('structure.fields.kind')" :options="roomKinds" :error="errors.kind" required />
+                <TextField v-model="rooms.capacity" :label="$t('structure.fields.capacity')" type="number" inputmode="numeric" :error="errors.capacity" />
+                <p v-if="roomsPreview" class="small mb-0">{{ roomsPreview }}</p>
+            </form>
+            <template #footer>
+                <button type="submit" form="rooms-form" class="btn btn-primary" :disabled="busy">{{ $t('structure.rooms.addThese') }}</button>
+                <button type="button" class="btn btn-outline-secondary" @click="rooms = null">{{ $t('common.cancel') }}</button>
+            </template>
+        </AppModal>
     </div>
 </template>
 
 <script>
 import { errorMessage } from '@/api/client';
-import { addClassPresets, archiveStructureItem, createStructureItem, fetchStructureList, restoreStructureItem, updateStructureItem } from '@/api/structure';
+import { addClassPresets, addNumberedRooms, addUsualItems, archiveStructureItem, createStructureItem, fetchStructureList, restoreStructureItem, updateStructureItem } from '@/api/structure';
 import EmptyState from '@/components/feedback/EmptyState.vue';
 import ErrorState from '@/components/feedback/ErrorState.vue';
 import LoadingState from '@/components/feedback/LoadingState.vue';
@@ -115,6 +151,7 @@ import PageHeader from '@/components/layout/PageHeader.vue';
 import { useSessionStore } from '@/stores/session';
 import { confirmAction } from '@/utils/confirm';
 import { notifyError, notifySuccess } from '@/utils/notify';
+import UsualPicker from '../components/UsualPicker.vue';
 
 const LISTS = ['classes', 'streams', 'shifts', 'houses', 'rooms', 'subjects'];
 
@@ -131,9 +168,9 @@ function fieldErrors(error, fallback) {
  */
 export default {
     name: 'StructurePage',
-    components: { AppDrawer, AppModal, AppTabs, EmptyState, ErrorState, FormErrors, LoadingState, PageHeader, SelectField, TextField },
+    components: { AppDrawer, AppModal, AppTabs, EmptyState, ErrorState, FormErrors, LoadingState, PageHeader, SelectField, TextField, UsualPicker },
     data() {
-        return { tab: LISTS.includes(this.$route.query.tab) ? this.$route.query.tab : 'classes', items: [], meta: {}, loading: true, error: null, form: null, presets: null, errors: {}, busy: false };
+        return { tab: LISTS.includes(this.$route.query.tab) ? this.$route.query.tab : 'classes', items: [], meta: {}, loading: true, error: null, form: null, presets: null, usual: null, rooms: null, errors: {}, busy: false };
     },
     computed: {
         canManage() {
@@ -197,6 +234,29 @@ export default {
         nextClassOptions() {
             const others = this.items.filter((c) => !c.archived && c.id !== this.form?.id);
             return [{ value: '', label: this.$t('structure.classes.noNext') }, ...others.map((c) => ({ value: c.id, label: c.name }))];
+        },
+        /** The usual items of this list (decision 91), as the picker shows them. */
+        usualItems() {
+            return (this.meta.usual || []).map((item) => ({
+                key: item.key,
+                label: item.name,
+                detail: item.code || null,
+                colour: item.colour || null,
+                group: item.kind ? this.$t(`structure.subjectKinds.${item.kind}`) : null,
+                taken: item.taken,
+            }));
+        },
+        roomKinds() {
+            return ['classroom', 'lab', 'hall'].map((value) => ({ value, label: this.$t(`structure.kinds.${value}`) }));
+        },
+        /** The first and last names the run will give, as the school typed it. */
+        roomsPreview() {
+            const { pattern, from, to } = this.rooms ?? {};
+            if (from === '' || to === '' || from === null || to === null) return null;
+            const [low, high] = [Number(from), Number(to)].sort((a, b) => a - b);
+            if (!Number.isInteger(low) || !Number.isInteger(high) || (pattern ?? '').split('#').length !== 2) return null;
+            const name = (n) => pattern.replace('#', n);
+            return this.$t('structure.rooms.preview', { first: name(low), last: name(high), count: high - low + 1 }, high - low + 1);
         },
         presetOptions() {
             return (this.meta.presets || []).map((p) => ({ value: p.code, label: p.name }));
@@ -273,6 +333,44 @@ export default {
                 const added = await addClassPresets(this.presets.from, this.presets.to);
                 this.presets = null;
                 notifySuccess(this.$t('structure.classes.usualAdded', { count: added.length }, added.length));
+                await this.load();
+            } catch (error) {
+                this.errors = fieldErrors(error, this.$t('errors.generic'));
+            } finally {
+                this.busy = false;
+            }
+        },
+        startUsual() {
+            this.errors = {};
+            this.usual = this.tab;
+        },
+        async addUsual(keys) {
+            this.busy = true;
+            this.errors = {};
+            const list = this.usual;
+            try {
+                const added = await addUsualItems(list, keys);
+                this.usual = null;
+                notifySuccess(this.$t(`structure.usual.${list}.added`, { count: added.length }, added.length));
+                await this.load();
+            } catch (error) {
+                this.errors = fieldErrors(error, this.$t('errors.generic'));
+            } finally {
+                this.busy = false;
+            }
+        },
+        startRooms() {
+            this.errors = {};
+            this.rooms = { pattern: this.$t('structure.rooms.defaultPattern'), from: '101', to: '110', kind: 'classroom', capacity: '40' };
+        },
+        async addRooms() {
+            this.busy = true;
+            this.errors = {};
+            const { pattern, from, to, kind, capacity } = this.rooms;
+            try {
+                const added = await addNumberedRooms({ pattern, from: Number(from), to: Number(to), kind, capacity: capacity === '' || capacity === null ? null : Number(capacity) });
+                this.rooms = null;
+                notifySuccess(this.$t('structure.rooms.numberedAdded', { count: added.length }, added.length));
                 await this.load();
             } catch (error) {
                 this.errors = fieldErrors(error, this.$t('errors.generic'));
