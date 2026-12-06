@@ -50,14 +50,14 @@ _Updated 05/12/2026 to match `docs/PLAN.md` and decisions 28, 30, 43, 63–73. S
 - Row-level security interacts badly with some Laravel features (queue workers reusing connections, tests wrapped in transactions, the permission package's caching). *Mitigation:* a one-day spike at the start of M2 that proves sessions, jobs, and tests work with the real roles before the helper is finalised. *Outcome:* tests empty the tables instead of wrapping each test in a transaction (decision 35); tenant context reaches jobs through the queue payload hook (decision 33); `spatie/laravel-permission` was dropped because its global cache would leak between schools (decision 43).
 - The component library grows without limit. *Mitigation:* build only what Phase 1b screens need; add components when a module first needs them.
 
-### Phase 1b – Platform (5 weeks) – in progress
+### Phase 1b – Platform (5 weeks) – built, waiting for review
 
 | Milestone | Size | Notes | Status |
 |---|---|---|---|
 | M1 Engines part 1 (audit, files, sequences, approvals, custom fields) | 1.5 | Approvals is the largest | Done (decisions 55–64). The approvals and custom fields screens stay behind flags until the first module uses them. |
 | M2 Messaging and documents | 1.5 | Messaging pipeline and wallets, push and Reverb, template editor with preview, Gotenberg with Indic fonts | Done (decisions 65–71). The document template screen stays behind the `documents` flag until the first module issues a document. |
 | M3 Super Admin | 1.25 | Built in six parts (decision 72): **A** organizations, schools and domains; **B** plans, features and subscriptions, trial and suspension; **C** sign-up and approval; **D** implementation tracker; **E** impersonation; **F** platform dashboard | Done: parts A to F (decisions 73 to 77). SaaS billing (invoices, payments, proration) is in the specification but not yet placed in any phase. |
-| M4 School setup wizard and import engine | 0.75 | Setup wizard (profile, branding, legal entities and bank accounts, board, academic year), settings pages, import and export engine; importers come in Phase 2 | Not started |
+| M4 School setup wizard and import engine | 0.75 | Setup wizard (profile, branding, legal entities and bank accounts, board, academic year), settings pages, import and export engine; importers come in Phase 2 | Done (decisions 78, 79, 81 to 84). Settings pages dropped (decision 83); M5, module switches, was added and built (decision 80) |
 
 **Needs from outside:** company details for invoices; a decision on sample plans (placeholder is fine); Tamil translations of the interface reviewed by a native reader.
 
@@ -66,7 +66,7 @@ _Updated 05/12/2026 to match `docs/PLAN.md` and decisions 28, 30, 43, 63–73. S
 - The template editor becomes a product in itself. *Mitigation:* first version is an HTML and CSS editor with a field list and live preview; a visual editor is Phase 9. *Outcome:* built that way, with Twig in a sandbox (decision 69).
 - Engines built without a real consumer turn out wrong. *Mitigation as planned:* each engine is exercised by a Phase 1b feature (approvals by sign-up approval; documents by the SaaS invoice; messaging by invitations and OTP). *What changed:* approvals run inside a school (decision 63), so sign-up approval in the console cannot use them; the first real workflow is fee concessions (Phase 4a). Sign-in codes do go through the channel drivers (decision 66), and approvals send messages. Each engine is covered by tests with test-only subjects, and its screen stays behind a flag until a real module uses it (decisions 63, 64, 71).
 
-### Phase 2 – School Setup & People (5 weeks)
+### Phase 2 – School Setup & People (5 weeks) – in progress (decision 85)
 
 | Milestone | Size |
 |---|---|

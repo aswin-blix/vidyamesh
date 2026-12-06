@@ -3,19 +3,37 @@
 _Last updated: 06/12/2026_
 
 ## Current phase
-**Phase 1b – Platform**: M1 to M5 are built. M4 (school setup, decision 78) was built in parts: A (profile and branding), B (legal entities and bank accounts), C (academic years and terms), D (setup wizard) and F (import and export engine). Part E (settings pages) was dropped by decision 83. M5 (module switches, decision 80) was built before M4 part C. Its browser journey waits for the first optional module. **Phase 1b is at its end-of-phase review** (rule 1): nothing more is started until the product owner has reviewed it.
+**Phase 2 – School Setup & People**, M1 (academic structure) has started. The product owner asked to start Phase 2 before reviewing Phase 1b (decision 85), so Phase 1b's review is still to come and Phase 2 is built on top of its branches. M1 is built in parts (decision 85): A (classes, streams, shifts, houses, rooms, built), B (sections of each year), C (subjects and class subjects), D (batches), E (school calendar).
 
 ### Where to pick up (06/12/2026)
-- Four branches wait for review, each taken from the one before. Merge them to `main` in this order:
-  1. `feat/module-switches` (M5)
+- Five branches, each taken from the one before. Review and merge them to `main` in this order:
+  1. `feat/module-switches` (Phase 1b M5)
   2. `feat/academic-years` (M4 part C)
   3. `feat/setup-wizard` (M4 part D)
   4. `feat/import-export` (M4 part F)
-- Phase 1b exit criteria, checked 06/12/2026:
-  - **Sign-up to a configured, branded workspace:** sign-up, approval, profile, branding, legal entities, academic year and the setup wizard each have a browser journey. No single demo script runs them end to end yet. The product owner walks it at review.
+  5. `feat/academic-structure` (Phase 2 M1, in progress)
+  A change asked for in a Phase 1b review is made on its branch and carried forward into the later ones.
+- **Phase 1b exit criteria**, checked 06/12/2026:
+  - **Sign-up to a configured, branded workspace:** sign-up, approval, profile, branding, legal entities, academic year and the setup wizard each have a browser journey. No single demo script runs them end to end. The product owner walks it at review.
   - **An impersonation session appears in the audit log:** covered by tests (decision 76).
   - **A templated PDF with Hindi text prints correctly:** covered by tests against the real Gotenberg (M2).
-- After review: Phase 2 (school setup and people). Its first importers (students with guardians, staff, opening fee balances) use the engine from part F and bring the import screens with them.
+- **Next:** M1 part B, the sections of each academic year (class, stream, name, shift, medium, capacity, room). Archiving a class, stream, shift or room is then refused while a section of a year not closed uses it.
+
+### Phase 2 M1 part A – classes, streams, shifts, houses and rooms (decision 85)
+- **Settings → Classes and rooms** has a tab for each of the school's lists:
+  - **Classes:** name, short code, stage, level and the class students are promoted to. **Add the usual classes** adds Pre-KG to Class 12, or any run of them, in one step, each promoted to the next. Classes the school already has are left alone.
+  - **Streams:** such as Science, Commerce and Humanities.
+  - **Shifts:** start and end time, and the attendance cut-off that attendance will read.
+  - **Houses:** name and colour.
+  - **Rooms:** classroom, lab or hall, with seats.
+- **Nothing is deleted.** An item is archived and can be brought back. A name (and a class's short code) is unique only among the items not archived. A class that another class is promoted to cannot be archived until that is changed. One whose name has since been taken cannot be brought back. The database refuses deletion too. Every change is audited (added, changed, archived, brought back).
+- **Who:** Principal, Vice Principal and School Admin add and change (`school.structure.manage`). Only the Principal and School Admin archive (`.archive`). The Academic Coordinator, Class Teacher, Subject Teacher and Exam Controller only see (`.view`). The coordinator's own class group waits for class groups (M3).
+- **Demo data:**
+  - **Sri Vidya Chennai:** LKG to Class 12, three streams, one shift, four houses, 14 classrooms, labs and a hall.
+  - **Madurai:** LKG to Class 10 in morning and afternoon shifts.
+  - **Bharathi:** none, so the browser journey adds its classes.
+- **Not in part A:** sections and anything that uses these lists (parts B to D). The class teacher, subject teachers and batch members wait for staff and students (decision 85).
+- **Tests (end of part A):** Pest 430 passed: 5 new, five permission lists updated, and the demo data test extended. One test used the Class Teacher as a role that grants nothing; it now uses the Librarian. Larastan and Pint are clean. ESLint is clean. Translations: 1,427 keys in en, ta and hi (Tamil and Hindi are drafts for a native reader). Initial JavaScript: 160.6 KB gzip. Playwright: 25 passed. New journey: Arun adds LKG to Class 10 at Bharathi, is told UKG cannot be archived while LKG is promoted to it, archives LKG and brings it back, and adds a house and a lab.
 
 ### Phase 1b M4 part F – the import and export engine (decision 84)
 - **Package:** `maatwebsite/excel` ^4.0 (with PhpSpreadsheet 5), approved by the product owner and named in the specification.
