@@ -128,7 +128,7 @@ A person signs in only at a school where they are a member. For example, Divya a
 
 ### Things worth trying
 
-- **School setup:** as Arun at Bharathi, follow **Set up your school**, then add an academic year, the usual classes (and the usual streams, houses, subjects, a run of rooms and the usual holidays, decision 91), sections, subjects, batches and the school calendar.
+- **School setup:** as Arun at Bharathi, follow **Set up your school**, then add an academic year, the usual classes (and the usual streams, houses, subjects, a run of rooms and the usual holidays, decision 91), sections, subjects (or **Use the CBSE plan** on Subjects of each class, decision 93), batches and the school calendar.
 - **School structure:** as Priya at Chennai, open **Settings → School calendar** and choose a class to see its working days.
 - **Students:** as Priya at Chennai, open **Students**, choose a section or search by name (also in Tamil) or admission number, and **Admit a student**. Add a field of the school's own under **Settings → Custom fields**, and change how admission numbers look under **Settings → Number series**.
 - **Sign-up of a new school:**

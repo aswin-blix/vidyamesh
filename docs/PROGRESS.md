@@ -12,7 +12,7 @@ _Last updated: 06/12/2026_
   3. `feat/setup-wizard` (M4 part D)
   4. `feat/import-export` (M4 part F)
   5. `feat/academic-structure` (Phase 2 M1, built: parts A to E)
-  6. `feat/students` (Phase 2 M2, part A built; also the one-step presets of decision 91)
+  6. `feat/students` (Phase 2 M2, part A built; also the one-step presets of decision 91 and the CBSE plan of decision 93)
   A change asked for in a Phase 1b review is made on its branch and carried forward into the later ones.
 - **Phase 1b exit criteria**, checked 06/12/2026:
   - **Sign-up to a configured, branded workspace:** sign-up, approval, profile, branding, legal entities, academic year and the setup wizard each have a browser journey. No single demo script runs them end to end. The product owner walks it at review.
@@ -22,9 +22,19 @@ _Last updated: 06/12/2026_
 - **Running it locally:** [docs/LOCAL_SETUP.md](LOCAL_SETUP.md), written 06/12/2026. A development database seeded before Phase 1b needs `php artisan migrate`, `php artisan access:sync` and `php artisan db:seed` to get academic years, classes and the calendar.
 - **Nothing is pushed.** All work is committed locally on the five branches above.
 - **Next:**
-  1. The product owner reviews Phase 1b and Phase 2 M1 against the plan, M2 part A, and the presets of decision 91.
+  1. The product owner reviews Phase 1b and Phase 2 M1 against the plan, M2 part A, the presets of decision 91 and the CBSE plan of decision 93.
   2. Make any changes the reviews ask for, on the branch they concern, and carry them forward.
   3. On "go ahead": M2 part B, the rest of each year's enrollment (roll numbers, house, each student's subjects and elective choices, batch members, and the history of changes).
+
+### Addition to M1 – the ready-made CBSE plan (decision 93)
+- Asked for on 06/12/2026, for a school with no earlier year to copy from. Built on `feat/students`.
+- **Subjects of each class** has **Use the CBSE plan**. After a confirmation it fills in the year's list of every class that has none yet:
+  - Pre-primary to Class 8: English, a second language (Hindi or Tamil), from Class 6 a third (Sanskrit or French), Mathematics, Environmental Studies (up to Class 5), Science and Social Science (from Class 6), Art, Physical and Work Education.
+  - Classes 9 and 10: CBSE's own subjects, with Hindi A or B, Tamil, Sanskrit or French; Mathematics Standard or Basic; and a skill subject.
+  - Classes 11 and 12: English Core, and lists for the Science, Commerce and Humanities streams with their elective and fifth-subject choices.
+- Subjects the school lacks are added with their CBSE codes. Lists already there are left alone, so it can be used after copying or typing some classes. Running it again adds nothing.
+- **Left out:** other boards' plans, and streams of other names (such as Vocational).
+- **Tests:** Pest 460 passed (2 new). Larastan and Pint are clean. ESLint is clean. Translations: 1,815 keys in en, ta and hi. Initial JavaScript: 179.6 KB gzip. Playwright: 31 passed. The presets journey now ends with Priya at Chennai using the CBSE plan: only Class 11 and 12 Humanities had no list, and Class 11 Humanities gets History, Political Science, an elective and a fifth subject.
 
 ### Addition to M1 – one-step presets (decision 91)
 - Asked for on 06/12/2026: more of "Add the usual classes", wherever it fits. Built on `feat/students`.
