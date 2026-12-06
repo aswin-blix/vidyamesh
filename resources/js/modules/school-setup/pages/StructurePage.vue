@@ -116,7 +116,7 @@ import { useSessionStore } from '@/stores/session';
 import { confirmAction } from '@/utils/confirm';
 import { notifyError, notifySuccess } from '@/utils/notify';
 
-const LISTS = ['classes', 'streams', 'shifts', 'houses', 'rooms'];
+const LISTS = ['classes', 'streams', 'shifts', 'houses', 'rooms', 'subjects'];
 
 function fieldErrors(error, fallback) {
     const errors = error.response?.data?.errors;
@@ -126,7 +126,7 @@ function fieldErrors(error, fallback) {
 
 /**
  * Settings → Classes and rooms: the school's own lists for its academic structure
- * (decision 85): classes, streams, shifts, houses and rooms. Nothing is deleted; an item is
+ * (decision 85): classes, streams, shifts, houses, rooms and subjects. Nothing is deleted; an item is
  * archived and can be brought back.
  */
 export default {
@@ -175,6 +175,13 @@ export default {
                     { key: 'kind', required: true, options: options(['classroom', 'lab', 'hall'], 'structure.kinds') },
                     { key: 'capacity', type: 'number' },
                 ],
+                subjects: [
+                    { key: 'name', required: true, maxlength: 80 },
+                    { key: 'name_local', maxlength: 80, hint: 'structure.subjects.localHint' },
+                    { key: 'code', maxlength: 10 },
+                    { key: 'board_code', maxlength: 10, hint: 'structure.subjects.boardHint' },
+                    { key: 'kind', required: true, options: options(['scholastic', 'language', 'co_scholastic', 'activity'], 'structure.subjectKinds') },
+                ],
             }[this.tab];
         },
         columns() {
@@ -184,6 +191,7 @@ export default {
                 shifts: ['name', 'starts_at', 'ends_at', 'attendance_cutoff_at'],
                 houses: ['name', 'colour'],
                 rooms: ['name', 'kind', 'capacity'],
+                subjects: ['name', 'name_local', 'code', 'kind'],
             }[this.tab];
         },
         nextClassOptions() {
@@ -207,7 +215,7 @@ export default {
         show(column, item) {
             const value = item[column];
             if (column === 'stage') return this.$t(`structure.stages.${value}`);
-            if (column === 'kind') return this.$t(`structure.kinds.${value}`);
+            if (column === 'kind') return this.$t(this.tab === 'subjects' ? `structure.subjectKinds.${value}` : `structure.kinds.${value}`);
             if (column === 'next_class_id') return item.next_class_name || '—';
             return value === null || value === '' ? '—' : value;
         },
@@ -231,6 +239,7 @@ export default {
             const values = Object.fromEntries(this.fields.map((f) => [f.key, item ? (item[f.key] ?? '') : '']));
             if (!item && this.tab === 'houses') values.colour = '#1976d2';
             if (!item && this.tab === 'rooms') values.kind = 'classroom';
+            if (!item && this.tab === 'subjects') values.kind = 'scholastic';
             this.form = { id: item?.id ?? null, savedName: item?.name, values };
         },
         async save() {

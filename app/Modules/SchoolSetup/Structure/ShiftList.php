@@ -63,6 +63,6 @@ final class ShiftList extends StructureList
     {
         $item instanceof Shift || throw new LogicException('Not a Shift.');
 
-        return SectionUse::reason('shift_id', $item->id);
+        return StructureUse::reason('shift_id', $item->id);
     }
 }

@@ -84,7 +84,7 @@ final class ClassList extends StructureList
             return (string) __('school_setup.structure.class_promotes_here', ['class' => $earlier->name]);
         }
 
-        return SectionUse::reason('school_class_id', $item->id);
+        return StructureUse::reason('school_class_id', $item->id);
     }
 
     public function sort(Collection $items): Collection

@@ -46,6 +46,6 @@ final class StreamList extends StructureList
     {
         $item instanceof Stream || throw new LogicException('Not a Stream.');
 
-        return SectionUse::reason('stream_id', $item->id);
+        return StructureUse::reason('stream_id', $item->id);
     }
 }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\SchoolSetup\Http\Controllers\AcademicYearController;
+use App\Modules\SchoolSetup\Http\Controllers\ClassSubjectController;
 use App\Modules\SchoolSetup\Http\Controllers\LegalEntityController;
 use App\Modules\SchoolSetup\Http\Controllers\SchoolProfileController;
 use App\Modules\SchoolSetup\Http\Controllers\SectionController;
@@ -74,6 +75,15 @@ Route::middleware('tenant')->group(function () {
         Route::middleware('can:school.structure.archive')->group(function () {
             Route::post('/sections/{section}/archive', [SectionController::class, 'archive'])->name('archive');
             Route::post('/sections/{section}/restore', [SectionController::class, 'restore'])->name('restore');
+        });
+    });
+
+    // The subjects of each class in a year (decision 85).
+    Route::middleware(['auth:sanctum', 'member'])->name('class-subjects.')->group(function () {
+        Route::get('/class-subjects', [ClassSubjectController::class, 'index'])->middleware('can:school.structure.view')->name('index');
+        Route::middleware('can:school.structure.manage')->group(function () {
+            Route::put('/academic-years/{year}/class-subjects', [ClassSubjectController::class, 'update'])->name('update');
+            Route::post('/academic-years/{year}/class-subjects/copy', [ClassSubjectController::class, 'copy'])->name('copy');
         });
     });
 

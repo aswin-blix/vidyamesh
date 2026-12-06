@@ -67,6 +67,10 @@ final class SaveStructureItem
         $others = $list->model()::query()->whereNull('archived_at')->when($item->exists, fn ($q) => $q->whereKeyNot($item->getKey()))->get();
         foreach ($list->unique() as $column) {
             $value = mb_strtolower((string) ($attributes[$column] ?? ''));
+            if ($value === '') {
+                // An optional code left empty clashes with nothing.
+                continue;
+            }
             if ($others->contains(fn (Model $o) => mb_strtolower((string) $o->getAttribute($column)) === $value)) {
                 throw ValidationException::withMessages([$column => __("school_setup.structure.taken.{$column}", ['value' => $attributes[$column]])]);
             }

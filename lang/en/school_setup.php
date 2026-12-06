@@ -64,4 +64,13 @@ return [
         'in_use' => ':section of :year uses it. Archive or change that section first.',
         'copy_same_year' => 'Choose another year to copy from.',
     ],
+    // The subjects of each class in a year (decision 85).
+    'subjects' => [
+        'label' => ':class, :year',
+        'repeated' => 'Each subject once.',
+        'group_too_small' => 'The group “:group” has one subject. A group is a choice, so give it two or more, or leave the group empty.',
+        'in_a_stream' => ':subject is already a stream subject of this class. Take it off the stream first.',
+        'whole_class' => 'The whole class already takes :subject.',
+        'in_use' => ':class takes :subject in :year. Take it off the class first.',
+    ],
 ];

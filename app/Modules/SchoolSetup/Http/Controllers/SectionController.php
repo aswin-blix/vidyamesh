@@ -8,6 +8,7 @@ use App\Modules\SchoolSetup\Actions\SaveSections;
 use App\Modules\SchoolSetup\Http\Requests\AddSectionsRequest;
 use App\Modules\SchoolSetup\Http\Requests\CopySectionsRequest;
 use App\Modules\SchoolSetup\Http\Requests\UpdateSectionRequest;
+use App\Modules\SchoolSetup\Http\YearChoice;
 use App\Modules\SchoolSetup\Models\AcademicYear;
 use App\Modules\SchoolSetup\Models\Section;
 use App\Modules\SchoolSetup\Structure\Mediums;
@@ -27,10 +28,8 @@ class SectionController
      */
     public function index(Request $request): JsonResponse
     {
-        $years = AcademicYear::query()->orderByDesc('starts_on')->get();
-        $chosen = $request->filled('year')
-            ? ($years->firstWhere('ulid', (string) $request->query('year')) ?? abort(404))
-            : ($years->firstWhere('is_current', true) ?? $years->first());
+        $choice = YearChoice::from($request);
+        $chosen = $choice->chosen;
         $sections = $chosen === null ? collect() : Section::query()->with(Section::WITH)->where('academic_year_id', $chosen->id)->get()
             ->sortBy([
                 fn (Section $a, Section $b) => $a->schoolClass->level <=> $b->schoolClass->level,
@@ -41,11 +40,7 @@ class SectionController
 
         return response()->json([
             'data' => $sections->map(fn (Section $s) => $this->section($s))->all(),
-            'meta' => [
-                'year' => $chosen?->ulid,
-                'years' => $years->map(fn (AcademicYear $y) => ['id' => $y->ulid, 'name' => $y->name, 'status' => $y->status->value, 'is_current' => $y->is_current])->all(),
-                'mediums' => Mediums::CODES,
-            ],
+            'meta' => [...$choice->meta(), 'mediums' => Mediums::CODES],
         ]);
     }
 

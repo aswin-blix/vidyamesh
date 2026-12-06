@@ -52,6 +52,6 @@ final class RoomList extends StructureList
     {
         $item instanceof Room || throw new LogicException('Not a Room.');
 
-        return SectionUse::reason('room_id', $item->id);
+        return StructureUse::reason('room_id', $item->id);
     }
 }

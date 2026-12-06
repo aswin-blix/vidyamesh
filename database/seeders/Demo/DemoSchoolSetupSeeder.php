@@ -8,8 +8,10 @@ use App\Modules\SchoolSetup\Enums\BankAccountType;
 use App\Modules\SchoolSetup\Enums\ClassStage;
 use App\Modules\SchoolSetup\Enums\LegalEntityKind;
 use App\Modules\SchoolSetup\Enums\RoomKind;
+use App\Modules\SchoolSetup\Enums\SubjectKind;
 use App\Modules\SchoolSetup\Models\AcademicYear;
 use App\Modules\SchoolSetup\Models\BankAccount;
+use App\Modules\SchoolSetup\Models\ClassSubject;
 use App\Modules\SchoolSetup\Models\House;
 use App\Modules\SchoolSetup\Models\LegalEntity;
 use App\Modules\SchoolSetup\Models\Room;
@@ -17,6 +19,7 @@ use App\Modules\SchoolSetup\Models\SchoolClass;
 use App\Modules\SchoolSetup\Models\Section;
 use App\Modules\SchoolSetup\Models\Shift;
 use App\Modules\SchoolSetup\Models\Stream;
+use App\Modules\SchoolSetup\Models\Subject;
 use App\Modules\SchoolSetup\Structure\ClassPresets;
 use App\Platform\Tenancy\Models\Organization;
 use App\Platform\Tenancy\Models\School;
@@ -137,6 +140,56 @@ class DemoSchoolSetupSeeder extends Seeder
         Room::query()->create(['name' => 'Assembly Hall', 'kind' => RoomKind::Hall, 'capacity' => 600]);
 
         $this->sections($senior);
+        $this->subjects($senior);
+    }
+
+    /**
+     * Subjects as a Tamil Nadu school runs them, and what each class takes this year: English,
+     * Tamil or Hindi as the second language, Mathematics, Science and Social Science to Class 10;
+     * in 11 and 12, English and a language for all, then each stream's own with an elective.
+     */
+    private function subjects(bool $senior): void
+    {
+        $subjects = [];
+        foreach ([
+            ['English', 'ENG', '184', SubjectKind::Language, null], ['Tamil', 'TAM', null, SubjectKind::Language, 'தமிழ்'],
+            ['Hindi', 'HIN', '085', SubjectKind::Language, 'हिंदी'], ['Mathematics', 'MAT', '041', SubjectKind::Scholastic, 'கணிதம்'],
+            ['Science', 'SCI', '086', SubjectKind::Scholastic, 'அறிவியல்'], ['Social Science', 'SST', '087', SubjectKind::Scholastic, 'சமூக அறிவியல்'],
+            ['Physics', 'PHY', '042', SubjectKind::Scholastic, null], ['Chemistry', 'CHE', '043', SubjectKind::Scholastic, null],
+            ['Biology', 'BIO', '044', SubjectKind::Scholastic, null], ['Computer Science', 'CSC', '083', SubjectKind::Scholastic, null],
+            ['Accountancy', 'ACC', '055', SubjectKind::Scholastic, null], ['Business Studies', 'BST', '054', SubjectKind::Scholastic, null],
+            ['Economics', 'ECO', '030', SubjectKind::Scholastic, null], ['Physical Education', 'PED', null, SubjectKind::CoScholastic, null],
+            ['Art Education', 'ART', null, SubjectKind::CoScholastic, null],
+        ] as [$name, $code, $board, $kind, $local]) {
+            $subjects[$name] = Subject::query()->create(['name' => $name, 'code' => $code, 'board_code' => $board, 'kind' => $kind, 'name_local' => $local]);
+        }
+
+        $year = AcademicYear::query()->where('is_current', true)->firstOrFail();
+        $take = function (SchoolClass $class, ?Stream $stream, array $list) use ($year, $subjects) {
+            foreach (array_values($list) as $order => $item) {
+                [$name, $group, $periods] = [...(array) $item, null, null];
+                ClassSubject::query()->create([
+                    'academic_year_id' => $year->id, 'school_class_id' => $class->id, 'stream_id' => $stream?->id,
+                    'subject_id' => $subjects[$name]->id, 'elective_group' => $group, 'periods_per_week' => $periods, 'sort_order' => $order,
+                ]);
+            }
+        };
+        $language = fn (string $group) => [['Tamil', $group, 6], ['Hindi', $group, 6]];
+
+        foreach (SchoolClass::query()->orderBy('level')->get() as $class) {
+            match (true) {
+                $class->level <= 0 => $take($class, null, [['English', null, 8], ['Tamil', null, 6], ['Mathematics', null, 6], 'Art Education']),
+                $class->level <= 10 => $take($class, null, [['English', null, 7], ...$language('Second language'), ['Mathematics', null, 7], ['Science', null, 6], ['Social Science', null, 5], 'Physical Education']),
+                default => $take($class, null, [['English', null, 5], ...$language('Language')]),
+            };
+            if ($class->level > 10) {
+                foreach (Stream::query()->whereIn('code', ['SCI', 'COM'])->get() as $stream) {
+                    $take($class, $stream, $stream->code === 'SCI'
+                        ? [['Physics', null, 7], ['Chemistry', null, 7], ['Mathematics', null, 7], ['Biology', 'Elective', 7], ['Computer Science', 'Elective', 7]]
+                        : [['Accountancy', null, 7], ['Business Studies', null, 7], ['Economics', null, 7], ['Mathematics', 'Elective', 7], ['Computer Science', 'Elective', 7]]);
+                }
+            }
+        }
     }
 
     /**

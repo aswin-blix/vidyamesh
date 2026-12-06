@@ -58,3 +58,20 @@ export async function restoreSection(id) {
 export async function copySections(year, from) {
     return (await client.post(`/academic-years/${year}/sections/copy`, { from })).data.data;
 }
+
+/** The subjects of each class in a year (decision 85), with the school's years in `meta`. */
+export async function fetchClassSubjects(year = null) {
+    return (await client.get('/class-subjects', { params: year ? { year } : {} })).data;
+}
+
+/**
+ * Sets a class's (or a stream's) whole list of subjects, in order:
+ * { school_class_id, stream_id, subjects: [{ subject_id, elective_group, periods_per_week }] }.
+ */
+export async function saveClassSubjects(year, list) {
+    return (await client.put(`/academic-years/${year}/class-subjects`, list)).data.data;
+}
+
+export async function copyClassSubjects(year, from) {
+    return (await client.post(`/academic-years/${year}/class-subjects/copy`, { from })).data.data;
+}
