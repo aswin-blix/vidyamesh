@@ -174,15 +174,15 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 **Goal:** a school moves its data in from Excel.
 
 ### M1 – Academic structure _(decision 85: parts A to E)_
-- [x] Academic years and terms; classes, sections (shift, medium), streams, houses, batches, rooms _(academic years and terms built in Phase 1b, decision 81; classes, streams, shifts, houses and rooms in part A, sections in part B (decision 86), batches in part D (decision 88); who is in each batch comes with enrollments, M2)_
-- [x] Subjects, class-subject mapping, language and elective groups _(decision 87, part C; each student's own choice comes with enrollments, M2)_
+- [x] Academic years and terms; classes, sections (shift, medium), streams, houses, batches, rooms _(academic years and terms built in Phase 1b, decision 81; classes, streams, shifts, houses and rooms in part A, sections in part B (decision 86), batches in part D (decision 88); who is in each batch with enrollments, M2 part B (decision 92))_
+- [x] Subjects, class-subject mapping, language and elective groups _(decision 87, part C; each student's own choice with enrollments, M2 part B, decision 92)_
 - [x] School calendar: holidays and working days _(decision 89, part E: weekly offs, holidays, extra working days, events and sudden closures for the school or some classes, and the working days of the year and each term; telling parents of a closure comes with guardians, M2)_
 - _Addition (decision 91, asked for 06/12/2026): one-step presets beside "Add the usual classes": the usual streams, houses and subjects, a numbered run of rooms, and the holidays of the same date every year._
 - _Addition (decision 93, asked for 06/12/2026): a ready-made CBSE plan of every class's subjects, for a school with no earlier year to copy from._
 
 ### M2 – Students and guardians _(decision 90: parts A to E)_
 - [ ] Student profile with custom fields, documents, medical (encrypted) _(part A: the profile, photo and custom fields; documents and medical in part D)_
-- [ ] Enrollment per academic year; admission number; per-student subject selection _(part A: admission into a section of a year, the admission number series and Settings → Number series; roll number, house, subjects and batches in part B)_
+- [x] Enrollment per academic year; admission number; per-student subject selection _(part A: admission into a section of a year, the admission number series and Settings → Number series; part B (decision 92): roll numbers, houses, each student's subject choices, batch members, moving section and the history, on Class lists and the student's page)_
 - [ ] Guardians, siblings, family view, authorized pickup
 - [ ] Search and filters; bulk update
 

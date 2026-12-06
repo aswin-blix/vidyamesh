@@ -3,7 +3,7 @@
 _Last updated: 06/12/2026_
 
 ## Current phase
-**Phase 2 – School Setup & People**, M1 (academic structure) is built and M2 (students and guardians) has begun. The product owner asked to start Phase 2 before reviewing Phase 1b (decision 85), so Phase 1b's review is still to come and Phase 2 is built on top of its branches. M1 was built in parts A to E (decision 85) and waits for review. M2 is built in parts (decision 90): **A** (students: profile, admission into a section, admission numbers, photo, custom fields, built), B (roll numbers, houses, subjects and batches of each student), C (guardians, families, siblings), D (pickup persons, medical, documents, full Aadhaar, closure messages), E (search, bulk update, export, corrections through approval).
+**Phase 2 – School Setup & People**, M1 (academic structure) is built and M2 (students and guardians) has begun. The product owner asked to start Phase 2 before reviewing Phase 1b (decision 85), so Phase 1b's review is still to come and Phase 2 is built on top of its branches. M1 was built in parts A to E (decision 85) and waits for review. M2 is built in parts (decision 90): **A** (students: profile, admission into a section, admission numbers, photo, custom fields, built), **B** (roll numbers, houses, subjects and batches of each student, built), C (guardians, families, siblings), D (pickup persons, medical, documents, full Aadhaar, closure messages), E (search, bulk update, export, corrections through approval).
 
 ### Where to pick up (06/12/2026)
 - Six branches, each taken from the one before. Review and merge them to `main` in this order:
@@ -12,7 +12,7 @@ _Last updated: 06/12/2026_
   3. `feat/setup-wizard` (M4 part D)
   4. `feat/import-export` (M4 part F)
   5. `feat/academic-structure` (Phase 2 M1, built: parts A to E)
-  6. `feat/students` (Phase 2 M2, part A built; also the one-step presets of decision 91 and the CBSE plan of decision 93)
+  6. `feat/students` (Phase 2 M2, parts A and B built; also the one-step presets of decision 91 and the CBSE plan of decision 93)
   A change asked for in a Phase 1b review is made on its branch and carried forward into the later ones.
 - **Phase 1b exit criteria**, checked 06/12/2026:
   - **Sign-up to a configured, branded workspace:** sign-up, approval, profile, branding, legal entities, academic year and the setup wizard each have a browser journey. No single demo script runs them end to end. The product owner walks it at review.
@@ -22,9 +22,28 @@ _Last updated: 06/12/2026_
 - **Running it locally:** [docs/LOCAL_SETUP.md](LOCAL_SETUP.md), written 06/12/2026. A development database seeded before Phase 1b needs `php artisan migrate`, `php artisan access:sync` and `php artisan db:seed` to get academic years, classes and the calendar.
 - **Nothing is pushed.** All work is committed locally on the five branches above.
 - **Next:**
-  1. The product owner reviews Phase 1b and Phase 2 M1 against the plan, M2 part A, the presets of decision 91 and the CBSE plan of decision 93.
+  1. The product owner reviews Phase 1b and Phase 2 M1 against the plan, M2 parts A and B, the presets of decision 91 and the CBSE plan of decision 93.
   2. Make any changes the reviews ask for, on the branch they concern, and carry them forward.
-  3. On "go ahead": M2 part B, the rest of each year's enrollment (roll numbers, house, each student's subjects and elective choices, batch members, and the history of changes).
+  3. On "go ahead": M2 part C, the Guardians module (guardians, their link to students, families and siblings, the family view, matching by mobile number with unlink).
+
+### Phase 2 M2 part B – class lists (decision 92)
+- **Class lists** (new, in the menu under Students) shows one year's sections with how many students have a roll number, a house and their subject choices ("12 of 13"), and the year's batches with how many members.
+- **A section's page** lists its students by roll number, with house and a column for each choice group (such as Second language).
+  - **Number the roll:** by name, girls first, boys first, or by admission number. Every student gets 1 onward; numbers given before are replaced.
+  - **Fill in houses:** each student without a house gets the one with the fewest of their gender in the section, then in the year, so houses stay even.
+  - **Choices:** pick each student's subject in each group and **Save choices**; only what changed is sent.
+- **A batch's page** (also linked from Settings → Batches) lists its members.
+  - **Add everyone who takes Hindi** for a language or elective batch; **Add students** section by section, with those who take the subject ticked and the others marked.
+  - **Take out** a student. A language or elective batch refuses a student who does not take its subject.
+- **A student's page** has a **This year** card: section, roll number, house, subjects (with any choice still to make), batches, and the **history of changes** (who, when, why).
+  - **Change:** roll number, house, choices and batches. Changing a choice takes the student out of the batch for the old subject.
+  - **Move to another section** of the same class: a date and a reason; the roll number is emptied.
+- **The student list** shows the roll number and, for one section, sorts by it.
+- **Who may change:** Principal, Vice Principal and School Admin (`students.enrollment.edit`); everyone who sees students sees the lists. Nothing in a closed year changes, and the database refuses it too.
+- **Demo data:** every section of Chennai and Madurai is numbered with houses and choices, except Chennai's Class 6 B, left for trying by hand.
+- **Data model:** `enrollment_subjects` holds only choices, by group; `batch_students` holds every batch's members (not a batch_id on the subject row, as document 04 first had: clubs are not subjects); `enrollment_events` is the history and can't be changed. Documents 04 and 08 are updated.
+- **Tests:** Pest 464 passed (4 new, plus the demo data check). Larastan and Pint are clean. ESLint is clean. Translations: 1,907 keys in en, ta and hi. Initial JavaScript: 184.3 KB gzip. Playwright: 32 passed. New journey: Priya at Chennai numbers Class 6 B girls first, fills in houses, gives roll number 1 Hindi, adds her to the Class 6-8 Hindi batch (only she is ticked from 6 B), changes her roll number to 14 (shown in her history), and moves a Class 7 A student to 7 B for a reason.
+- **Development database:** run `php artisan migrate` and `php artisan access:sync`; run `php artisan db:seed` on a fresh database to get the class lists in the demo data.
 
 ### Addition to M1 – the ready-made CBSE plan (decision 93)
 - Asked for on 06/12/2026, for a school with no earlier year to copy from. Built on `feat/students`.
