@@ -75,3 +75,29 @@ export async function saveClassSubjects(year, list) {
 export async function copyClassSubjects(year, from) {
     return (await client.post(`/academic-years/${year}/class-subjects/copy`, { from })).data.data;
 }
+
+/** The batches of a year (decision 85), with the school's years in `meta`. */
+export async function fetchBatches(year = null) {
+    return (await client.get('/batches', { params: year ? { year } : {} })).data;
+}
+
+/** { name, kind, subject_id }; a language or elective batch needs a subject. */
+export async function addBatch(year, batch) {
+    return (await client.post(`/academic-years/${year}/batches`, batch)).data.data;
+}
+
+export async function updateBatch(id, batch) {
+    return (await client.put(`/batches/${id}`, batch)).data.data;
+}
+
+export async function archiveBatch(id) {
+    return (await client.post(`/batches/${id}/archive`)).data.data;
+}
+
+export async function restoreBatch(id) {
+    return (await client.post(`/batches/${id}/restore`)).data.data;
+}
+
+export async function copyBatches(year, from) {
+    return (await client.post(`/academic-years/${year}/batches/copy`, { from })).data.data;
+}

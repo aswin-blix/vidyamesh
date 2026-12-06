@@ -3,12 +3,13 @@
 namespace App\Modules\SchoolSetup\Structure;
 
 use App\Modules\SchoolSetup\Enums\AcademicYearStatus;
+use App\Modules\SchoolSetup\Models\Batch;
 use App\Modules\SchoolSetup\Models\ClassSubject;
 use App\Modules\SchoolSetup\Models\Section;
 
 /**
- * Whether a year not yet closed uses a class, stream, shift, room or subject, in a section or
- * among a class's subjects (decision 85). What a closed year used stays in its records, so it
+ * Whether a year not yet closed uses a class, stream, shift, room or subject, in a section,
+ * among a class's subjects or in a batch (decision 85). What a closed year used stays in its records, so it
  * does not stop archiving.
  */
 final class StructureUse
@@ -31,6 +32,13 @@ final class StructureUse
                 $class = trim("{$taken->schoolClass->name} {$taken->stream?->name}");
 
                 return (string) __('school_setup.subjects.in_use', ['class' => $class, 'subject' => $taken->subject->name, 'year' => $taken->academicYear->name]);
+            }
+        }
+
+        if ($column === 'subject_id') {
+            $batch = Batch::query()->active()->with(Batch::WITH)->where('subject_id', $id)->whereHas('academicYear', $open)->orderBy('id')->first();
+            if ($batch !== null) {
+                return (string) __('school_setup.batches.in_use', ['batch' => $batch->name, 'year' => $batch->academicYear->name]);
             }
         }
 

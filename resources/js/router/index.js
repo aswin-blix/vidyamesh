@@ -83,6 +83,13 @@ const appRoutes = [
         meta: { title: 'nav.classSubjects', parent: 'home', nav: { icon: 'checklist', order: 86.7 }, permission: 'school.structure.view' },
     },
     {
+        // The batches of each academic year (decision 85).
+        path: 'settings/batches',
+        name: 'batches',
+        component: () => import('@/modules/school-setup/pages/BatchesPage.vue'),
+        meta: { title: 'nav.batches', parent: 'home', nav: { icon: 'layers', order: 86.8 }, permission: 'school.structure.view' },
+    },
+    {
         // The school's own choice of modules (decision 80). Off until the first optional module exists.
         path: 'settings/modules',
         name: 'modules',

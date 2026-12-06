@@ -5,12 +5,14 @@ namespace Database\Seeders\Demo;
 use App\Modules\SchoolSetup\Enums\AcademicYearStatus;
 use App\Modules\SchoolSetup\Enums\AccountingBasis;
 use App\Modules\SchoolSetup\Enums\BankAccountType;
+use App\Modules\SchoolSetup\Enums\BatchKind;
 use App\Modules\SchoolSetup\Enums\ClassStage;
 use App\Modules\SchoolSetup\Enums\LegalEntityKind;
 use App\Modules\SchoolSetup\Enums\RoomKind;
 use App\Modules\SchoolSetup\Enums\SubjectKind;
 use App\Modules\SchoolSetup\Models\AcademicYear;
 use App\Modules\SchoolSetup\Models\BankAccount;
+use App\Modules\SchoolSetup\Models\Batch;
 use App\Modules\SchoolSetup\Models\ClassSubject;
 use App\Modules\SchoolSetup\Models\House;
 use App\Modules\SchoolSetup\Models\LegalEntity;
@@ -141,6 +143,25 @@ class DemoSchoolSetupSeeder extends Seeder
 
         $this->sections($senior);
         $this->subjects($senior);
+        $this->batches($senior);
+    }
+
+    /**
+     * This year's batches: second-language groups that meet apart from their sections, a
+     * remedial class, two clubs and, in Chennai, a foundation class for the entrance tests.
+     */
+    private function batches(bool $senior): void
+    {
+        $year = AcademicYear::query()->where('is_current', true)->firstOrFail();
+        $subject = fn (string $name) => Subject::query()->where('name', $name)->value('id');
+        $batches = [
+            ['Class 6-8 Hindi', BatchKind::Language, 'Hindi'], ['Class 6-8 Tamil', BatchKind::Language, 'Tamil'],
+            ['Class 9 Maths Remedial', BatchKind::Remedial, 'Mathematics'], ['Eco Club', BatchKind::Club, null], ['Junior Robotics Club', BatchKind::Club, null],
+            ...($senior ? [['NEET Foundation 9-10', BatchKind::Foundation, 'Biology']] : []),
+        ];
+        foreach ($batches as [$name, $kind, $about]) {
+            Batch::query()->create(['academic_year_id' => $year->id, 'name' => $name, 'kind' => $kind, 'subject_id' => $about === null ? null : $subject($about)]);
+        }
     }
 
     /**

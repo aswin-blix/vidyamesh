@@ -73,4 +73,10 @@ return [
         'whole_class' => 'The whole class already takes :subject.',
         'in_use' => ':class takes :subject in :year. Take it off the class first.',
     ],
+    // The batches of each academic year (decision 85).
+    'batches' => [
+        'subject_needed' => 'A language or elective batch needs its subject. Choose it.',
+        'name_taken' => 'This year already has a batch called “:name”.',
+        'in_use' => 'The batch :batch of :year is for this subject. Archive or change the batch first.',
+    ],
 ];

@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\SchoolSetup\Http\Controllers\AcademicYearController;
+use App\Modules\SchoolSetup\Http\Controllers\BatchController;
 use App\Modules\SchoolSetup\Http\Controllers\ClassSubjectController;
 use App\Modules\SchoolSetup\Http\Controllers\LegalEntityController;
 use App\Modules\SchoolSetup\Http\Controllers\SchoolProfileController;
@@ -84,6 +85,20 @@ Route::middleware('tenant')->group(function () {
         Route::middleware('can:school.structure.manage')->group(function () {
             Route::put('/academic-years/{year}/class-subjects', [ClassSubjectController::class, 'update'])->name('update');
             Route::post('/academic-years/{year}/class-subjects/copy', [ClassSubjectController::class, 'copy'])->name('copy');
+        });
+    });
+
+    // The batches of each academic year (decision 85).
+    Route::middleware(['auth:sanctum', 'member'])->name('batches.')->group(function () {
+        Route::get('/batches', [BatchController::class, 'index'])->middleware('can:school.structure.view')->name('index');
+        Route::middleware('can:school.structure.manage')->group(function () {
+            Route::post('/academic-years/{year}/batches', [BatchController::class, 'store'])->name('store');
+            Route::post('/academic-years/{year}/batches/copy', [BatchController::class, 'copy'])->name('copy');
+            Route::put('/batches/{batch}', [BatchController::class, 'update'])->name('update');
+        });
+        Route::middleware('can:school.structure.archive')->group(function () {
+            Route::post('/batches/{batch}/archive', [BatchController::class, 'archive'])->name('archive');
+            Route::post('/batches/{batch}/restore', [BatchController::class, 'restore'])->name('restore');
         });
     });
 
