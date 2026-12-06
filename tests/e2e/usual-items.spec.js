@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { signInWithPassword } from './support/helpers.js';
 
-test('the school admin ticks the usual houses and streams, adds a run of rooms and the usual holidays, and what the school has is left alone', async ({ page }) => {
-    // Chennai's demo school already has Tagore house, Science, Commerce and Humanities, Rooms 101 to 114, and most national days.
+test('the school admin ticks the usual houses, streams, shifts and CBSE subjects, adds a run of rooms and the usual holidays, and what the school has is left alone', async ({ page }) => {
+    // Chennai's demo school already has Tagore house, Science, Commerce and Humanities, a Regular shift, Tamil without a board code,
+    // Rooms 101 to 114, and most national days.
     await signInWithPassword(page, 'sri-vidya-chennai', 'priya@srividya.example');
     const nav = page.getByRole('complementary', { name: 'Main menu' });
     await nav.getByRole('link', { name: 'Classes and rooms' }).click();
@@ -26,6 +27,26 @@ test('the school admin ticks the usual houses and streams, adds a run of rooms a
     await dialog.getByRole('button', { name: 'Add 1' }).click();
     await expect(page.getByText('1 stream added.')).toBeVisible();
     await expect(page.getByRole('row', { name: 'Vocational VOC' })).toBeVisible();
+
+    await page.getByRole('tab', { name: 'Shifts' }).click();
+    await page.getByRole('button', { name: 'Add the usual shifts' }).click();
+    await expect(dialog.getByRole('checkbox', { name: /^Regular/ })).toBeDisabled();
+    await dialog.getByRole('checkbox', { name: /^Full day 09:00 – 16:20/ }).check();
+    await dialog.getByRole('button', { name: 'Add 1' }).click();
+    await expect(page.getByText('1 shift added.')).toBeVisible();
+    await expect(page.getByRole('row', { name: /^Full day 09:00 16:20/ })).toBeVisible();
+
+    // CBSE's names and codes: Tamil is there without a board code, so it gets CBSE's.
+    await page.getByRole('tab', { name: 'Subjects' }).click();
+    await page.getByRole('button', { name: 'Add the usual subjects' }).click();
+    await dialog.getByLabel('Board').selectOption({ label: 'CBSE, with subject codes' });
+    await expect(dialog.getByRole('group', { name: 'Classes 9 and 10' })).toBeVisible();
+    await expect(dialog.getByRole('checkbox', { name: /^Tamil TAM · board code 006 Gets the board code/ })).toBeEnabled();
+    await dialog.getByRole('checkbox', { name: /^Tamil TAM/ }).check();
+    await dialog.getByRole('checkbox', { name: /^Information Technology/ }).check();
+    await dialog.getByRole('button', { name: 'Add 2' }).click();
+    await expect(page.getByText('1 subject added. 1 subject given its board code.')).toBeVisible();
+    await expect(page.getByRole('row', { name: /^Information Technology — IT/ })).toBeVisible();
 
     // Rooms 113 and 114 are there already; 115 and 116 are new.
     await page.getByRole('tab', { name: 'Rooms' }).click();

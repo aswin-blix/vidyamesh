@@ -18,7 +18,7 @@ it('offers the usual streams, houses and subjects, marks those the school has, a
     $priya->post('/api/v1/structure/streams', ['name' => 'science', 'code' => 'S'])->assertCreated();
     $priya->post('/api/v1/structure/subjects', ['name' => 'Maths', 'code' => 'mat', 'kind' => 'scholastic'])->assertCreated();
 
-    $streams = collect($priya->get('/api/v1/structure/streams')->assertOk()->json('meta.usual'))->keyBy('key');
+    $streams = collect($priya->get('/api/v1/structure/streams')->assertOk()->json('meta.usual.0.items'))->keyBy('key');
     expect($streams->keys()->all())->toBe(['science', 'commerce', 'humanities', 'vocational'])
         ->and($streams['science']['taken'])->toBeTrue()
         ->and($streams['commerce'])->toMatchArray(['name' => 'Commerce', 'code' => 'COM', 'taken' => false]);
@@ -33,7 +33,7 @@ it('offers the usual streams, houses and subjects, marks those the school has, a
         ->and($houses->json('data.0'))->toMatchArray(['name' => 'Tagore', 'colour' => '#6a1b9a']);
 
     // The school's own "Maths" has the code MAT, so the usual Mathematics is taken by its code.
-    $subjects = collect($priya->get('/api/v1/structure/subjects')->json('meta.usual'))->keyBy('key');
+    $subjects = collect($priya->get('/api/v1/structure/subjects')->json('meta.usual.0.items'))->keyBy('key');
     expect($subjects)->toHaveCount(31)
         ->and($subjects['mathematics']['taken'])->toBeTrue()
         ->and($subjects['tamil'])->toMatchArray(['name' => 'Tamil', 'code' => 'TAM', 'kind' => 'language', 'taken' => false]);
@@ -44,13 +44,56 @@ it('offers the usual streams, houses and subjects, marks those the school has, a
     // Only the list's own keys, and only lists that have usual items.
     $priya->post('/api/v1/structure/streams/usual', ['keys' => ['tamil']])->assertStatus(422)->assertJsonValidationErrors('keys.0');
     $priya->post('/api/v1/structure/streams/usual', ['keys' => []])->assertStatus(422)->assertJsonValidationErrors('keys');
-    // Shifts have no usual items: the address is not one.
-    $priya->post('/api/v1/structure/shifts/usual', ['keys' => ['morning']])->assertStatus(405);
-    expect($priya->get('/api/v1/structure/shifts')->json('meta'))->toBe([]);
+    $priya->post('/api/v1/structure/streams/usual', ['set' => 'cbse', 'keys' => ['science']])->assertStatus(422)->assertJsonValidationErrors('set');
+    // Rooms have no usual items (a numbered run instead): the address is not one.
+    $priya->post('/api/v1/structure/rooms/usual', ['keys' => ['room']])->assertStatus(405);
+    expect($priya->get('/api/v1/structure/rooms')->json('meta'))->toBe([]);
 
     // Each is audited as if added by hand.
     $events = DB::connection('owner')->table('audit_logs')->whereIn('event', ['school.stream_added', 'school.house_added', 'school.subject_added'])->count();
     expect($events)->toBe(1 + 2 + 2 + 1 + 3);
+});
+
+it('offers common school timings as shifts, with the attendance cut-off left to the school', function () {
+    $priya = $this->signIn(self::HOST_CHENNAI, 'priya@srividya.example');
+    $sets = $priya->get('/api/v1/structure/shifts')->assertOk()->json('meta.usual');
+    expect(array_column($sets, 'key'))->toBe(['general'])
+        ->and(array_column($sets[0]['items'], 'name'))->toBe(['Regular', 'Full day', 'Early', 'Kindergarten', 'Morning', 'Afternoon']);
+
+    $added = $priya->post('/api/v1/structure/shifts/usual', ['keys' => ['regular', 'full_day']])->assertCreated();
+    expect($added->json('data'))->toHaveCount(2)
+        ->and($added->json('data.0'))->toMatchArray(['name' => 'Regular', 'starts_at' => '09:00', 'ends_at' => '15:30', 'attendance_cutoff_at' => null])
+        ->and($added->json('data.1'))->toMatchArray(['name' => 'Full day', 'starts_at' => '09:00', 'ends_at' => '16:20'])
+        ->and($added->json('meta'))->toBe(['added' => 2, 'filled' => 0]);
+});
+
+it('adds CBSE subjects with their codes, and gives a subject of the same name the board code it lacks', function () {
+    $priya = $this->signIn(self::HOST_CHENNAI, 'priya@srividya.example');
+    $priya->post('/api/v1/structure/subjects', ['name' => 'Tamil', 'code' => 'TAM', 'kind' => 'language', 'name_local' => 'தமிழ்'])->assertCreated();
+    $priya->post('/api/v1/structure/subjects', ['name' => 'Physics', 'code' => 'PHY', 'board_code' => '042', 'kind' => 'scholastic'])->assertCreated();
+    // Someone else's subject already has the short code CA.
+    $priya->post('/api/v1/structure/subjects', ['name' => 'Craft', 'code' => 'CA', 'kind' => 'co_scholastic'])->assertCreated();
+
+    $sets = collect($priya->get('/api/v1/structure/subjects')->json('meta.usual'))->keyBy('key');
+    $cbse = collect($sets['cbse']['items'])->keyBy('key');
+    expect($sets->keys()->all())->toBe(['general', 'cbse'])
+        ->and($cbse['cbse_english_ll'])->toMatchArray(['name' => 'English Language and Literature', 'board_code' => '184', 'stage' => 'secondary', 'taken' => false, 'fills' => false])
+        ->and($cbse['cbse_english_core'])->toMatchArray(['board_code' => '301', 'stage' => 'senior_secondary'])
+        ->and($cbse['cbse_tamil'])->toMatchArray(['board_code' => '006', 'taken' => false, 'fills' => true])
+        ->and($cbse['cbse_physics'])->toMatchArray(['taken' => true, 'fills' => false])
+        ->and($cbse['cbse_computer_applications']['taken'])->toBeTrue();
+
+    $done = $priya->post('/api/v1/structure/subjects/usual', ['set' => 'cbse', 'keys' => ['cbse_english_ll', 'cbse_tamil', 'cbse_maths_standard', 'cbse_physics', 'cbse_computer_applications']])->assertCreated();
+    expect($done->json('meta'))->toBe(['added' => 2, 'filled' => 1])
+        ->and(array_column($done->json('data'), 'name'))->toBe(['English Language and Literature', 'Mathematics Standard', 'Tamil'])
+        // Only the board code is filled in; the school's own name in Tamil stays.
+        ->and($done->json('data.2'))->toMatchArray(['code' => 'TAM', 'board_code' => '006', 'name_local' => 'தமிழ்']);
+
+    $log = DB::connection('owner')->table('audit_logs')->where('event', 'school.subject_updated')->sole();
+    expect(json_decode($log->new_values, true))->toEqual(['board_code' => '006']);
+
+    // A general key is not a CBSE one.
+    $priya->post('/api/v1/structure/subjects/usual', ['set' => 'cbse', 'keys' => ['english']])->assertStatus(422)->assertJsonValidationErrors('keys.0');
 });
 
 it('adds a numbered run of rooms, skips the names the school has, and refuses more than fifty', function () {
