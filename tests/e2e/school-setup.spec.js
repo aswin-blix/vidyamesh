@@ -72,3 +72,51 @@ test('the group admin sets the transport company\'s accounting basis and adds it
     await expect(transport.getByRole('cell', { name: 'XXXX9012', exact: true })).toBeVisible();
     await expect(transport.getByRole('cell', { name: 'IOBA0001234', exact: true })).toBeVisible();
 });
+
+test('a principal adds the academic year with its terms, activates it, and it becomes the current year', async ({ page }) => {
+    await signInWithPassword(page, 'bharathi-coimbatore', 'arun@bharathi.example');
+    await page.getByRole('navigation').getByRole('link', { name: 'Academic years' }).click();
+    await expect(page.getByRole('heading', { name: 'Academic years and terms', level: 1 })).toBeVisible();
+    await expect(page.getByText('No academic years yet')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Add academic year' }).first().click();
+    const drawer = page.getByRole('dialog');
+    await drawer.getByLabel('Starts on').fill('01/06/2026');
+    await drawer.getByLabel('Starts on').press('Enter');
+    await drawer.getByLabel('Ends on').fill('30/04/2027');
+    await drawer.getByLabel('Ends on').press('Enter');
+    // The name comes from the dates.
+    await expect(drawer.getByRole('textbox', { name: 'Name', exact: true }).first()).toHaveValue('2026-27');
+
+    const terms = [['Term I', '01/06/2026', '30/09/2026'], ['Term II', '01/10/2026', '31/12/2026'], ['Term III', '02/01/2027', '30/04/2027']];
+    for (const [index, [name, from, to]] of terms.entries()) {
+        await drawer.getByRole('button', { name: 'Add term' }).click();
+        const term = drawer.getByRole('group', { name: `Term ${index + 1}` });
+        await term.getByRole('textbox', { name: 'Name' }).fill(name);
+        await term.getByRole('textbox', { name: 'From', exact: true }).fill(from);
+        await term.getByRole('textbox', { name: 'From', exact: true }).press('Enter');
+        await term.getByRole('textbox', { name: 'To', exact: true }).fill(to);
+        await term.getByRole('textbox', { name: 'To', exact: true }).press('Enter');
+    }
+    // A mistake first: the second term overlaps the first.
+    await drawer.getByRole('group', { name: 'Term 2' }).getByRole('textbox', { name: 'From', exact: true }).fill('30/09/2026');
+    await drawer.getByRole('group', { name: 'Term 2' }).getByRole('textbox', { name: 'From', exact: true }).press('Enter');
+    await page.getByRole('button', { name: 'Save academic year' }).click();
+    await expect(drawer.getByText('Term II overlaps Term I.').first()).toBeVisible();
+    await drawer.getByRole('group', { name: 'Term 2' }).getByRole('textbox', { name: 'From', exact: true }).fill('01/10/2026');
+    await drawer.getByRole('group', { name: 'Term 2' }).getByRole('textbox', { name: 'From', exact: true }).press('Enter');
+    await page.getByRole('button', { name: 'Save academic year' }).click();
+    await expect(page.getByText('Academic year saved.')).toBeVisible();
+
+    const year = page.getByRole('region', { name: '2026-27' });
+    await expect(year.getByText('Planned')).toBeVisible();
+    await expect(year.getByRole('cell', { name: 'Term III' })).toBeVisible();
+    await expect(year.getByText('01/06/2026 to 30/04/2027')).toBeVisible();
+
+    await year.getByRole('button', { name: 'Activate: 2026-27' }).click();
+    await expect(page.getByText('The school has no current year yet, so this one becomes the current year.')).toBeVisible();
+    await page.getByRole('dialog').getByRole('button', { name: 'Activate', exact: true }).click();
+    await expect(page.getByText('2026-27 is active.')).toBeVisible();
+    await expect(year.getByText('Current year')).toBeVisible();
+    await expect(year.getByRole('button', { name: 'Close year: 2026-27' })).toHaveCount(0);
+});
