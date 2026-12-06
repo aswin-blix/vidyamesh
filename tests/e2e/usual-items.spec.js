@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { signInWithPassword } from './support/helpers.js';
 
-test('the school admin ticks the usual houses, streams, shifts and CBSE subjects, adds a run of rooms and the usual holidays, and what the school has is left alone', async ({ page }) => {
+test('the school admin ticks the usual houses, streams, shifts and CBSE subjects, adds a run of rooms and the usual holidays, uses the CBSE plan for the lists still empty, and what the school has is left alone', async ({ page }) => {
     // Chennai's demo school already has Tagore house, Science, Commerce and Humanities, a Regular shift, Tamil without a board code,
     // Rooms 101 to 114, and most national days.
     await signInWithPassword(page, 'sri-vidya-chennai', 'priya@srividya.example');
@@ -66,4 +66,17 @@ test('the school admin ticks the usual houses, streams, shifts and CBSE subjects
     await dialog.getByRole('button', { name: 'Add 1' }).click();
     await expect(page.getByText('1 holiday added.')).toBeVisible();
     await expect(page.getByRole('row', { name: /^14\/04\/2027 Tamil New Year Holiday The whole school/ })).toBeVisible();
+
+    // The CBSE plan: every class and the Science and Commerce streams have their lists already; only Humanities in 11 and 12 is filled in.
+    await nav.getByRole('link', { name: 'Subjects of each class' }).click();
+    const humanities = page.getByRole('region', { name: 'Class 11 Humanities' });
+    await expect(humanities.getByText('No subjects yet.')).toBeVisible();
+    await page.getByRole('button', { name: 'Use the CBSE plan' }).click();
+    await dialog.getByRole('button', { name: 'Use the plan' }).click();
+    await expect(page.getByText(/^Subjects filled in for 2 lists; \d+ already had subjects\. \d+ subjects added to the school\.$/)).toBeVisible();
+    await expect(humanities.getByRole('listitem')).toHaveText([
+        'History', 'Political Science', 'Geography Choice: Elective', 'Psychology Choice: Elective', 'Sociology Choice: Elective',
+        'Economics Choice: Fifth subject', 'Physical Education Choice: Fifth subject', 'Informatics Practices Choice: Fifth subject',
+    ]);
+    await expect(page.getByRole('region', { name: 'Class 6', exact: true }).getByRole('listitem').first()).toHaveText(/^English/);
 });
