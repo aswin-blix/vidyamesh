@@ -2,12 +2,15 @@
 
 namespace Database\Seeders\Demo;
 
+use App\Modules\SchoolSetup\Enums\AcademicYearStatus;
 use App\Modules\SchoolSetup\Enums\AccountingBasis;
 use App\Modules\SchoolSetup\Enums\BankAccountType;
 use App\Modules\SchoolSetup\Enums\LegalEntityKind;
+use App\Modules\SchoolSetup\Models\AcademicYear;
 use App\Modules\SchoolSetup\Models\BankAccount;
 use App\Modules\SchoolSetup\Models\LegalEntity;
 use App\Platform\Tenancy\Models\Organization;
+use App\Platform\Tenancy\Models\School;
 use App\Platform\Tenancy\Tenancy;
 use App\Platform\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
@@ -18,6 +21,8 @@ use RuntimeException;
  * Sri Vidya's legal entities and bank accounts (decision 79): the trust that runs the schools,
  * with its accounts, and its transport company, still waiting for its accounting basis.
  * Bharathi has none, so its checklist shows the go-live check failing.
+ * Academic years (decision 81): Chennai has last year closed, this year current and next year
+ * planned; Madurai has this year. Bharathi has none yet, for the setup to show.
  */
 class DemoSchoolSetupSeeder extends Seeder
 {
@@ -56,6 +61,40 @@ class DemoSchoolSetupSeeder extends Seeder
                 'address' => '3, Rajaji Road, Madurai 625001',
             ]);
         });
+
+        foreach (['sri-vidya-chennai' => true, 'sri-vidya-madurai' => false] as $slug => $history) {
+            $school = School::on('platform')->where('slug', $slug)->firstOrFail();
+            $tenancy->run(TenantContext::school($trust->id, $school->id), fn () => $this->academicYears($history));
+        }
+    }
+
+    /** Tamil Nadu matriculation schools run June to April in three terms. */
+    private function academicYears(bool $history): void
+    {
+        if (AcademicYear::query()->exists()) {
+            return;
+        }
+
+        if ($history) {
+            $this->year('2025-26', 2025, AcademicYearStatus::Closed);
+        }
+        $this->year('2026-27', 2026, AcademicYearStatus::Active);
+        if ($history) {
+            AcademicYear::query()->create(['name' => '2027-28', 'starts_on' => '2027-06-01', 'ends_on' => '2028-04-30']);
+        }
+    }
+
+    private function year(string $name, int $from, AcademicYearStatus $status): void
+    {
+        $to = $from + 1;
+        // Terms go in while the year is open; a closed year takes none.
+        $year = AcademicYear::query()->create(['name' => $name, 'starts_on' => "{$from}-06-01", 'ends_on' => "{$to}-04-30", 'status' => AcademicYearStatus::Active, 'is_current' => $status === AcademicYearStatus::Active]);
+        foreach ([['Term I', "{$from}-06-01", "{$from}-09-30"], ['Term II', "{$from}-10-03", "{$from}-12-23"], ['Term III', "{$to}-01-02", "{$to}-04-30"]] as [$term, $start, $end]) {
+            $year->terms()->create(['name' => $term, 'starts_on' => $start, 'ends_on' => $end]);
+        }
+        if ($status === AcademicYearStatus::Closed) {
+            $year->update(['status' => $status]);
+        }
     }
 
     private function account(LegalEntity $entity, string $bank, string $branch, string $number, string $ifsc, BankAccountType $type): void

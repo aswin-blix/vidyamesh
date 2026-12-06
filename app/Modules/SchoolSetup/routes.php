@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\SchoolSetup\Http\Controllers\AcademicYearController;
 use App\Modules\SchoolSetup\Http\Controllers\LegalEntityController;
 use App\Modules\SchoolSetup\Http\Controllers\SchoolProfileController;
 use Illuminate\Support\Facades\Route;
@@ -30,5 +31,17 @@ Route::middleware('tenant')->group(function () {
             Route::post('/legal-entities/{entity}/bank-accounts', [LegalEntityController::class, 'storeAccount'])->name('bank-accounts.store');
             Route::put('/bank-accounts/{account}', [LegalEntityController::class, 'updateAccount'])->name('bank-accounts.update');
         });
+    });
+
+    // The school's academic years and terms (decision 81).
+    Route::middleware(['auth:sanctum', 'member'])->prefix('academic-years')->name('academic-years.')->group(function () {
+        Route::get('/', [AcademicYearController::class, 'index'])->middleware('can:school.academic_year.view')->name('index');
+        Route::middleware('can:school.academic_year.manage')->group(function () {
+            Route::post('/', [AcademicYearController::class, 'store'])->name('store');
+            Route::put('/{year}', [AcademicYearController::class, 'update'])->name('update');
+            Route::post('/{year}/activate', [AcademicYearController::class, 'activate'])->name('activate');
+            Route::post('/{year}/make-current', [AcademicYearController::class, 'makeCurrent'])->name('make-current');
+        });
+        Route::post('/{year}/close', [AcademicYearController::class, 'close'])->middleware('can:school.academic_year.close')->name('close');
     });
 });

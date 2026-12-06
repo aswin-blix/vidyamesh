@@ -17,4 +17,21 @@ return [
     'account_no_invalid' => 'An account number has 9 to 18 digits.',
     'account_no_mismatch' => 'The two account numbers are not the same.',
     'account_no_taken' => 'This account number is already added to a legal entity.',
+
+    // Academic years and terms (decision 81).
+    'year_ends_before_start' => 'The year must end after it starts.',
+    'year_too_long' => 'An academic year can be at most :months months long.',
+    'year_name_taken' => 'The school already has an academic year with this name.',
+    'year_overlaps' => 'These dates overlap the academic year :name.',
+    'year_overlaps_other' => 'These dates overlap another academic year.',
+    'year_closed' => 'This academic year is closed and cannot be changed.',
+    'year_not_planned' => ':name is already active or closed.',
+    'year_not_active' => ':name is not active.',
+    'year_close_current' => 'This is the current year. Make another active year current before closing it.',
+    'term_name_repeated' => 'Two terms have the same name.',
+    'term_ends_before_start' => 'A term cannot end before it starts.',
+    'term_unknown' => 'This term is not part of the year. Reload the page and try again.',
+    'term_outside_year' => ':name must lie inside the academic year.',
+    'term_overlaps' => ':name overlaps :other.',
+    'term_remove_after_activation' => ':name cannot be removed once the year is active. Change its dates or name instead.',
 ];

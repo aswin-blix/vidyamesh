@@ -7,6 +7,8 @@
 | Legal entities and bank accounts (decision 79): Section 8, "Schools, legal entities, bank
 | accounts": Chairman sees them, Group Admin changes them. Entities belong to every campus,
 | so only organization roles change them; seeing them may also be given to a school role.
+| Academic years and terms (decision 81): Section 5, "Academic years, terms, rollover".
+| Closing a year is the matrix's A, for the Principal.
 */
 
 return [
@@ -15,5 +17,8 @@ return [
     'school.legal_entity.view' => ['levels' => ['organization', 'school']],
     'school.legal_entity.manage' => ['levels' => ['organization']],
     // Where the money settles: never by support signed in as someone, and the password is asked again.
+    'school.academic_year.view' => ['levels' => ['school']],
+    'school.academic_year.manage' => ['levels' => ['school']],
+    'school.academic_year.close' => ['levels' => ['school']],
     'school.bank_account.manage' => ['levels' => ['organization'], 'sensitive' => true, 'impersonation' => false],
 ];
