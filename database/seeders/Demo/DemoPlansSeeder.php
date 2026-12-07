@@ -24,6 +24,14 @@ class DemoPlansSeeder extends Seeder
         }
 
         if (Plan::on('platform')->exists()) {
+            // Sample plans from an earlier seed: a module added since is included as below.
+            foreach (['sample-standard', 'sample-premium'] as $code) {
+                $plan = Plan::on('platform')->where('code', $code)->where('is_sample', true)->first();
+                if ($plan !== null) {
+                    $plans->save($plan, [], ['fees' => ['enabled' => true]]);
+                }
+            }
+
             return;
         }
 
@@ -41,14 +49,17 @@ class DemoPlansSeeder extends Seeder
         $basic = $sample('sample-basic', 'Basic (sample)', 'One school, email and SMS.', '300.00', [
             'schools' => ['limit' => 1], 'storage_gb' => ['limit' => 10],
             'custom_domains' => ['enabled' => false], 'whatsapp' => ['enabled' => false], 'voice' => ['enabled' => false],
+            'fees' => ['enabled' => false],
         ]);
         $standard = $sample('sample-standard', 'Standard (sample)', 'Up to three schools, WhatsApp and a custom domain.', '450.00', [
             'schools' => ['limit' => 3], 'storage_gb' => ['limit' => 50],
             'custom_domains' => ['enabled' => true], 'whatsapp' => ['enabled' => true], 'voice' => ['enabled' => false],
+            'fees' => ['enabled' => true],
         ]);
         $sample('sample-premium', 'Premium (sample)', 'Any number of schools and every channel.', '650.00', [
             'schools' => ['limit' => null], 'storage_gb' => ['limit' => 200],
             'custom_domains' => ['enabled' => true], 'whatsapp' => ['enabled' => true], 'voice' => ['enabled' => true],
+            'fees' => ['enabled' => true],
         ]);
 
         // Sri Vidya pays for the financial year; Bharathi is trying the Basic plan.

@@ -39,6 +39,8 @@ const ICONS = {
     school: ['M3 21h18', 'M5 21V9l7-5 7 5v12', 'M10 21v-5h4v5', 'M12 11h.01'],
     checklist: ['m4 6 1.5 1.5L8 5', 'M11 6h9', 'm4 12 1.5 1.5L8 11', 'M11 12h9', 'M4 18h4', 'M11 18h9'],
     history: ['M3 12a9 9 0 1 0 3-6.7', 'M3 4v4h4', 'M12 7v5l3 2'],
+    // A receipt with a torn foot and lines of charges: fees.
+    receipt: ['M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21z', 'M9 8h6', 'M9 12h6', 'M9 16h3'],
     layers: ['m12 3 9 5-9 5-9-5 9-5z', 'm3 13 9 5 9-5', 'm3 17.5 9 5 9-5'],
 };
 

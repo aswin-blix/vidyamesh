@@ -111,6 +111,13 @@ const appRoutes = [
         meta: { title: 'accounting.chart.title', parent: 'books', permission: 'accounting.books.view' },
     },
     {
+        // Fee groups and fee heads (decision 111).
+        path: 'fees/heads',
+        name: 'fee-heads',
+        component: () => import('@/modules/fees/pages/FeeHeadsPage.vue'),
+        meta: { title: 'nav.feeHeads', parent: 'home', nav: { icon: 'receipt', order: 31 }, permission: 'fees.setup.view', feature: 'fees' },
+    },
+    {
         // Guardians (decision 94): the school's guardians and each one's family view.
         path: 'guardians',
         name: 'guardians',

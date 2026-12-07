@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use Database\Seeders\Demo\DemoBooksSeeder;
+use Database\Seeders\Demo\DemoFeesSeeder;
 use Database\Seeders\Demo\DemoGuardiansSeeder;
 use Database\Seeders\Demo\DemoIdentitySeeder;
 use Database\Seeders\Demo\DemoPlansSeeder;
@@ -26,6 +27,7 @@ class DatabaseSeeder extends Seeder
             $this->call(DemoGuardiansSeeder::class);
             $this->call(DemoStaffSeeder::class);
             $this->call(DemoBooksSeeder::class);
+            $this->call(DemoFeesSeeder::class);
         }
     }
 }
