@@ -28,6 +28,18 @@ final class ChangeSection
             ->where('section_id', $section->id)->where('status', EnrollmentStatus::Enrolled->value)->get();
     }
 
+    /**
+     * The section's students for the year, as its list shows them: studying, or promoted, kept
+     * back or passed out at its end (decision 108). Only the enrolled ones change.
+     *
+     * @return Collection<int, StudentEnrollment>
+     */
+    public function inClass(Section $section): Collection
+    {
+        return StudentEnrollment::query()->with(['student', 'house', 'academicYear'])
+            ->where('section_id', $section->id)->whereIn('status', EnrollmentStatus::inClass())->get();
+    }
+
     /** Gives 1 onward to every enrolled student of the section, in the rule's order. Answers how many numbers changed. */
     public function numberRoll(Section $section, RollRule $rule, int $userId): int
     {

@@ -40,6 +40,20 @@ return [
         'date_in_year' => 'Give a date within :year.',
         'back_after_leaving' => 'Give a date after they left, :date.',
     ],
+    // Decision 108: promotion into the next year.
+    'promotion' => [
+        'no_next_year' => 'Add the academic year after :year first, on Settings → Academic years.',
+        'not_waiting' => 'A student in the list has already been decided or has left. Open the section again.',
+        'already_in_year' => ':name is already in :year.',
+        'not_last_class' => ':name is in :class, which goes up to :next: promote or keep them back.',
+        'no_next_class' => ':class has no next class, so :name passes out or is kept back.',
+        'choose_section' => 'Choose a section of :class in :year for :name.',
+        'nothing_chosen' => 'Choose what happens to at least one student.',
+        'passed_out_reason' => 'Passed out of :class',
+        'already_undone' => 'This promotion has already been taken back.',
+        'in_use' => 'The students have been given roll numbers, batches or other changes in :year, so this promotion can no longer be taken back.',
+        'undone_reason' => 'Promotion taken back: :reason',
+    ],
     // Decision 107: transfer certificates.
     'tc' => [
         'document' => 'Transfer certificate',

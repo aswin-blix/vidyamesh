@@ -27,6 +27,9 @@ return [
     // Decision 107: the TC register and the TCs' PDFs (row "Withdrawal, strike-off, TC": V). Asking
     // for a TC and for its cancellation is `leaving.manage`; the Principal approves both.
     'students.tc.view' => ['levels' => ['school']],
+    // Decision 108: promoting, keeping back and passing out a section's students at the year's end,
+    // and taking a promotion back (row "Academic years, terms, rollover": C and E).
+    'students.promotion.manage' => ['levels' => ['school']],
     // Decision 95: medical details, for the Nurse and the Principal; each showing is logged.
     'students.medical.view' => ['levels' => ['school'], 'sensitive' => true, 'impersonation' => false],
     'students.medical.edit' => ['levels' => ['school'], 'sensitive' => true, 'impersonation' => false],

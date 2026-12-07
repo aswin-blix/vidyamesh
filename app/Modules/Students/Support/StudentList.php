@@ -51,7 +51,7 @@ final class StudentList
             ->join('school_classes', 'school_classes.id', '=', 'student_enrollments.school_class_id')
             ->where('student_enrollments.academic_year_id', $year->id)
             // A teacher's own students (decision 103): their sections and their batches' members.
-            ->when($taught !== null, fn ($q) => $q->where('student_enrollments.status', EnrollmentStatus::Enrolled->value)->where(fn ($q) => $q->whereIn('student_enrollments.section_id', $taughtSections)
+            ->when($taught !== null, fn ($q) => $q->whereIn('student_enrollments.status', EnrollmentStatus::inClass())->where(fn ($q) => $q->whereIn('student_enrollments.section_id', $taughtSections)
                 ->orWhereIn('student_enrollments.id', BatchStudent::query()->whereIn('batch_id', $taughtBatches)->select('student_enrollment_id'))))
             ->when(($filters['class'] ?? '') !== '', fn ($q) => $q->where('school_classes.ulid', (string) $filters['class']))
             ->when(($filters['section'] ?? '') !== '', fn ($q) => $q->where('sections.ulid', (string) $filters['section']))

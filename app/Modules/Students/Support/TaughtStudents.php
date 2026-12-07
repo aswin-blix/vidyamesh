@@ -29,7 +29,7 @@ final readonly class TaughtStudents
 
     public function includes(Student $student): bool
     {
-        return StudentEnrollment::query()->where('student_id', $student->id)->where('status', EnrollmentStatus::Enrolled->value)
+        return StudentEnrollment::query()->where('student_id', $student->id)->whereIn('status', EnrollmentStatus::inClass())
             ->where(fn ($q) => $q->whereIn('section_id', $this->sections)
                 ->orWhereIn('id', BatchStudent::query()->whereIn('batch_id', $this->batches)->select('student_enrollment_id')))
             ->exists();

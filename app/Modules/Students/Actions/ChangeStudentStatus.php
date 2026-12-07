@@ -66,6 +66,27 @@ final class ChangeStudentStatus
         });
     }
 
+    /**
+     * Passed out of the school's last class at the end of the year (decision 108): the student
+     * becomes an alumnus. The enrollment is closed by the promotion that decides it.
+     */
+    public function passOut(Student $student, CarbonImmutable $on, string $reason, int $userId): void
+    {
+        if ($student->status !== StudentStatus::Active) {
+            throw ValidationException::withMessages(['status' => __('students.leaving.not_studying', ['name' => $student->full_name])]);
+        }
+        $this->record($student, StudentStatus::Alumni, $on, $reason, $userId, null);
+    }
+
+    /** A promotion that passed a student out is taken back: studying again, and the history says why. */
+    public function backFromPassingOut(Student $student, CarbonImmutable $on, string $reason, int $userId): void
+    {
+        if ($student->status !== StudentStatus::Alumni) {
+            throw ValidationException::withMessages(['status' => __('students.leaving.not_left', ['name' => $student->full_name])]);
+        }
+        $this->record($student, StudentStatus::Active, $on, $reason, $userId, null);
+    }
+
     /** Back into a section of a year not closed, from the date. */
     public function readmit(Student $student, string $sectionId, string $on, string $reason, int $userId): StudentEnrollment
     {

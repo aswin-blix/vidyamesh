@@ -76,6 +76,20 @@ const appRoutes = [
         meta: { title: 'nav.transferCertificates', parent: 'home', nav: { icon: 'file', order: 12 }, permission: 'students.tc.view' },
     },
     {
+        // The year-end rollover and each section's promotion (decision 108).
+        path: 'students/promotion',
+        name: 'promotion',
+        component: () => import('@/modules/students/pages/PromotionPage.vue'),
+        meta: { title: 'nav.promotion', parent: 'home', nav: { icon: 'swap', order: 86.05 }, permission: 'students.promotion.manage' },
+    },
+    {
+        path: 'students/promotion/sections/:id',
+        name: 'promotion-section',
+        component: () => import('@/modules/students/pages/PromotionSectionPage.vue'),
+        props: true,
+        meta: { title: 'promotion.sectionPageTitle', parent: 'promotion', permission: 'students.promotion.manage' },
+    },
+    {
         // Guardians (decision 94): the school's guardians and each one's family view.
         path: 'guardians',
         name: 'guardians',

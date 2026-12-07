@@ -34,7 +34,10 @@
                         <tbody>
                             <tr v-for="row in section.students" :key="row.id">
                                 <td class="text-end">{{ row.roll_no ?? '—' }}</td>
-                                <td><router-link :to="{ name: 'student', params: { id: row.student.id } }">{{ row.student.name }}</router-link></td>
+                                <td>
+                                    <router-link :to="{ name: 'student', params: { id: row.student.id } }">{{ row.student.name }}</router-link>
+                                    <span v-if="row.status !== 'enrolled'" class="d-block small text-body-secondary">{{ $t(`classLists.decided.${row.status}`) }}</span>
+                                </td>
                                 <td>{{ row.student.admission_no }}</td>
                                 <td>
                                     <span v-if="row.house" class="d-inline-flex align-items-center gap-1">
@@ -44,7 +47,7 @@
                                 </td>
                                 <td v-for="group in section.groups" :key="group.key">
                                     <select
-                                        v-if="canChange"
+                                        v-if="canChange && row.status === 'enrolled'"
                                         v-model="picks[row.id][group.key]"
                                         class="form-select form-select-sm"
                                         :class="{ 'is-invalid': errors[`choices.${row.id}`] }"

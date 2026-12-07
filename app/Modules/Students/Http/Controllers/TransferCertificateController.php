@@ -61,7 +61,7 @@ class TransferCertificateController
         $certificates = TransferCertificate::query()->with(['student', 'document'])->where('student_id', $found->id)->orderByDesc('id')->get();
         $standing = $certificates->contains(fn (TransferCertificate $tc) => in_array($tc->status, [TcStatus::Pending, TcStatus::Issued, TcStatus::CancelPending], true));
         $left = $found->status === StudentStatus::Active ? null : StudentEnrollment::query()->where('student_id', $found->id)
-            ->whereIn('status', [EnrollmentStatus::Withdrawn->value, EnrollmentStatus::TransferredOut->value])->whereNotNull('left_on')->orderByDesc('left_on')->first();
+            ->whereIn('status', [EnrollmentStatus::Withdrawn->value, EnrollmentStatus::TransferredOut->value, EnrollmentStatus::Completed->value])->whereNotNull('left_on')->orderByDesc('left_on')->first();
 
         return response()->json([
             'data' => $certificates->map(fn (TransferCertificate $tc) => $this->row($tc))->all(),

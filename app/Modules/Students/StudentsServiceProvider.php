@@ -6,6 +6,7 @@ use App\Modules\Students\Approvals\CorrectionHandler;
 use App\Modules\Students\Approvals\TcCancellationHandler;
 use App\Modules\Students\Approvals\TransferCertificateHandler;
 use App\Modules\Students\Imports\StudentImporter;
+use App\Modules\Students\Models\PromotionBatch;
 use App\Modules\Students\Models\Student;
 use App\Modules\Students\Models\StudentDocument;
 use App\Modules\Students\Models\StudentEnrollment;
@@ -90,5 +91,7 @@ class StudentsServiceProvider extends ModuleServiceProvider
         Approvals::define(new WorkflowDefinition(self::TC_WORKFLOW, 'students.tc.workflow', TransferCertificateHandler::class, [new StepDefinition('principal')]));
         Approvals::define(new WorkflowDefinition(self::TC_CANCEL_WORKFLOW, 'students.tc.cancel_workflow', TcCancellationHandler::class, [new StepDefinition('principal')]));
         AuditSubjects::register('transfer_certificate', TransferCertificate::class);
+        // Promotion into the next year (decision 108).
+        AuditSubjects::register('promotion_batch', PromotionBatch::class);
     }
 }

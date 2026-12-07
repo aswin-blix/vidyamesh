@@ -199,3 +199,30 @@ export async function askToCancelTc(id, reason) {
 export function tcPdfUrl(documentId) {
     return `/api/v1/documents/${documentId}/pdf`;
 }
+
+/*
+| Promotion into the next year and the rollover (decision 108).
+*/
+
+/**
+ * The year-end overview: `year` (the current one, or `yearId`), `next_year` with what is set up in
+ * it, each section's counts (waiting, promoted, detained, completed, left), and the open `years`.
+ */
+export async function fetchPromotionOverview(yearId = null) {
+    return (await client.get('/students/promotion', { params: yearId ? { year: yearId } : {} })).data.data;
+}
+
+/** A section's students with what each goes to unless chosen otherwise, the sections to choose from, and its batches. */
+export async function fetchPromotionSection(sectionId) {
+    return (await client.get(`/students/promotion/sections/${sectionId}`)).data.data;
+}
+
+/** Decides for some of the section's students: [{ enrollment, decision: promote|detain|complete, section }]. Answers `{ data, meta: { done } }`. */
+export async function promoteSection(sectionId, decisions) {
+    return (await client.post(`/students/promotion/sections/${sectionId}`, { decisions })).data;
+}
+
+/** Takes a promotion batch back, for a reason, while the next year's enrollments are unused. Answers the section's page. */
+export async function undoPromotion(batchId, reason) {
+    return (await client.post(`/students/promotion/batches/${batchId}/undo`, { reason })).data.data;
+}

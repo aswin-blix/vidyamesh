@@ -37,6 +37,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property EnrollmentStatus $status
  * @property CarbonImmutable $joined_on
  * @property ?CarbonImmutable $left_on
+ * @property ?int $promoted_to_enrollment_id the next year's enrollment, once promoted or kept back (decision 108)
  * @property-read Student $student
  * @property-read AcademicYear $academicYear
  * @property-read SchoolClass $schoolClass

@@ -2,6 +2,7 @@
 
 use App\Modules\Students\Http\Controllers\ClassListController;
 use App\Modules\Students\Http\Controllers\EnrollmentController;
+use App\Modules\Students\Http\Controllers\PromotionController;
 use App\Modules\Students\Http\Controllers\StudentController;
 use App\Modules\Students\Http\Controllers\StudentRecordsController;
 use App\Modules\Students\Http\Controllers\StudentStatusController;
@@ -31,6 +32,14 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->prefix('students')->nam
         Route::delete('/batches/{batch}/members/{enrollment}', [ClassListController::class, 'removeMember'])->name('batches.members.remove');
         Route::put('/enrollments/{enrollment}', [EnrollmentController::class, 'update'])->name('enrollments.update');
         Route::post('/enrollments/{enrollment}/move', [EnrollmentController::class, 'move'])->name('enrollments.move');
+    });
+
+    // Promotion into the next year, a section at a time, and taking it back (decision 108).
+    Route::middleware('can:students.promotion.manage')->prefix('promotion')->name('promotion.')->group(function () {
+        Route::get('/', [PromotionController::class, 'index'])->name('index');
+        Route::get('/sections/{section}', [PromotionController::class, 'section'])->name('section');
+        Route::post('/sections/{section}', [PromotionController::class, 'apply'])->name('apply');
+        Route::post('/batches/{batch}/undo', [PromotionController::class, 'undo'])->name('undo');
     });
 
     // Medical details and documents (decision 95). Each showing of medical details is logged.

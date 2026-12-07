@@ -115,9 +115,10 @@ final class TransferCertificates
         $today = self::today();
         $number = $this->sequences->next(StudentsServiceProvider::TC_SERIES);
 
+        // A student who passed out (decision 108) stays an alumnus: the TC only certifies it.
         if ($student->status === StudentStatus::Active) {
             $this->status->leave($student, StudentStatus::Transferred, $tc->last_attended_on->toDateString(), $tc->reason, $userId, $request->id);
-        } else {
+        } elseif ($student->status !== StudentStatus::Alumni) {
             $this->status->transferAfterLeaving($student, StudentEnrollment::query()->findOrFail($tc->student_enrollment_id), $today, $tc->reason, $userId, $request->id);
         }
 
@@ -190,8 +191,8 @@ final class TransferCertificates
 
         $enrollment = match ($student->status) {
             StudentStatus::Active => ChangeStudentStatus::current($student),
-            StudentStatus::Withdrawn, StudentStatus::StruckOff, StudentStatus::Transferred => StudentEnrollment::query()->with('academicYear')
-                ->where('student_id', $student->id)->whereIn('status', [EnrollmentStatus::Withdrawn->value, EnrollmentStatus::TransferredOut->value])
+            StudentStatus::Withdrawn, StudentStatus::StruckOff, StudentStatus::Transferred, StudentStatus::Alumni => StudentEnrollment::query()->with('academicYear')
+                ->where('student_id', $student->id)->whereIn('status', [EnrollmentStatus::Withdrawn->value, EnrollmentStatus::TransferredOut->value, EnrollmentStatus::Completed->value])
                 ->whereNotNull('left_on')->orderByDesc('left_on')->first(),
             default => null,
         };

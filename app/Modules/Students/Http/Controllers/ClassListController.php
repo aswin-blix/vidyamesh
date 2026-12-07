@@ -38,7 +38,7 @@ class ClassListController
         }
 
         $enrollments = StudentEnrollment::query()->with('choices')->where('academic_year_id', $year->id)
-            ->where('status', EnrollmentStatus::Enrolled->value)->get()->groupBy('section_id');
+            ->whereIn('status', EnrollmentStatus::inClass())->get()->groupBy('section_id');
         $members = BatchStudent::query()->whereHas('batch', fn ($q) => $q->where('academic_year_id', $year->id))
             ->get(['batch_id'])->countBy('batch_id')->all();
         $schemes = [];
@@ -162,7 +162,7 @@ class ClassListController
     {
         $scheme = SubjectScheme::of($section->academic_year_id, $section->school_class_id, $section->stream_id);
         $subject = fn (Subject $s) => ['id' => $s->ulid, 'name' => $s->name];
-        $students = $change->students($section);
+        $students = $change->inClass($section);
         $students->load('choices.subject');
         // By roll number, then those without one by name.
         $ordered = $change->ordered($students, RollRule::Name)
@@ -181,6 +181,8 @@ class ClassListController
                     'id' => $e->ulid,
                     'student' => ['id' => $e->student->ulid, 'name' => $e->student->full_name, 'admission_no' => $e->student->admission_no, 'gender' => $e->student->gender->value],
                     'roll_no' => $e->roll_no,
+                    // Promoted, kept back or passed out at the year's end: kept as it was, no longer changed (decision 108).
+                    'status' => $e->status->value,
                     'house' => $e->house === null ? null : ['id' => $e->house->ulid, 'name' => $e->house->name, 'colour' => $e->house->colour],
                     'choices' => (object) $e->choices->mapWithKeys(fn ($c) => [$c->group_key => $c->subject->ulid])->all(),
                 ])->all(),
