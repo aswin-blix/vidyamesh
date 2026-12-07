@@ -101,7 +101,7 @@ class StaffController
 
     public function relieve(RelieveStaffRequest $request, string $staff, RelieveStaff $relieve, FileStorage $files): JsonResponse
     {
-        $relieved = $relieve->handle($this->find($staff), (string) $request->validated('relieved_on'), trim((string) $request->validated('reason')));
+        $relieved = $relieve->handle($this->find($staff), (string) $request->validated('relieved_on'), trim((string) $request->validated('reason')), $this->userId($request));
 
         return response()->json(['data' => $this->record($relieved->refresh(), $files)]);
     }

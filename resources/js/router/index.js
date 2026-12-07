@@ -110,6 +110,13 @@ const appRoutes = [
         meta: { title: 'staff.edit', parent: 'staff-member', permission: 'staff.profile.edit' },
     },
     {
+        // Class teachers and subjects (decision 102).
+        path: 'staff/teaching',
+        name: 'teaching',
+        component: () => import('@/modules/staff/pages/TeachingPage.vue'),
+        meta: { title: 'nav.teaching', parent: 'home', nav: { icon: 'checklist', order: 13.5 }, permission: 'staff.profile.view' },
+    },
+    {
         // Settings → Departments and designations (decision 100).
         path: 'settings/departments',
         name: 'staff-lists',

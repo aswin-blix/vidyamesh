@@ -7,6 +7,7 @@ use App\Modules\Staff\Models\Designation;
 use App\Modules\Staff\Models\Staff;
 use App\Modules\Staff\Models\StaffDocument;
 use App\Modules\Staff\Models\StaffQualification;
+use App\Modules\Staff\Models\TeachingAllocation;
 use App\Modules\Staff\Policies\StaffDocumentPolicy;
 use App\Modules\Staff\Policies\StaffPolicy;
 use App\Modules\Staff\Policies\StaffQualificationPolicy;
@@ -52,5 +53,6 @@ class StaffServiceProvider extends ModuleServiceProvider
         AuditSubjects::register('designation', Designation::class);
         AuditSubjects::register('staff_qualification', StaffQualification::class);
         AuditSubjects::register('staff_document', StaffDocument::class);
+        AuditSubjects::register('teaching_allocation', TeachingAllocation::class);
     }
 }

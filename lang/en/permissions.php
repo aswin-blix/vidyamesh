@@ -82,6 +82,7 @@ return [
     'staff.profile.edit' => 'Change staff records',
     'staff.profile.relieve' => 'Relieve staff when they leave',
     'staff.directory.view' => 'See the staff directory: names, designations, departments, photos and mobile numbers',
+    'staff.allocation.manage' => 'Choose class teachers and who teaches each subject and batch',
     'staff.department.manage' => 'Add and change departments and designations',
     'staff.bank.view' => 'See and change staff PAN and bank accounts (each look is logged)',
     'staff.sensitive_field.view' => 'See and change staff custom fields marked sensitive',

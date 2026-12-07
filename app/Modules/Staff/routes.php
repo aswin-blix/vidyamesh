@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Staff\Http\Controllers\AllocationController;
 use App\Modules\Staff\Http\Controllers\StaffController;
 use App\Modules\Staff\Http\Controllers\StaffListController;
 use App\Modules\Staff\Http\Controllers\StaffRecordsController;
@@ -21,6 +22,17 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function () {
             Route::put('/{item}', [StaffListController::class, 'update'])->name('update');
             Route::post('/{item}/archive', [StaffListController::class, 'archive'])->name('archive');
             Route::post('/{item}/restore', [StaffListController::class, 'restore'])->name('restore');
+        });
+    });
+
+    // Class teachers and subjects (decision 102): before `staff/{staff}` takes these words.
+    Route::prefix('teaching')->name('teaching.')->group(function () {
+        Route::get('/', [AllocationController::class, 'index'])->middleware('can:staff.profile.view')->name('index');
+        Route::get('/workload', [AllocationController::class, 'workload'])->middleware('can:staff.profile.view')->name('workload');
+        Route::middleware('can:staff.allocation.manage')->group(function () {
+            Route::put('/sections/{section}', [AllocationController::class, 'section'])->name('sections');
+            Route::put('/batches/{batch}', [AllocationController::class, 'batch'])->name('batches');
+            Route::post('/copy', [AllocationController::class, 'copy'])->name('copy');
         });
     });
 

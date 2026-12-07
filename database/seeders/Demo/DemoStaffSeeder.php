@@ -2,11 +2,17 @@
 
 namespace Database\Seeders\Demo;
 
+use App\Modules\SchoolSetup\Enums\ClassStage;
+use App\Modules\SchoolSetup\Models\AcademicYear;
+use App\Modules\SchoolSetup\Models\Batch;
+use App\Modules\SchoolSetup\Models\Section;
+use App\Modules\Staff\Actions\SaveAllocations;
 use App\Modules\Staff\Enums\StaffStatus;
 use App\Modules\Staff\Models\Department;
 use App\Modules\Staff\Models\Designation;
 use App\Modules\Staff\Models\Staff;
 use App\Modules\Staff\Models\StaffQualification;
+use App\Modules\Staff\Models\TeachingAllocation;
 use App\Modules\Staff\StaffServiceProvider;
 use App\Modules\Staff\Support\UsualLists;
 use App\Platform\Sequences\Sequences;
@@ -32,6 +38,11 @@ use RuntimeException;
  * verified, so a few show under "Police verification not done"; most have the last four digits
  * of Aadhaar; the principal and the office staff have PAN and a bank account. No documents: they
  * need files.
+ *
+ * Part C (decision 102): in 2026-27 every section has a class teacher while teachers last (primary
+ * and pre-primary teachers for the youngest), and its subjects a teacher of the matching
+ * department; each language batch has a language teacher, the other batches someone. Chennai's
+ * Class 6 B is left for trying it by hand.
  */
 class DemoStaffSeeder extends Seeder
 {
@@ -157,6 +168,7 @@ class DemoStaffSeeder extends Seeder
         }
 
         $this->compliance();
+        $this->teaching($chennai);
 
         if ($chennai) {
             [$name, $sex] = $person('f');
@@ -195,6 +207,59 @@ class DemoStaffSeeder extends Seeder
                 $member->setFinancial($pan, (string) mt_rand(10000000000, 99999999999), 'SBIN000'.sprintf('%04d', mt_rand(1000, 9999)), 'State Bank of India');
             }
             $member->save();
+        }
+    }
+
+    /** Class teachers, subject teachers and batch teachers for the current year (decision 102). */
+    private function teaching(bool $chennai): void
+    {
+        $year = AcademicYear::query()->where('is_current', true)->first();
+        if ($year === null) {
+            return;
+        }
+        $teachers = Staff::query()->working()->where('staff_type', 'teaching')->with(['department', 'designation'])->orderBy('id')->get()
+            ->reject(fn (Staff $s) => in_array($s->designation?->name, ['Principal', 'Vice Principal', 'Academic Coordinator'], true))->values();
+        $byDepartment = $teachers->groupBy(fn (Staff $s) => $s->department->name ?? '');
+        $turn = [];
+        $next = function (string $department) use ($byDepartment, $teachers, &$turn): Staff {
+            $pool = $byDepartment->get($department) ?? $teachers->filter(fn (Staff $s) => in_array($s->classification?->value, ['tgt', 'pgt'], true))->values();
+            $turn[$department] = ($turn[$department] ?? -1) + 1;
+
+            return $pool[$turn[$department] % $pool->count()];
+        };
+        $departmentOf = fn (string $subject): string => match (true) {
+            (bool) preg_match('/math/i', $subject) => 'Mathematics',
+            (bool) preg_match('/science|physics|chemistry|biology|environment/i', $subject) && ! preg_match('/social|computer|political/i', $subject) => 'Science',
+            (bool) preg_match('/english|tamil|hindi|sanskrit|french|language/i', $subject) => 'Languages',
+            (bool) preg_match('/social|history|geography|political|economics|civics/i', $subject) => 'Social Science',
+            (bool) preg_match('/computer|information|artificial/i', $subject) => 'Computer Science',
+            (bool) preg_match('/physical|health|yoga|sport/i', $subject) => 'Physical Education',
+            default => '',
+        };
+
+        $sections = Section::query()->with('schoolClass')->where('academic_year_id', $year->id)->whereNull('archived_at')->get()
+            ->sortBy(fn (Section $s) => [$s->schoolClass->level, $s->name])->values();
+        $young = $byDepartment->get('Pre-primary') ?? collect();
+        $classTeachers = $teachers->reject(fn (Staff $s) => $s->department?->name === 'Pre-primary')->values();
+        $usedYoung = 0;
+        $usedOthers = 0;
+        foreach ($sections as $section) {
+            if ($chennai && $section->schoolClass->name === 'Class 6' && $section->name === 'B') {
+                continue;
+            }
+            $youngest = in_array($section->schoolClass->stage, [ClassStage::PrePrimary], true) || $section->schoolClass->level <= 2;
+            $classTeacher = $youngest && $usedYoung < $young->count() ? $young[$usedYoung++] : ($usedOthers < $classTeachers->count() ? $classTeachers[$usedOthers++] : null);
+            if ($classTeacher !== null) {
+                TeachingAllocation::query()->create(['academic_year_id' => $year->id, 'kind' => 'class_teacher', 'section_id' => $section->id, 'staff_id' => $classTeacher->id]);
+            }
+            foreach (SaveAllocations::subjectsOf($section) as $row) {
+                $teacher = $section->schoolClass->stage === ClassStage::PrePrimary && $young->isNotEmpty() ? $young[$section->id % $young->count()] : $next($departmentOf($row->subject->name));
+                TeachingAllocation::query()->create(['academic_year_id' => $year->id, 'kind' => 'subject', 'section_id' => $section->id, 'subject_id' => $row->subject_id, 'staff_id' => $teacher->id]);
+            }
+        }
+        foreach (Batch::query()->with('subject')->where('academic_year_id', $year->id)->whereNull('archived_at')->get() as $batch) {
+            $teacher = $next($batch->subject === null ? '' : $departmentOf($batch->subject->name));
+            TeachingAllocation::query()->create(['academic_year_id' => $year->id, 'kind' => 'batch', 'batch_id' => $batch->id, 'staff_id' => $teacher->id]);
         }
     }
 }

@@ -95,3 +95,33 @@ export async function fetchStaffFinancial(id) {
 export async function saveStaffFinancial(id, financial) {
     return (await client.put(`/staff/${id}/financial`, financial)).data.data;
 }
+
+/*
+| Class teachers and subjects (decision 102).
+*/
+
+/** A year's sections with their class teacher and subject teachers, its batches, and the teachers to choose from. */
+export async function fetchTeaching(year = null) {
+    return (await client.get('/teaching', { params: year ? { year } : {} })).data.data;
+}
+
+/** `classTeacher` (undefined keeps it, null for nobody) and `subjects`: subject ID => teacher ID or null. Answers the year again. */
+export async function saveSectionTeaching(sectionId, { classTeacher, subjects }) {
+    const body = { subjects };
+    if (classTeacher !== undefined) body.class_teacher = classTeacher;
+    return (await client.put(`/teaching/sections/${sectionId}`, body)).data.data;
+}
+
+export async function saveBatchTeacher(batchId, teacher) {
+    return (await client.put(`/teaching/batches/${batchId}`, { teacher })).data.data;
+}
+
+/** Copies `from`'s teachers into `to` where nobody is given. Answers `{ data, meta: { given } }`. */
+export async function copyTeaching(from, to) {
+    return (await client.post('/teaching/copy', { from, to })).data;
+}
+
+/** Each working teacher's load in the year; `staff` for one of them. */
+export async function fetchWorkload(year = null, staff = null) {
+    return (await client.get('/teaching/workload', { params: { ...(year ? { year } : {}), ...(staff ? { staff } : {}) } })).data.data;
+}

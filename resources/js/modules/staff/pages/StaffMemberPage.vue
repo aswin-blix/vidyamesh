@@ -55,6 +55,28 @@
                             </dl>
                         </div>
                     </section>
+                    <section v-if="teaching" class="card mb-3" aria-labelledby="staff-teaching">
+                        <div class="card-body">
+                            <h2 id="staff-teaching" class="h5">{{ $t('staff.teaching.thisYear') }}</h2>
+                            <p v-if="!teaching.class_teacher_of.length && !teaching.subjects.length && !teaching.batches.length" class="text-body-secondary mb-0">{{ $t('staff.teaching.nothingYet') }}</p>
+                            <dl v-else class="row mb-0">
+                                <template v-if="teaching.class_teacher_of.length">
+                                    <dt class="col-sm-4">{{ $t('staff.teaching.classTeacher') }}</dt>
+                                    <dd class="col-sm-8">{{ teaching.class_teacher_of.join(', ') }}</dd>
+                                </template>
+                                <template v-if="teaching.subjects.length">
+                                    <dt class="col-sm-4">{{ $t('staff.teaching.subjects') }}</dt>
+                                    <dd class="col-sm-8"><span v-for="(s, i) in teaching.subjects" :key="i" class="d-block">{{ s.subject }} · {{ s.section }}</span></dd>
+                                </template>
+                                <template v-if="teaching.batches.length">
+                                    <dt class="col-sm-4">{{ $t('staff.teaching.tabs.batches') }}</dt>
+                                    <dd class="col-sm-8">{{ teaching.batches.join(', ') }}</dd>
+                                </template>
+                                <dt class="col-sm-4">{{ $t('staff.teaching.periods') }}</dt>
+                                <dd class="col-sm-8">{{ teaching.periods }}{{ teaching.periods_unknown ? '+' : '' }}</dd>
+                            </dl>
+                        </div>
+                    </section>
                     <StaffFinancialCard v-if="member.financial" :staff-id="member.id" :staff-name="member.full_name" :initial="member.financial" :read-only="member.status === 'relieved'" />
                     <StaffRecordsCards :staff-id="member.id" :staff-name="member.full_name" :read-only="member.status === 'relieved'" @changed="refresh" />
                     <section class="card mb-3" aria-labelledby="staff-personal">
@@ -89,7 +111,7 @@
 <script>
 import { errorMessage } from '@/api/client';
 import { fetchCustomFields } from '@/api/customFields';
-import { fetchStaffMember, relieveStaff } from '@/api/staff';
+import { fetchStaffMember, fetchWorkload, relieveStaff } from '@/api/staff';
 import ErrorState from '@/components/feedback/ErrorState.vue';
 import LoadingState from '@/components/feedback/LoadingState.vue';
 import DateField from '@/components/form/DateField.vue';
@@ -112,7 +134,7 @@ export default {
         id: { type: String, required: true },
     },
     data() {
-        return { member: null, customFields: [], error: null, relieving: null, busy: false };
+        return { member: null, customFields: [], teaching: null, error: null, relieving: null, busy: false };
     },
     computed: {
         canEdit() {
@@ -171,6 +193,8 @@ export default {
             try {
                 const whole = useSessionStore().can('staff.profile.view');
                 [this.member, this.customFields] = await Promise.all([fetchStaffMember(this.id), whole ? fetchCustomFields('staff') : Promise.resolve([])]);
+                // This year's classes and subjects (decision 102), for working teachers.
+                this.teaching = whole && this.member.staff_type === 'teaching' && this.member.status === 'active' ? (await fetchWorkload(null, this.id))[0] ?? null : null;
             } catch (error) {
                 this.error = errorMessage(error) || this.$t('errors.generic');
             }

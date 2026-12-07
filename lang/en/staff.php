@@ -24,6 +24,21 @@ return [
     'pin_code' => 'A PIN code has 6 digits and does not start with 0.',
     'filter_unknown' => 'Choose a filter from the list.',
     'aadhaar_last4' => 'Give the last four digits of the Aadhaar number.',
+    // Decision 102.
+    'allocation' => [
+        'subject_not_taught' => 'Choose subjects on the list of :section.',
+        'teacher_unknown' => 'Choose a teacher on the staff now.',
+        'not_teaching' => ':name is not teaching staff.',
+        'batch_archived' => 'Batch :batch is archived. Bring it back to give it a teacher.',
+        'year_closed' => 'Academic year :year is closed. Who taught in it no longer changes.',
+        'year_unknown' => 'Choose academic years from the list.',
+        'copy_same' => 'Choose another academic year to copy from.',
+        'audit' => [
+            'class_teacher' => 'class teacher of :section',
+            'subject' => ':subject in :section',
+            'batch' => 'batch :batch',
+        ],
+    ],
     // Decision 101.
     'records' => [
         'file_invalid' => 'Upload the file again: it was not found or is not a staff document.',
