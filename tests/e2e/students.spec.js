@@ -74,7 +74,7 @@ test('the school admin adds a custom field, sets the admission number format, ad
 
     // She is in the list of her section, found by her Tamil name too.
     await nav.getByRole('link', { name: 'Students' }).click();
-    await page.getByLabel('Search').fill('நிலா');
+    await page.getByRole('searchbox', { name: 'Search', exact: true }).fill('நிலா');
     await expect(page.getByRole('link', { name: 'S. Nila' })).toBeVisible();
     await expect(page.getByRole('row')).toHaveCount(2);
 });

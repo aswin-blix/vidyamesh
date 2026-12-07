@@ -62,7 +62,7 @@ test('the school admin links a Class 8 child\'s guardian to a Class 6 child by t
     // The family view, and a new number with its reason.
     await nav.getByRole('link', { name: 'Guardians' }).click();
     await expect(page.getByRole('heading', { name: 'Guardians', level: 1 })).toBeVisible();
-    await page.getByLabel('Search').fill(mobile);
+    await page.getByRole('searchbox', { name: 'Search', exact: true }).fill(mobile);
     await page.locator(`a[href="${page_}"]`).first().click();
     await expect(page.getByRole('heading', { name: guardian, level: 1 })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Children at this school' }).getByRole('link', { name: elder })).toBeVisible();

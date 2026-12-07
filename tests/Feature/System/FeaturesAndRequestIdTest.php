@@ -9,14 +9,14 @@ it('tells the screen which features are on', function () {
         ->get('/api/v1/me')
         ->assertOk()
         ->assertJsonPath('data.features.notifications', true)
-        ->assertJsonPath('data.features.search', false)
+        ->assertJsonPath('data.features.search', true)
         ->assertJsonPath('data.features.gallery', false);
 });
 
 it('keeps every unfinished feature off by default, and finished ones on', function () {
     expect(require base_path('config/features.php'))
         ->notifications->toBeTrue()
-        ->search->toBeFalse()
+        ->search->toBeTrue()
         ->approvals->toBeTrue()
         ->custom_fields->toBeTrue()
         ->modules->toBeTrue()
