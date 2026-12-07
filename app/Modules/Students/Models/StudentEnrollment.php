@@ -8,6 +8,7 @@ use App\Modules\SchoolSetup\Models\SchoolClass;
 use App\Modules\SchoolSetup\Models\Section;
 use App\Modules\SchoolSetup\Models\Stream;
 use App\Modules\Students\Enums\EnrollmentStatus;
+use App\Modules\Students\Models\Scopes\NotCancelled;
 use App\Platform\Audit\Concerns\Auditable;
 use App\Platform\Tenancy\Concerns\BelongsToSchool;
 use App\Platform\Tenancy\Contracts\TenantOwnedModel;
@@ -48,6 +49,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class StudentEnrollment extends Model implements TenantOwnedModel
 {
+    /** A cancelled admission (decision 104) is left out of everything. */
+    protected static function booted(): void
+    {
+        static::addGlobalScope(new NotCancelled);
+    }
+
     use Auditable;
     use BelongsToSchool;
     use HasPublicId;

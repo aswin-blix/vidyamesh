@@ -10,4 +10,6 @@ enum EnrollmentStatus: string
     case Detained = 'detained';
     case Withdrawn = 'withdrawn';
     case TransferredOut = 'transferred_out';
+    // An admission taken back, as when an import is rolled back (decision 104); left out of everything.
+    case Cancelled = 'cancelled';
 }

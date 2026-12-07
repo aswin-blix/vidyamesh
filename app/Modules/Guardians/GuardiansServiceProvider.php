@@ -2,11 +2,13 @@
 
 namespace App\Modules\Guardians;
 
+use App\Modules\Guardians\Contracts\StudentGuardians;
 use App\Modules\Guardians\Models\Guardian;
 use App\Modules\Guardians\Models\GuardianLink;
 use App\Modules\Guardians\Models\PickupPerson;
 use App\Modules\Guardians\Policies\PickupPersonPolicy;
 use App\Modules\Guardians\Search\GuardianSearch;
+use App\Modules\Guardians\Support\GuardiansForStudents;
 use App\Platform\Audit\AuditSubjects;
 use App\Platform\Files\FileCategories;
 use App\Platform\Files\FileCategory;
@@ -29,6 +31,8 @@ class GuardiansServiceProvider extends ModuleServiceProvider
         AuditSubjects::register('pickup_person', PickupPerson::class);
         AuditSubjects::register('guardian', Guardian::class);
         AuditSubjects::register('guardian_link', GuardianLink::class);
+        // Guardians for students another module adds, such as the student importer (decision 104). Core: always on.
+        $this->contract(StudentGuardians::class, GuardiansForStudents::class, whenOff: GuardiansForStudents::class);
         Search::define(new SearchSource('guardians', ['guardians.profile.view'], GuardianSearch::class, order: 20));
     }
 }

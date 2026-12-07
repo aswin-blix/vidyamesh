@@ -29,6 +29,30 @@ return [
         'pen' => 'Another student already has this PEN.',
         'aadhaar' => 'Another student of this school already has this Aadhaar number.',
     ],
+    // Decision 104: students with their parents, from a spreadsheet.
+    'import' => [
+        'title' => 'Students with parents',
+        'no_year' => 'The school has no current academic year. Make one current on Academic years first.',
+        'section_unknown' => 'There is no section ":section" of this class in :year. Add it on Sections, or give the stream where two streams share it.',
+        'admission_no_invalid' => 'An admission number has letters, digits and / - _ . only.',
+        'same_as_row' => 'The same as row :row of this file.',
+        'aadhaar_invalid' => 'Give the last four digits of the Aadhaar number, or the whole 12-digit number as on the card.',
+        'guardian_name_needed' => 'Give the name with the mobile number.',
+        'guardian_number_shared' => ':other already has this mobile number. :name will be added as another guardian with it.',
+        'same_student_as_row' => 'The same name and date of birth as row :row: check it is not the same student twice.',
+        'same_student_here' => 'A student of this name and date of birth is already in the school: check it is not the same student.',
+        'rolled_back' => 'The import was rolled back',
+        'columns' => [
+            'admission_no' => 'Admission number', 'admission_date' => 'Admission date', 'class' => 'Class', 'section' => 'Section', 'stream' => 'Stream',
+            'full_name' => 'Full name', 'name_local' => 'Name in the regional language', 'date_of_birth' => 'Date of birth', 'gender' => 'Gender',
+            'blood_group' => 'Blood group', 'category' => 'Category', 'community' => 'Community', 'religion' => 'Religion', 'mother_tongue' => 'Mother tongue',
+            'nationality' => 'Nationality', 'aadhaar' => 'Aadhaar', 'apaar_id' => 'APAAR ID', 'pen' => 'PEN', 'state_student_id' => 'EMIS or state student ID',
+            'is_rte' => 'Admitted under RTE', 'address_line' => 'Address', 'city' => 'Town or city', 'state' => 'State', 'pin_code' => 'PIN code',
+            'previous_school' => 'Previous school', 'father_name' => "Father's name", 'father_mobile' => "Father's mobile", 'father_email' => "Father's email",
+            'father_occupation' => "Father's occupation", 'mother_name' => "Mother's name", 'mother_mobile' => "Mother's mobile", 'mother_email' => "Mother's email",
+            'mother_occupation' => "Mother's occupation", 'guardian_name' => "Guardian's name", 'guardian_mobile' => "Guardian's mobile",
+        ],
+    ],
     // Decision 98: corrections to name, date of birth and category, which the Principal approves.
     'correction' => [
         'workflow' => 'Correct a student\'s name, date of birth or category',

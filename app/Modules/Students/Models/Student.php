@@ -9,6 +9,7 @@ use App\Modules\Students\Enums\Gender;
 use App\Modules\Students\Enums\Religion;
 use App\Modules\Students\Enums\SocialCategory;
 use App\Modules\Students\Enums\StudentStatus;
+use App\Modules\Students\Models\Scopes\NotCancelled;
 use App\Modules\Students\Support\AadhaarNumber;
 use App\Platform\Audit\Concerns\Auditable;
 use App\Platform\CustomFields\Concerns\HasCustomFields;
@@ -58,12 +59,20 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property ?array{line?: ?string, city?: ?string, state?: ?string, pin_code?: ?string} $address
  * @property ?array{name?: ?string, board?: ?string, last_class?: ?string, tc_no?: ?string, left_on?: ?string} $previous_school
  * @property StudentStatus $status
+ * @property ?CarbonImmutable $created_at
+ * @property ?CarbonImmutable $updated_at
  * @property-read SchoolClass $admittedClass
  * @property-read ?StoredFile $photo
  * @property-read Collection<int, StudentEnrollment> $enrollments
  */
 class Student extends Model implements HasCustomFieldValues, TenantOwnedModel
 {
+    /** A cancelled admission (decision 104) is left out of everything. */
+    protected static function booted(): void
+    {
+        static::addGlobalScope(new NotCancelled);
+    }
+
     use Auditable;
     use BelongsToSchool;
     use HasCustomFields;
@@ -90,6 +99,8 @@ class Student extends Model implements HasCustomFieldValues, TenantOwnedModel
             'is_single_girl_child' => 'boolean',
             'address' => 'array',
             'previous_school' => 'array',
+            'created_at' => 'immutable_datetime',
+            'updated_at' => 'immutable_datetime',
             'aadhaar_no' => 'encrypted',
         ];
     }

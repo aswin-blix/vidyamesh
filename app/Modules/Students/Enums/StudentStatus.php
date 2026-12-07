@@ -10,4 +10,6 @@ enum StudentStatus: string
     case StruckOff = 'struck_off';
     case Transferred = 'transferred';
     case Alumni = 'alumni';
+    // An admission taken back, as when an import is rolled back (decision 104); left out of everything.
+    case Cancelled = 'cancelled';
 }

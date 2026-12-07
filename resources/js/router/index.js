@@ -220,6 +220,20 @@ const appRoutes = [
         meta: { title: 'nav.modules', parent: 'home', nav: { icon: 'grid', order: 87 }, permission: 'school.module.view', feature: 'modules' },
     },
     {
+        // Import data (decisions 84, 104): the importers, then one import at whatever step it stands.
+        path: 'settings/imports',
+        name: 'imports',
+        component: () => import('@/pages/imports/ImportsPage.vue'),
+        meta: { title: 'nav.imports', parent: 'home', nav: { icon: 'upload', order: 90.8 }, permission: 'imports.batch.run' },
+    },
+    {
+        path: 'settings/imports/:id',
+        name: 'import',
+        component: () => import('@/pages/imports/ImportBatchPage.vue'),
+        props: true,
+        meta: { title: 'imports.batchTitle', parent: 'imports', permission: 'imports.batch.run' },
+    },
+    {
         // How the school's numbers look, such as admission numbers (decision 90).
         path: 'settings/number-series',
         name: 'number-series',

@@ -3,6 +3,7 @@
 namespace App\Modules\Students;
 
 use App\Modules\Students\Approvals\CorrectionHandler;
+use App\Modules\Students\Imports\StudentImporter;
 use App\Modules\Students\Models\Student;
 use App\Modules\Students\Models\StudentDocument;
 use App\Modules\Students\Models\StudentEnrollment;
@@ -18,6 +19,8 @@ use App\Platform\CustomFields\CustomFieldEntity;
 use App\Platform\CustomFields\CustomFields;
 use App\Platform\Files\FileCategories;
 use App\Platform\Files\FileCategory;
+use App\Platform\Imports\ImporterDefinition;
+use App\Platform\Imports\Importers;
 use App\Platform\Modules\ModuleServiceProvider;
 use App\Platform\Search\Search;
 use App\Platform\Search\SearchSource;
@@ -57,6 +60,8 @@ class StudentsServiceProvider extends ModuleServiceProvider
         AuditSubjects::register('student_enrollment', StudentEnrollment::class);
         AuditSubjects::register('student_medical', StudentMedical::class);
         AuditSubjects::register('student_document', StudentDocument::class);
+        // Students with their parents, from a spreadsheet (decision 104).
+        Importers::define(new ImporterDefinition('students', 'students.import.title', StudentImporter::class, 'students.profile.create'));
         Search::define(new SearchSource('students', ['students.profile.view', 'students.basic.view'], StudentSearch::class, order: 10));
         Approvals::define(new WorkflowDefinition(self::CORRECTION_WORKFLOW, 'students.correction.workflow', CorrectionHandler::class, [new StepDefinition('principal')]));
     }

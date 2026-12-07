@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Modules\Guardians\Support;
+
+use App\Modules\Guardians\Actions\LinkGuardian;
+use App\Modules\Guardians\Actions\SaveGuardian;
+use App\Modules\Guardians\Contracts\StudentGuardians;
+use App\Modules\Guardians\Models\Guardian;
+use App\Modules\Guardians\Models\GuardianLink;
+use App\Modules\Students\Models\Student;
+
+/** Guardians' answer to StudentGuardians (decision 104). */
+final class GuardiansForStudents implements StudentGuardians
+{
+    public function __construct(private readonly SaveGuardian $save, private readonly LinkGuardian $links) {}
+
+    public function otherWithMobile(string $mobile, string $name): ?string
+    {
+        $number = MobileNumber::normalize($mobile);
+        if ($number === null) {
+            return null;
+        }
+
+        return Guardian::query()->where('mobile', $number)->get()
+            ->first(fn (Guardian $g) => ! self::sameName($g->full_name, $name))?->full_name;
+    }
+
+    public function link(Student $student, array $guardian, string $relation): void
+    {
+        $number = MobileNumber::normalize($guardian['mobile'] ?? null);
+        $found = $number === null ? null : Guardian::query()->where('mobile', $number)->get()
+            ->first(fn (Guardian $g) => self::sameName($g->full_name, $guardian['full_name']));
+        $found ??= $this->save->create([...$guardian, 'language' => 'en']);
+        $this->links->link($student, $found, ['relation' => $relation, 'is_fee_payer' => $relation === 'father', 'lives_with' => true, 'can_pickup' => true]);
+    }
+
+    public function endAll(Student $student, string $reason, int $userId): void
+    {
+        foreach (GuardianLink::query()->active()->where('student_id', $student->id)->get() as $link) {
+            $this->links->end($link, $reason, $userId);
+        }
+    }
+
+    /** "R. Murugan", "R Murugan" and "r. murugan" are one name. */
+    private static function sameName(string $a, string $b): bool
+    {
+        $plain = fn (string $s) => preg_replace('/[^\p{L}\p{N}]+/u', '', mb_strtolower($s));
+
+        return $plain($a) === $plain($b);
+    }
+}

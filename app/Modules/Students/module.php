@@ -10,5 +10,5 @@ return [
     'kind' => 'core',
     'requires' => [],
     // What a class teacher or subject teacher teaches narrows what they see (decision 103).
-    'works_with' => ['staff'],
+    'works_with' => ['staff', 'guardians'],
 ];
