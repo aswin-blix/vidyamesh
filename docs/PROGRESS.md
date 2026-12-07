@@ -3,7 +3,7 @@
 _Last updated: 07/12/2026_
 
 ## Current phase
-**Phase 2 – School Setup & People**, M1 (academic structure) and M2 (students and guardians) are built, and M3 (staff) has begun. The product owner asked to start Phase 2 before reviewing Phase 1b (decision 85), so Phase 1b's review is still to come and Phase 2 is built on top of its branches. M1 was built in parts A to E (decision 85) and waits for review. M2 is built in parts (decision 90): **A** (students: profile, admission into a section, admission numbers, photo, custom fields, built), **B** (roll numbers, houses, subjects and batches of each student, built), **C** (guardians, siblings and the family view, built), **D1** (pickup persons, medical details, documents, built), **D2** (the full Aadhaar number, built; closure messages wait for an SMS or WhatsApp provider, decision 96), **E1** (the list's filters, export and the basic view, built), **E2** (bulk update, corrections through approval, built, decision 98) and **E3** (search across the school, built, decision 99) (decision 97). M2 is built.
+**Phase 2 – School Setup & People**, M1 (academic structure), M2 (students and guardians) and M3 (staff) are built. M4 (import wizard) and M5 (year cycle basics) are next. The product owner asked to start Phase 2 before reviewing Phase 1b (decision 85), so Phase 1b's review is still to come and Phase 2 is built on top of its branches. M1 was built in parts A to E (decision 85) and waits for review. M2 is built in parts (decision 90): **A** (students: profile, admission into a section, admission numbers, photo, custom fields, built), **B** (roll numbers, houses, subjects and batches of each student, built), **C** (guardians, siblings and the family view, built), **D1** (pickup persons, medical details, documents, built), **D2** (the full Aadhaar number, built; closure messages wait for an SMS or WhatsApp provider, decision 96), **E1** (the list's filters, export and the basic view, built), **E2** (bulk update, corrections through approval, built, decision 98) and **E3** (search across the school, built, decision 99) (decision 97). M2 is built.
 
 ### Where to pick up (07/12/2026)
 - Six branches, each taken from the one before. Review and merge them to `main` in this order:
@@ -12,7 +12,7 @@ _Last updated: 07/12/2026_
   3. `feat/setup-wizard` (M4 part D)
   4. `feat/import-export` (M4 part F)
   5. `feat/academic-structure` (Phase 2 M1, built: parts A to E)
-  6. `feat/students` (Phase 2 M2, parts A to E3 built, and Phase 2 M3 parts A to C; also the one-step presets of decision 91 and the CBSE plan of decision 93)
+  6. `feat/students` (Phase 2 M2, parts A to E3, and Phase 2 M3, parts A to D; also the one-step presets of decision 91 and the CBSE plan of decision 93)
   A change asked for in a Phase 1b review is made on its branch and carried forward into the later ones.
 - **Phase 1b exit criteria**, checked 06/12/2026:
   - **Sign-up to a configured, branded workspace:** sign-up, approval, profile, branding, legal entities, academic year and the setup wizard each have a browser journey. No single demo script runs them end to end. The product owner walks it at review.
@@ -22,9 +22,20 @@ _Last updated: 07/12/2026_
 - **Running it locally:** [docs/LOCAL_SETUP.md](LOCAL_SETUP.md), written 06/12/2026. A development database seeded before Phase 1b needs `php artisan migrate`, `php artisan access:sync` and `php artisan db:seed` to get academic years, classes and the calendar.
 - **Nothing is pushed.** All work is committed locally on the six branches above.
 - **Next:**
-  1. The product owner reviews Phase 1b and Phase 2 M1 against the plan, M2 parts A to E3, M3 parts A to C, the presets of decision 91 and the CBSE plan of decision 93.
+  1. The product owner reviews Phase 1b and Phase 2 M1 against the plan, M2 parts A to E3, M3 parts A to D, the presets of decision 91 and the CBSE plan of decision 93.
   2. Make any changes the reviews ask for, on the branch they concern, and carry them forward. The change to giving roles found in D2 (decision 96) belongs to the module switches; it is on `feat/students` and can be carried back to `feat/module-switches` if that branch is merged first.
-  3. Phase 2 M3 part D: staff logins (a login for a member of staff with roles, an invitation, ended when relieved), and with them the class teacher's and subject teacher's view of their own students and teachers' own record.
+  3. Phase 2 M4: the import wizard's importers (students with guardians, staff, opening fee balances) and their screens, then M5: year cycle basics (TC, rollover). Settings → Approval workflows (the screen) can come with M4 or with the first fee workflow.
+
+### Phase 2 M3 part D – staff sign-ins and teachers' own view (decision 103)
+- **Sign-in** on a staff member's page (Principal and School Admin give it): choose roles; the sign-in uses the record's mobile number or email. Someone who already signs in (a teacher who is also a parent here) stays one person with one more role. An **invitation** goes by email (or SMS): a link to choose a password, valid 72 hours. **Send the invitation again**, **End the sign-in** with a reason; relieving ends it too. The card shows the sign-in, its roles, and whether a password has been chosen.
+- **My staff record** (profile menu): a member of staff's own record and this year's teaching.
+- **Class and subject teachers** see on **Students** only the students of the sections they are class teacher of or teach a subject in, and their batches' members; anyone else is not found; no export, documents or changes. A class teacher also sees her class's guardians. Taken off a class, she no longer sees it.
+- **Differs from documents 04 and 07:** the invitation is the password link that already exists (decision 74), valid 72 hours, not a separate invitations table valid 7 days.
+- **Not yet:** the class teacher's changes to her section, and allergies and emergency contact for her (with attendance); bulk invitations after an import (M4).
+- **Demo data:** Meenakshi, Karthik, Mary and Divya at Chennai are linked to staff records; Divya is a Languages teacher and class teacher, to try the teacher's view.
+- **M3 is built:** the three M3 items in `docs/PLAN.md` are ticked.
+- **Tests:** Pest 497 passed (3 new; the demo data check extended; the old class teacher check now expects an empty list instead of a refusal; role permission lists updated). Larastan and Pint are clean. ESLint is clean. Translations: 2,349 keys in en, ta and hi. Initial JavaScript: 203.6 KB gzip. Playwright: 47 passed (2 new: Priya gives a PGT teacher a sign-in as Subject Teacher; Divya sees only her sections, her class's guardians and her own record). The shell journey now changes Karthik's roles instead of Divya's, so Divya stays a class teacher for hers.
+- **Development database:** `php artisan migrate` and `php artisan access:sync`; `php artisan db:seed` on a fresh database for the demo links.
 
 ### Phase 2 M3 part C – class teachers and subjects (decision 102)
 - **Class teachers and subjects** (new, under Staff): a year's sections, each showing its class teacher and how many of its subjects have a teacher ("8 of 10 subjects"). Open a section to choose its class teacher and the teacher of each subject (with its choice group and periods a week), and save. **Batches** gives each batch its teacher. **Workload** lists every working teacher: class teacher of, subjects by section, batches, and periods a week ("+" where a class's list has no periods for a subject).

@@ -183,7 +183,7 @@ Sessions are rows in `impersonations` (a school-level table the application role
 ## 7. Password reset and first login
 
 - **Reset:** the user enters a mobile number or email on a school, organization or admin address (not the app's); if it matches a membership on that site, a single-use link is sent (by email, or by text message if there is no email), valid 30 minutes, at most 3 an hour per login. After a reset all sessions and tokens for that user are ended, and any lockout is cleared. Changing a password while signed in needs the current one and signs out every other device.
-- **First login for staff:** the school creates the staff member; they receive an invitation link (valid 7 days) and set their own password. Nobody at the school ever knows a staff password. Not built yet: invitations come with staff records in Phase 2 (decision 41). Until then people are created by the demo seeder or, for a school's first admin, by the Super Admin console.
+- **First login for staff:** the school gives a member of staff a sign-in from their staff record, with roles; they receive an invitation by email (or SMS without one) with a link to choose their own password, valid 72 hours and used once. Nobody at the school sees or sets the password. Someone who already has a Vidyamesh sign-in (for example as a parent) is the same person with one more membership, and is sent the sign-in address. Ending the sign-in, or relieving the member of staff, ends the membership (decision 103).
 - **First login for parents:** no setup. The school enters the guardian's mobile number; the parent logs in with an OTP.
 - **Bulk invitation** after an import is sent in batches so it does not look like spam to the providers.
 
@@ -248,7 +248,7 @@ All under `/api/v1`, behind `tenant`. Built in Phase 1a M3 unless marked otherwi
 | `PUT /auth/devices/current/push-token` | The app's push token (Phase 1b M2, decision 67) |
 | `POST /auth/2fa/enable`, `confirm`, `disable`, `recovery-codes` | 2FA management; enable, disable and new recovery codes need the password |
 | `POST /auth/reverify` | Re-verification. Not built (Phase 2, decision 41) |
-| `POST /auth/invitations/accept` | Staff first login. Not built (Phase 2, decision 41) |
+| `POST /auth/password/reset` with an invitation's token | Staff first login: the invitation is a password link valid 72 hours (decision 103) |
 | `GET /platform/schools/{school}/people`, `GET`/`POST /platform/impersonations`, `DELETE /platform/impersonations/{id}` | Impersonation from the console (decision 76); starting is limited to 20 an hour per staff member |
 | `POST /auth/impersonation/redeem`, `POST /auth/impersonation/exit` | Opening and ending a support session on the school's address |
 | `GET /access/support-sessions` | The school's own list of support sessions |

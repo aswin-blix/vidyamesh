@@ -81,7 +81,8 @@ app/
 │                                number, decision 96; Support/StudentList filters the list and its export, decision 97; Approvals/CorrectionHandler
 │                                applies an approved correction, decision 98; Search/StudentSearch, decision 99), Guardians (guardians, links, siblings, the family view and pickup
 │                                persons, decisions 94 and 95), Staff (the staff record, departments and designations,
-│                                decision 100; Support/UsualLists). Planned: Attendance, Fees, Accounting,
+│                                decision 100; Support/UsualLists; Contracts/TeachingScope, what a signed-in teacher teaches,
+│                                decision 103). Planned: Attendance, Fees, Accounting,
 │                                Communication, Academics, Homework, Examinations, Admissions, Transport,
 │                                Hostel, Library, Inventory, Payroll, FrontOffice, PrePrimary, Reports, Website
 │
@@ -196,7 +197,8 @@ resources/js/
 │                                choices) (built, decisions 90, 92, 95)
 │   ├── staff/                   pages/StaffListPage, StaffMemberPage, StaffFormPage, StaffListsPage (departments and
 │   │                            designations), components/StaffRecordsCards (qualifications and documents), StaffFinancialCard
-│   │                            (PAN and bank), TeachingPage (class teachers, subjects, batches, workload), staff.js
+│   │                            (PAN and bank), StaffSignInCard, TeachingPage (class teachers, subjects, batches, workload),
+│   │                            MyStaffRecordPage (decision 103), staff.js
 │   │                            (choices, mobile format) (decisions 100 to 102)
 │   ├── guardians/               pages/GuardiansPage, GuardianPage (the family view), components/StudentFamilyCards (guardians,
 │                                pickup persons and siblings on the student's page), GuardianFields, LinkFields, guardians.js
