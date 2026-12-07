@@ -83,7 +83,8 @@ app/
 │                                applies an approved correction, decision 98; Search/StudentSearch, decision 99;
 │                                Actions/ChangeStudentStatus, leaving and re-admission, decision 106; Actions/TransferCertificates,
 │                                Support/TransferCertificateData and Approvals/TransferCertificateHandler and TcCancellationHandler,
-│                                the TC, decision 107), Guardians (guardians, links, siblings, the family view and pickup
+│                                the TC, decision 107; Actions/PromoteStudents and Http/Controllers/PromotionController, promotion
+│                                into the next year, decision 108), Guardians (guardians, links, siblings, the family view and pickup
 │                                persons, decisions 94 and 95; Contracts/StudentGuardians, decision 104), Staff (the staff record, departments and designations,
 │                                decision 100; Support/UsualLists; Imports/StaffImporter, Models/Scopes/NotCancelledStaff, decision 105; Contracts/TeachingScope, what a signed-in teacher teaches,
 │                                decision 103). Planned: Attendance, Fees, Accounting,
@@ -199,7 +200,8 @@ resources/js/
 │   ├── school-setup/            pages/SchoolProfilePage, pages/LegalEntitiesPage, components/BrandingPicture, components/UsualPicker (built)
 │   ├── students/                pages/StudentsPage, StudentPage, StudentFormPage, ClassListsPage, SectionListPage, BatchListPage,
 │                                components/StudentPhoto, EnrollmentCard, MedicalCard, DocumentsCard, LeavingCard, TcCard, students.js (the profile's
-│                                choices), pages/TransferCertificatesPage (the TC register) (built, decisions 90, 92, 95, 106, 107)
+│                                choices), pages/TransferCertificatesPage (the TC register), pages/PromotionPage (year-end
+│                                promotion) and PromotionSectionPage (built, decisions 90, 92, 95, 106, 107, 108)
 │   ├── staff/                   pages/StaffListPage, StaffMemberPage, StaffFormPage, StaffListsPage (departments and
 │   │                            designations), components/StaffRecordsCards (qualifications and documents), StaffFinancialCard
 │   │                            (PAN and bank), StaffSignInCard, TeachingPage (class teachers, subjects, batches, workload),
