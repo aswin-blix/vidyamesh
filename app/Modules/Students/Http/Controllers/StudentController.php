@@ -5,10 +5,14 @@ namespace App\Modules\Students\Http\Controllers;
 use App\Modules\SchoolSetup\Models\AcademicYear;
 use App\Modules\SchoolSetup\Models\House;
 use App\Modules\SchoolSetup\Models\Section;
+use App\Modules\Students\Actions\BulkUpdateStudents;
+use App\Modules\Students\Actions\RequestCorrection;
 use App\Modules\Students\Actions\SaveStudent;
 use App\Modules\Students\Http\Requests\AdmitStudentRequest;
+use App\Modules\Students\Http\Requests\BulkUpdateRequest;
 use App\Modules\Students\Http\Requests\StudentRequest;
 use App\Modules\Students\Models\Student;
+use App\Modules\Students\Models\StudentCorrection;
 use App\Modules\Students\Models\StudentEnrollment;
 use App\Modules\Students\StudentsServiceProvider;
 use App\Modules\Students\Support\StudentList;
@@ -16,6 +20,7 @@ use App\Platform\CustomFields\CustomFields;
 use App\Platform\CustomFields\Enums\FieldType;
 use App\Platform\CustomFields\Models\CustomFieldDefinition;
 use App\Platform\Files\FileStorage;
+use App\Platform\Identity\Store\UserDirectory;
 use App\Platform\Imports\Exports;
 use App\Platform\Modules\Modules;
 use App\Platform\Tenancy\Models\State;
@@ -144,6 +149,23 @@ class StudentController
         return $exports->download(__('students.export.title', ['year' => $year->name]), $columns, $rows, $format, ['year' => $year->name, ...$filter], personal: true);
     }
 
+    /**
+     * One field set for several students of the year at once (decision 98). A house needs
+     * students.enrollment.edit as well.
+     */
+    public function bulkUpdate(BulkUpdateRequest $request, BulkUpdateStudents $bulk): JsonResponse
+    {
+        /** @var array{year: string, students: list<string>, field: string, value: mixed} $data */
+        $data = $request->validated();
+        if ($data['field'] === 'house') {
+            abort_unless((bool) $request->user()?->can('students.enrollment.edit'), 403);
+        }
+        $year = AcademicYear::query()->where('ulid', $data['year'])->firstOrFail();
+        $changed = $bulk->handle($year, $data['students'], $data['field'], $data['value'], $this->userId($request));
+
+        return response()->json(['data' => ['changed' => $changed, 'chosen' => count($data['students'])]]);
+    }
+
     /** What the list's filters and the admission form choose from: the years with their sections, and the states. */
     public function choices(): JsonResponse
     {
@@ -235,6 +257,31 @@ class StudentController
         ];
     }
 
+    /**
+     * The correction waiting for the Principal (decision 98), if any.
+     *
+     * @return ?array<string, mixed>
+     */
+    private function correction(Student $student): ?array
+    {
+        $waiting = RequestCorrection::waiting($student);
+        if ($waiting === null) {
+            return null;
+        }
+
+        return [
+            'id' => $waiting->ulid,
+            // In the form's order: PostgreSQL keeps jsonb keys in its own.
+            'changes' => array_map(
+                fn (array $change) => ['from' => $change['from'], 'to' => $change['to']],
+                array_filter(array_merge(array_fill_keys(StudentCorrection::FIELDS, null), $waiting->changes)),
+            ),
+            'reason' => $waiting->reason,
+            'requested_by' => app(UserDirectory::class)->names([$waiting->requested_by])[$waiting->requested_by] ?? null,
+            'requested_on' => $waiting->created_at->setTimezone('Asia/Kolkata')->toDateString(),
+        ];
+    }
+
     private function find(string $ulid): Student
     {
         return Student::query()->where('ulid', $ulid)->firstOrFail();
@@ -286,6 +333,7 @@ class StudentController
                 'url' => $photo->isScannedClean() ? $files->downloadUrl($photo, thumbnail: $photo->thumbnail_path !== null)['url'] : null,
             ],
             'custom_fields' => $student->customFieldValues(),
+            'correction' => $this->correction($student),
             'enrollments' => $student->enrollments->sortByDesc(fn (StudentEnrollment $e) => $e->academicYear->starts_on)->values()->map(fn (StudentEnrollment $e) => [
                 'id' => $e->ulid,
                 'year' => ['id' => $e->academicYear->ulid, 'name' => $e->academicYear->name, 'open' => ! $e->academicYear->isClosed()],

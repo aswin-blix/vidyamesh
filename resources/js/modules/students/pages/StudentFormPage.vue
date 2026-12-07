@@ -65,6 +65,11 @@
                             <TextField v-model="form.community" :label="$t('students.community')" :hint="$t('students.communityHint')" :maxlength="60" :error="errors.community" />
                         </div>
                     </div>
+                    <div v-if="editing && waitingCorrection" class="alert alert-warning mb-0" role="status">{{ $t('students.correction.waitingForm') }}</div>
+                    <div v-else-if="correcting" class="alert alert-info mb-0">
+                        <p>{{ $t('students.correction.notice') }}</p>
+                        <TextField v-model="form.correction_reason" :label="$t('students.correction.reason')" :hint="$t('students.correction.reasonHint')" :maxlength="300" :error="errors.correction_reason" required />
+                    </div>
                 </div>
             </section>
 
@@ -187,6 +192,9 @@ function fieldErrors(error, fallback) {
     return { _: errorMessage(error) || fallback };
 }
 
+/** What only a correction changes once a student is admitted (decision 98). */
+const CORRECTED = ['full_name', 'date_of_birth', 'category'];
+
 const PROFILE = [
     'admission_no', 'admission_date', 'full_name', 'name_local', 'date_of_birth', 'gender', 'blood_group', 'category', 'religion',
     'community', 'mother_tongue', 'nationality', 'aadhaar_last4', 'apaar_id', 'pen', 'state_student_id', 'cwsn_type', ...FLAGS,
@@ -206,11 +214,16 @@ export default {
     data() {
         return {
             GENDERS, RELIGIONS, CATEGORIES, CWSN, choices: null, customFields: [], form: null, savedName: '', savedAadhaar: { last4: null, full: false },
+            saved: null, waitingCorrection: null,
             photoUrl: null, errors: {}, error: null, busy: false,
         };
     },
     computed: {
         ...mapState(useSessionStore, ['feature']),
+        /** Name, date of birth and category change only with the Principal's approval (decision 98). */
+        correcting() {
+            return this.editing && !!this.saved && CORRECTED.some((k) => (this.form[k] || '') !== (this.saved[k] || ''));
+        },
         /** Where the school keeps the full Aadhaar number (decision 96), it is typed whole. */
         keepsFullAadhaar() {
             return this.feature('full_aadhaar');
@@ -285,6 +298,8 @@ export default {
         fromStudent(student) {
             this.savedName = student.full_name;
             this.savedAadhaar = { last4: student.aadhaar_last4, full: student.aadhaar_full };
+            this.saved = Object.fromEntries(CORRECTED.map((k) => [k, student[k] ?? '']));
+            this.waitingCorrection = student.correction;
             this.photoUrl = student.photo?.url ?? null;
             return {
                 ...Object.fromEntries(PROFILE.map((k) => [k, student[k] ?? (FLAGS.includes(k) ? false : '')])),
@@ -312,6 +327,7 @@ export default {
             };
             // Typed whole, the number brings its last four digits; left empty, what is kept stays.
             if (this.keepsFullAadhaar) body.aadhaar = blank(this.form.aadhaar);
+            if (this.correcting) body.correction_reason = blank(this.form.correction_reason ?? '');
             if (!this.editing) body.section = this.form.section;
             return body;
         },
@@ -320,7 +336,8 @@ export default {
             this.errors = {};
             try {
                 const student = this.editing ? await updateStudent(this.id, this.body()) : await admitStudent(this.body());
-                notifySuccess(this.editing ? this.$t('students.saved', { name: student.full_name }) : this.$t('students.admitted', { name: student.full_name, number: student.admission_no }));
+                if (this.correcting && student.correction) notifySuccess(this.$t('students.correction.sent', { name: student.full_name }));
+                else notifySuccess(this.editing ? this.$t('students.saved', { name: student.full_name }) : this.$t('students.admitted', { name: student.full_name, number: student.admission_no }));
                 this.$router.push({ name: 'student', params: { id: student.id } });
             } catch (error) {
                 this.errors = fieldErrors(error, this.$t('errors.generic'));

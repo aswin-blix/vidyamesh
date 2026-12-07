@@ -29,6 +29,20 @@ return [
         'pen' => 'Another student already has this PEN.',
         'aadhaar' => 'Another student of this school already has this Aadhaar number.',
     ],
+    // Decision 98: corrections to name, date of birth and category, which the Principal approves.
+    'correction' => [
+        'workflow' => 'Correct a student\'s name, date of birth or category',
+        'title' => 'Correct the details of :name (:number)',
+        'reason_needed' => 'Say why the name, date of birth or category is corrected, such as the certificate it follows.',
+        'already_waiting' => 'A correction of this student is already waiting for approval. Wait for the decision, or withdraw it in Approvals.',
+        'none' => 'none',
+    ],
+    'bulk' => [
+        'field_unknown' => 'Choose what to change from the list.',
+        'students_unknown' => 'Some of the chosen students were not found in this year. Open the list again.',
+        'too_many' => 'Change at most :max students at a time.',
+        'reason' => 'Changed for several students at once',
+    ],
     // Decision 97: the list's filters and its export.
     'list' => [
         'filter_unknown' => 'Choose a filter from the list.',

@@ -2,12 +2,16 @@
 
 namespace App\Modules\Students;
 
+use App\Modules\Students\Approvals\CorrectionHandler;
 use App\Modules\Students\Models\Student;
 use App\Modules\Students\Models\StudentDocument;
 use App\Modules\Students\Models\StudentEnrollment;
 use App\Modules\Students\Models\StudentMedical;
 use App\Modules\Students\Policies\StudentDocumentPolicy;
 use App\Modules\Students\Policies\StudentPolicy;
+use App\Platform\Approvals\Approvals;
+use App\Platform\Approvals\StepDefinition;
+use App\Platform\Approvals\WorkflowDefinition;
 use App\Platform\Audit\AuditSubjects;
 use App\Platform\CustomFields\CustomFieldEntity;
 use App\Platform\CustomFields\CustomFields;
@@ -31,6 +35,9 @@ class StudentsServiceProvider extends ModuleServiceProvider
     /** The part a school switches on to keep the full Aadhaar number (decision 96; plan_features.php). */
     public const FULL_AADHAAR = 'full_aadhaar';
 
+    /** Corrections to name, date of birth and category, which the Principal approves (decision 98). */
+    public const CORRECTION_WORKFLOW = 'students.correction';
+
     /** Admission numbers: plain numbers from 0001 that never reset. */
     public const ADMISSION_SERIES = 'admission';
 
@@ -47,5 +54,6 @@ class StudentsServiceProvider extends ModuleServiceProvider
         AuditSubjects::register('student_enrollment', StudentEnrollment::class);
         AuditSubjects::register('student_medical', StudentMedical::class);
         AuditSubjects::register('student_document', StudentDocument::class);
+        Approvals::define(new WorkflowDefinition(self::CORRECTION_WORKFLOW, 'students.correction.workflow', CorrectionHandler::class, [new StepDefinition('principal')]));
     }
 }

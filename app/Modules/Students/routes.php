@@ -45,6 +45,7 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->prefix('students')->nam
     Route::get('/', [StudentController::class, 'index'])->can('viewAny', Student::class)->name('index');
     Route::get('/choices', [StudentController::class, 'choices'])->can('viewAny', Student::class)->name('choices');
     Route::get('/export', [StudentController::class, 'export'])->middleware(['can:students.profile.view', 'can:data.export.personal'])->name('export');
+    Route::post('/bulk-update', [StudentController::class, 'bulkUpdate'])->middleware('can:students.profile.edit')->name('bulk-update');
     Route::post('/', [StudentController::class, 'store'])->middleware('can:students.profile.create')->name('store');
     Route::get('/{student}', [StudentController::class, 'show'])->can('viewAny', Student::class)->name('show');
     Route::put('/{student}', [StudentController::class, 'update'])->middleware('can:students.profile.edit')->name('update');

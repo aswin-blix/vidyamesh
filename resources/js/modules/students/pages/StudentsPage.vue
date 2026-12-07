@@ -21,6 +21,7 @@
             :error="error"
             :caption="$t('students.caption', { year: yearName })"
             storage-key="students.list"
+            :selectable="canEdit"
             @update:page="(p) => { page = p; load(); }"
             @retry="load"
         >
@@ -44,6 +45,9 @@
                     </div>
                 </template>
             </template>
+            <template #bulk-actions="{ selected, clear }">
+                <button type="button" class="btn btn-sm btn-outline-primary" @click="startBulk(selected, clear)">{{ $t('students.bulk.button') }}</button>
+            </template>
             <template #cell-name="{ row }">
                 <router-link :to="{ name: 'student', params: { id: row.id } }">{{ row.name }}</router-link>
                 <span v-if="row.name_local" class="d-block small text-body-secondary">{{ row.name_local }}</span>
@@ -55,6 +59,23 @@
                 <EmptyState icon="users" :title="search || section || filtered ? $t('students.noMatch') : $t('students.empty', { year: yearName })" />
             </template>
         </DataTable>
+
+        <AppModal :open="!!bulk" :title="bulk ? $t('students.bulk.title', { count: bulk.students.length }) : ''" @close="bulk = null">
+            <template v-if="bulk">
+                <SelectField v-model="bulk.field" :label="$t('students.bulk.field')" :options="bulkFieldOptions" :placeholder="$t('students.choose')" :error="bulk.errors.field" required @update:model-value="bulk.value = ''" />
+                <template v-if="bulkField">
+                    <SelectField v-if="bulkField.options" v-model="bulk.value" :label="$t('students.bulk.value')" :options="bulkField.options" :error="bulk.errors.value" />
+                    <DateField v-else-if="bulkField.kind === 'date'" v-model="bulk.value" :label="$t('students.bulk.value')" :error="bulk.errors.value" />
+                    <TextField v-else v-model="bulk.value" :label="$t('students.bulk.value')" :maxlength="bulkField.max ?? 200" :error="bulk.errors.value" />
+                </template>
+                <p class="small text-body-secondary mb-0">{{ $t('students.bulk.note') }}</p>
+                <div v-if="bulk.errors.students" class="text-danger small mt-2" role="alert">{{ bulk.errors.students }}</div>
+            </template>
+            <template #footer>
+                <button type="button" class="btn btn-outline-secondary" @click="bulk = null">{{ $t('common.cancel') }}</button>
+                <button type="button" class="btn btn-primary" :disabled="!bulk?.field || bulking" @click="applyBulk">{{ $t('students.bulk.apply') }}</button>
+            </template>
+        </AppModal>
 
         <AppModal :open="exportOpen" :title="$t('students.export.title', { count: total })" @close="exportOpen = false">
             <fieldset>
@@ -75,19 +96,22 @@
 
 <script>
 import { errorMessage } from '@/api/client';
-import { exportStudents, fetchStudentChoices, fetchStudents } from '@/api/students';
+import { fetchCustomFields } from '@/api/customFields';
+import { bulkUpdateStudents, exportStudents, fetchStudentChoices, fetchStudents } from '@/api/students';
 import DataTable from '@/components/data/DataTable.vue';
 import EmptyState from '@/components/feedback/EmptyState.vue';
 import ErrorState from '@/components/feedback/ErrorState.vue';
 import LoadingState from '@/components/feedback/LoadingState.vue';
+import DateField from '@/components/form/DateField.vue';
 import SelectField from '@/components/form/SelectField.vue';
+import TextField from '@/components/form/TextField.vue';
 import AppModal from '@/components/layout/AppModal.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import { useSessionStore } from '@/stores/session';
 import { saveDownload } from '@/utils/download';
 import { formatDate } from '@/utils/format';
 import { notifyError, notifySuccess } from '@/utils/notify';
-import { CATEGORIES, GENDERS } from '../students';
+import { CATEGORIES, GENDERS, RELIGIONS } from '../students';
 
 const NO_FILTERS = { gender: '', category: '', house: '', only: '', missing: '' };
 
@@ -111,16 +135,50 @@ async function blobMessage(error) {
  */
 export default {
     name: 'StudentsPage',
-    components: { AppModal, DataTable, EmptyState, ErrorState, LoadingState, PageHeader, SelectField },
+    components: { AppModal, DataTable, DateField, EmptyState, ErrorState, LoadingState, PageHeader, SelectField, TextField },
     data() {
         return {
             choices: null, year: '', section: '', search: '', filters: { ...NO_FILTERS }, rows: [], total: 0, page: 1, loading: false, error: null, timer: null,
-            exportOpen: false, exportFormat: 'xlsx', exporting: false,
+            exportOpen: false, exportFormat: 'xlsx', exporting: false, customFields: [], bulk: null, bulking: false,
         };
     },
     computed: {
         whole() {
             return useSessionStore().can('students.profile.view');
+        },
+        canEdit() {
+            return useSessionStore().can('students.profile.edit');
+        },
+        /**
+         * What may be set for several students at once (decision 98): never name, date of birth or
+         * category, which need approval. Each with how its value is chosen.
+         */
+        bulkFields() {
+            const session = useSessionStore();
+            const yesNo = [{ value: 'yes', label: this.$t('students.yes') }, { value: 'no', label: this.$t('students.no') }];
+            const fields = [];
+            if (session.can('students.enrollment.edit') && this.current?.open) {
+                fields.push({ key: 'house', label: this.$t('students.list.house'), options: [{ value: '', label: this.$t('students.bulk.noHouse') }, ...(this.choices?.houses ?? []).map((h) => ({ value: h.id, label: h.name }))] });
+            }
+            fields.push(
+                { key: 'mother_tongue', label: this.$t('students.motherTongue'), max: 40 },
+                { key: 'nationality', label: this.$t('students.nationality'), max: 40 },
+                { key: 'religion', label: this.$t('students.religion'), options: [{ value: '', label: this.$t('students.notGiven') }, ...RELIGIONS.map((r) => ({ value: r, label: this.$t(`students.religions.${r}`) }))] },
+                ...['is_rte', 'is_minority', 'is_bpl'].map((f) => ({ key: f, label: this.$t(`students.flags.${f}`), options: yesNo, flag: true })),
+            );
+            const sensitive = session.can('students.sensitive_field.view');
+            this.customFields.filter((f) => !['file', 'multi_choice'].includes(f.type) && (!f.is_sensitive || sensitive)).forEach((f) => {
+                const options = f.type === 'choice' ? [{ value: '', label: this.$t('students.notGiven') }, ...f.options.map((o) => ({ value: o.value, label: o.label }))]
+                    : f.type === 'yes_no' ? yesNo : null;
+                fields.push({ key: `custom:${f.key}`, label: f.label, options, flag: f.type === 'yes_no', kind: f.type });
+            });
+            return fields;
+        },
+        bulkFieldOptions() {
+            return this.bulkFields.map((f) => ({ value: f.key, label: f.label }));
+        },
+        bulkField() {
+            return this.bulkFields.find((f) => f.key === this.bulk?.field) ?? null;
         },
         canExport() {
             const session = useSessionStore();
@@ -184,7 +242,8 @@ export default {
         async start() {
             this.error = null;
             try {
-                this.choices = await fetchStudentChoices();
+                const editing = useSessionStore().can('students.profile.edit');
+                [this.choices, this.customFields] = await Promise.all([fetchStudentChoices(), editing ? fetchCustomFields('student') : Promise.resolve([])]);
                 const current = this.choices.years.find((y) => y.is_current) ?? this.choices.years[0];
                 this.year = current?.id ?? '';
                 if (this.year) await this.load();
@@ -212,6 +271,29 @@ export default {
         reload() {
             this.page = 1;
             this.load();
+        },
+        startBulk(selected, clear) {
+            this.bulk = { students: [...selected], field: '', value: '', errors: {}, clear };
+        },
+        async applyBulk() {
+            const field = this.bulkField;
+            let value = this.bulk.value === '' ? null : this.bulk.value;
+            if (field.flag) value = value === 'yes' ? true : value === 'no' ? false : null;
+            this.bulking = true;
+            this.bulk.errors = {};
+            try {
+                const result = await bulkUpdateStudents({ year: this.year, students: this.bulk.students, field: field.key, value });
+                notifySuccess(this.$t('students.bulk.done', { field: field.label, changed: result.changed, count: result.chosen }));
+                this.bulk.clear();
+                this.bulk = null;
+                await this.load();
+            } catch (error) {
+                const errors = error?.response?.data?.errors;
+                if (errors) this.bulk.errors = Object.fromEntries(Object.entries(errors).map(([k, v]) => [k.startsWith('students') ? 'students' : k, v[0]]));
+                else notifyError(errorMessage(error) || this.$t('errors.generic'));
+            } finally {
+                this.bulking = false;
+            }
         },
         clearFilters() {
             this.filters = { ...NO_FILTERS };

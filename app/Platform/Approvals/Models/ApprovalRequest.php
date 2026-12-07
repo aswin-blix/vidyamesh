@@ -9,6 +9,7 @@ use App\Platform\Tenancy\Concerns\BelongsToSchool;
 use App\Platform\Tenancy\Contracts\TenantOwnedModel;
 use App\Support\Concerns\HasPublicId;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -53,10 +54,29 @@ class ApprovalRequest extends Model implements TenantOwnedModel
 
     protected $guarded = ['id'];
 
+    /**
+     * What will happen, as the approver reads it, in the order the module gave. Stored as a list of
+     * pairs: PostgreSQL keeps a jsonb object's keys in its own order (decision 98).
+     *
+     * @return Attribute<array<string, mixed>, array<string, mixed>>
+     */
+    protected function payload(): Attribute
+    {
+        return Attribute::make(
+            get: function (?string $raw): array {
+                $stored = json_decode($raw ?? '[]', true) ?: [];
+
+                return array_is_list($stored)
+                    ? array_column($stored, 'value', 'key')
+                    : $stored;
+            },
+            set: fn (array $payload) => json_encode(array_map(fn ($key, $value) => ['key' => (string) $key, 'value' => $value], array_keys($payload), $payload), JSON_UNESCAPED_UNICODE),
+        );
+    }
+
     protected function casts(): array
     {
         return [
-            'payload' => 'array',
             'steps' => 'array',
             'status' => RequestStatus::class,
             'current_step' => 'integer',

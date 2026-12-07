@@ -6,6 +6,7 @@ use App\Modules\SchoolSetup\Models\Section;
 use App\Modules\Students\Enums\EnrollmentStatus;
 use App\Modules\Students\Enums\Gender;
 use App\Modules\Students\Models\Student;
+use App\Modules\Students\Models\StudentCorrection;
 use App\Modules\Students\Models\StudentEnrollment;
 use App\Modules\Students\StudentsServiceProvider;
 use App\Platform\Files\FileStorage;
@@ -20,7 +21,7 @@ use PDOException;
 
 /**
  * Admits a student into a section of an academic year, and changes a student's details
- * (decision 90). Admitting takes the next admission number unless one is typed, and creates the
+ * (decision 90); a change of name, date of birth or category goes to the Principal (decision 98). Admitting takes the next admission number unless one is typed, and creates the
  * student and the year's enrollment together. The model's audit records both.
  */
 final class SaveStudent
@@ -32,6 +33,7 @@ final class SaveStudent
         private readonly Sequences $sequences,
         private readonly FileStorage $files,
         private readonly Modules $modules,
+        private readonly RequestCorrection $corrections,
     ) {}
 
     /** @param  array<string, mixed>  $data  validated by AdmitStudentRequest */
@@ -83,6 +85,7 @@ final class SaveStudent
     public function update(Student $student, array $data, int $userId): Student
     {
         $student->fill($this->attributes($data));
+        $corrections = $this->heldForApproval($student);
         $this->aadhaar($student, $data);
         if (isset($data['admission_no'])) {
             $student->admission_no = (string) $data['admission_no'];
@@ -99,14 +102,36 @@ final class SaveStudent
             $student->photo_file_id = $photo->id;
         }
 
-        return $this->guard(fn () => DB::transaction(function () use ($student, $photo) {
+        return $this->guard(fn () => DB::transaction(function () use ($student, $photo, $corrections, $data, $userId) {
             $student->save();
             if ($photo !== null) {
                 $this->files->attach($photo, $student);
             }
+            if ($corrections !== []) {
+                $this->corrections->handle($student, $corrections, $data['correction_reason'] ?? null, $userId);
+            }
 
             return $student;
         }));
+    }
+
+    /**
+     * Name, date of birth and category are corrected only with the Principal's approval (decision
+     * 98): the values asked for are taken out of this change and returned, to be requested.
+     *
+     * @return array<string, ?string>
+     */
+    private function heldForApproval(Student $student): array
+    {
+        $wanted = [];
+        foreach (StudentCorrection::FIELDS as $field) {
+            if ($student->isDirty($field)) {
+                $wanted[$field] = StudentCorrection::value($student, $field);
+                $student->setAttribute($field, $student->getOriginal($field));
+            }
+        }
+
+        return $wanted;
     }
 
     /**

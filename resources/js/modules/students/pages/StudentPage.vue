@@ -9,6 +9,20 @@
                 </template>
             </PageHeader>
 
+            <section v-if="student.correction" class="alert alert-warning" role="status" aria-labelledby="student-correction">
+                <h2 id="student-correction" class="h6">{{ $t('students.correction.waitingTitle') }}</h2>
+                <ul class="mb-2">
+                    <li v-for="(change, field) in student.correction.changes" :key="field">
+                        {{ $t(`students.correction.fields.${field}`) }}: {{ shownChange(field, change.from) }} → <strong>{{ shownChange(field, change.to) }}</strong>
+                    </li>
+                </ul>
+                <p class="small mb-0">
+                    {{ $t('students.correction.askedBy', { name: student.correction.requested_by, date: formatDate(student.correction.requested_on) }) }}
+                    {{ $t('students.correction.because', { reason: student.correction.reason }) }}
+                    <router-link :to="{ name: 'approvals' }" class="ms-1">{{ $t('students.correction.openApprovals') }}</router-link>
+                </p>
+            </section>
+
             <div class="row g-3">
                 <div class="col-lg-4">
                     <section class="card" aria-labelledby="student-summary">
@@ -225,6 +239,13 @@ export default {
             } finally {
                 this.aadhaarBusy = false;
             }
+        },
+        /** A corrected field's value in words: a date as the school writes it, a category by its name. */
+        shownChange(field, value) {
+            if (!value) return this.$t('students.correction.none');
+            if (field === 'date_of_birth') return formatDate(value);
+            if (field === 'category') return this.$t(`students.categories.${value}`);
+            return value;
         },
         shown(field, value) {
             if (field.type === 'yes_no') return value ? this.$t('students.yes') : this.$t('students.no');

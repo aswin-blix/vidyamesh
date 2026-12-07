@@ -13,8 +13,9 @@ return [
     // Search across the school (Ctrl+K). Arrives when there is something to search.
     'search' => (bool) env('FEATURE_SEARCH', false),
 
-    // The approvals inbox. Arrives with the first module that needs approval.
-    'approvals' => (bool) env('FEATURE_APPROVALS', false),
+    // The approvals inbox and Settings → Approval workflows. On since the first workflow:
+    // corrections to a student's name, date of birth and category (decision 98).
+    'approvals' => (bool) env('FEATURE_APPROVALS', true),
 
     // Settings → Custom fields. On since students registered the first entity (decision 90).
     'custom_fields' => (bool) env('FEATURE_CUSTOM_FIELDS', true),

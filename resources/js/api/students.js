@@ -19,6 +19,14 @@ export async function exportStudents(params, format) {
     return client.get('/students/export', { params: { ...params, format }, responseType: 'blob', timeout: 60000 });
 }
 
+/**
+ * Sets one field for several students of a year (decision 98): `field` is house, mother_tongue,
+ * nationality, religion, is_rte, is_minority, is_bpl or `custom:<key>`. Answers `{ changed, chosen }`.
+ */
+export async function bulkUpdateStudents({ year, students, field, value }) {
+    return (await client.post('/students/bulk-update', { year, students, field, value })).data.data;
+}
+
 /** The years with their sections (for filters and admission), and the states for the address. */
 export async function fetchStudentChoices() {
     return (await client.get('/students/choices')).data.data;

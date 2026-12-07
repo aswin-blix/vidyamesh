@@ -68,6 +68,8 @@ class StudentRequest extends FormRequest
             'previous_school.tc_no' => ['nullable', 'string', 'max:40'],
             'previous_school.left_on' => ['nullable', 'date_format:Y-m-d'],
             'custom_fields' => ['nullable', 'array'],
+            // Why the name, date of birth or category is corrected (decision 98); asked only then.
+            'correction_reason' => ['nullable', 'string', 'max:300'],
         ];
     }
 
