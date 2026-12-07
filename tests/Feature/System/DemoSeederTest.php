@@ -2,6 +2,7 @@
 
 use App\Modules\Fees\Models\FeeGroup;
 use App\Modules\Fees\Models\FeeHead;
+use App\Modules\Fees\Models\FeeStructure;
 use App\Modules\Guardians\Enums\Relation;
 use App\Modules\Guardians\Models\Guardian;
 use App\Modules\Guardians\Models\GuardianLink;
@@ -215,6 +216,14 @@ it('switches Fees on at Chennai with the usual fee heads for the trust, and can 
             ->and($heads->pluck('legalEntity.name')->unique()->all())->toBe(['Sri Vidya Educational Trust'])
             ->and($heads->pluck('bankAccount.bank_name')->unique()->all())->toBe(['State Bank of India'])
             ->and(FeeGroup::query()->orderBy('sort_order')->pluck('name')->all())->toBe(['Admission', 'Deposits', 'Tuition', 'Activities', 'Transport', 'Fines']);
+
+        // 2026-27's structures, approved by the Principal but the last, a draft.
+        $structures = FeeStructure::query()->with('items')->orderBy('id')->get();
+        expect($structures->map(fn (FeeStructure $s) => "{$s->name}: {$s->status->value}")->all())->toBe([
+            'New admissions: approved', 'LKG and UKG: approved', 'Classes 1 to 5: approved', 'Classes 6 to 8: approved', 'Classes 9 and 10: approved', 'Classes 11 and 12: draft',
+        ])
+            ->and($structures[4]->items->sum('amount'))->toEqual(62000)
+            ->and($structures[4]->items->pluck('due_on')->map->toDateString()->unique()->values()->all())->toBe(['2026-06-10', '2026-10-10', '2027-01-10']);
     });
     $this->inSchool($madurai, fn () => expect(app(Modules::class)->enabled('fees'))->toBeFalse()->and(FeeHead::query()->count())->toBe(0));
 });
