@@ -3,29 +3,41 @@
 _Last updated: 07/12/2026_
 
 ## Current phase
-**Phase 2 – School Setup & People**, M1 (academic structure), M2 (students and guardians), M3 (staff) and M4 (import wizard) are built. M5 (year cycle basics) is being built in parts (decision 106): **A** (withdrawal, strike-off, re-admission, built), **B** (the Transfer Certificate, built), **C** (promotion and the year-end rollover, built), **D** (the Admission and Withdrawal Register); B met the exit criterion of a TC printed in English and Hindi, C the rollover's; D is M5's last item. The product owner asked to start Phase 2 before reviewing Phase 1b (decision 85), so Phase 1b's review is still to come and Phase 2 is built on top of its branches. M1 was built in parts A to E (decision 85) and waits for review. M2 is built in parts (decision 90): **A** (students: profile, admission into a section, admission numbers, photo, custom fields, built), **B** (roll numbers, houses, subjects and batches of each student, built), **C** (guardians, siblings and the family view, built), **D1** (pickup persons, medical details, documents, built), **D2** (the full Aadhaar number, built; closure messages wait for an SMS or WhatsApp provider, decision 96), **E1** (the list's filters, export and the basic view, built), **E2** (bulk update, corrections through approval, built, decision 98) and **E3** (search across the school, built, decision 99) (decision 97). M2 is built.
+**Phase 4a – Fee Collection**, M1 (accounting core) is being built in two parts (decision 110): **A** (the books: fiscal years and months, the chart of accounts, the journal with the database's guarantees, built) and **B** (the posting rules for accrual and cash, after a chartered accountant has reviewed document 10, Sections 5 to 8). **Phase 2 – School Setup & People** is built (M1 to M5) and waits for review, as does Phase 1b (decision 85).
 
 ### Where to pick up (07/12/2026)
-- Six branches, each taken from the one before. Review and merge them to `main` in this order:
+- Seven branches, each taken from the one before. Review and merge them to `main` in this order:
   1. `feat/module-switches` (Phase 1b M5)
   2. `feat/academic-years` (M4 part C)
   3. `feat/setup-wizard` (M4 part D)
   4. `feat/import-export` (M4 part F)
   5. `feat/academic-structure` (Phase 2 M1, built: parts A to E)
   6. `feat/students` (Phase 2 M2, parts A to E3, Phase 2 M3, parts A to D, Phase 2 M4, parts A and B, and Phase 2 M5, parts A to D; also the one-step presets of decision 91 and the CBSE plan of decision 93)
-  A change asked for in a Phase 1b review is made on its branch and carried forward into the later ones.
+  7. `feat/accounting` (Phase 4a M1 part A, the Books module)
+  A change asked for in a review is made on its branch and carried forward into the later ones.
 - **Phase 1b exit criteria**, checked 06/12/2026:
   - **Sign-up to a configured, branded workspace:** sign-up, approval, profile, branding, legal entities, academic year and the setup wizard each have a browser journey. No single demo script runs them end to end. The product owner walks it at review.
   - **An impersonation session appears in the audit log:** covered by tests (decision 76).
   - **A templated PDF with Hindi text prints correctly:** covered by tests against the real Gotenberg (M2).
-- **Phase 2 M1 exit check:** the three M1 items in `docs/PLAN.md` are ticked. Each part has feature tests and a browser journey on Bharathi (tests/e2e/school-setup.spec.js, run as a whole file). Demo data covers Chennai and Madurai. Bharathi is left empty for trying setup by hand.
-- **Running it locally:** [docs/LOCAL_SETUP.md](LOCAL_SETUP.md), written 06/12/2026. A development database seeded before Phase 1b needs `php artisan migrate`, `php artisan access:sync` and `php artisan db:seed` to get academic years, classes and the calendar.
-- **Nothing is pushed.** All work is committed locally on the six branches above.
+- **Phase 2 exit criteria** are met (decision 109's entry below).
+- **Running it locally:** [docs/LOCAL_SETUP.md](LOCAL_SETUP.md). A development database seeded earlier needs `php artisan migrate`, `php artisan access:sync` and `php artisan db:seed` to get the trust's books.
+- **Nothing is pushed.** All work is committed locally on the seven branches above.
 - **Next:**
-  1. The product owner reviews Phase 1b and Phase 2 M1 against the plan, M2 parts A to E3, M3 parts A to D, M4 parts A and B, M5 parts A to D, the presets of decision 91 and the CBSE plan of decision 93.
-  2. Make any changes the reviews ask for, on the branch they concern, and carry them forward. The change to giving roles found in D2 (decision 96) belongs to the module switches; it is on `feat/students` and can be carried back to `feat/module-switches` if that branch is merged first.
-  3. **Phase 2 is built** (M1 to M5). Next is the Phase 2 review, then Phase 4a (Fee Collection), the next phase in `docs/PLAN.md`. Settings → Approval workflows (the screen) comes with the first fee workflow unless the review asks for it sooner. Part D waits on the product owner's go-ahead for what follows (report given 07/12/2026).
+  1. **For the product owner:** a chartered accountant reviews document 10, Sections 5 to 8 (posting rules and worked examples) and Section 12 (open points), and the accounting basis of each pilot school's entities. Part B waits for it.
+  2. The product owner reviews Phase 1b, Phase 2 and Phase 4a M1 part A, and changes asked for are made on their branches.
+  3. While the review is pending, Phase 4a M2 (fee setup: heads, groups, structures, installments) needs no posting rule and can start once the product owner says so; a fee head names its income account in the Books chart.
   4. For the product owner: a Tamil Nadu admission register and TC sample (document 19, item 23), to fit the default layouts to the state form.
+
+### Phase 4a M1 part A – the books (decision 110)
+- **Where:** a new core module, **Books**, always on, so a school that only collects fees still has complete books from the first receipt; the optional Accounting module (vouchers, statements, reconciliation, closing) comes later. Menu: **Books of account** (Accountant, Principal, Auditor).
+- **Setting up an entity's books:** the chart of accounts from the template in document 10 (assets, liabilities, funds, income, expenses), an account for each bank account, the accounts the posting rules will use, and the financial year (April to March) holding the day the books start, with its twelve months. Bank accounts added later are put in the chart with one click. The next year is added when it is near.
+- **Chart of accounts:** in code order with groups indented, what each account is used for, and contra accounts marked. The Accountant adds accounts and groups, renames, renumbers, moves an account within its kind, and makes accounts inactive, except one a posting rule uses.
+- **Locking a month:** the Accountant asks, with a reason, once the month has ended and the earlier months are locked; the Principal approves in **My approvals**; a locked month never opens again.
+- **The journal:** nothing is posted yet (part B). The service that will post is built and tested, and the database refuses an entry that does not balance, a change or deletion of a posted entry or line, a line added later, an entry in a locked month or outside its year, and posting before the accounting basis is chosen. On Legal entities, the basis and the books' start date can no longer change once entries exist.
+- **Also fixed:** a switched-off module's route behind a permission answered "forbidden" instead of "switched off" (it was still closed); the order is fixed and tested.
+- **Demo data:** the trust's books are set up (2027-28, the year they start, with its two bank accounts). The transport company's are left for setting up by hand.
+- **Tests:** Pest: the full run gave 524 passed and 2 failed (two lists of the Chairman's permissions, which now include `accounting.books.view`); after updating them, the Access tests ran again, 35 passed. 10 new tests in `tests/Feature/Books`. Larastan and Pint are clean. ESLint is clean. Translations: 2,715 keys in en, ta and hi. Initial JavaScript: 221.2 KB gzip. Playwright: 54 passed (1 new, `books.spec.js`: Karthik sets up the transport company's books, adds an account, asks to lock April 2026, Meenakshi approves it).
+- **Development database:** `php artisan migrate` and `php artisan access:sync`; `php artisan db:seed` sets up the trust's books.
 
 ### Phase 2 M5 part D – the registers on paper (decision 109)
 - **Registers** (new, in the menu; Principal, Vice Principal and School Admin; also **Print the TC register** on the TC register): the **Admission and Withdrawal Register** of the students admitted in a period, and the **TC register** of the TCs issued in one. The current year is chosen to begin with; any dates can be given. English, Tamil or Hindi. Each downloads as a PDF.

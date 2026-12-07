@@ -23,6 +23,7 @@ flowchart BT
     GUA[Guardians]
     STF[Staff]
 
+    BKS[Books]
     ACT[Accounting]
     FEE[Fees]
     ATT[Attendance]
@@ -52,10 +53,11 @@ flowchart BT
     GUA --> STU
     STF --> SET
 
-    ACT --> SET
+    BKS --> SET
+    ACT --> BKS
     FEE --> STU
     FEE --> GUA
-    FEE --> ACT
+    FEE --> BKS
     ATT --> STU
     ATT --> STF
     COM --> GUA
@@ -74,13 +76,13 @@ flowchart BT
     HOS --> FEE
     LIB --> FEE
     LIB --> STF
-    INV --> ACT
+    INV --> BKS
     INV --> STF
     FO --> GUA
     FO --> STF
     PP --> ATT
     PAY --> STF
-    PAY --> ACT
+    PAY --> BKS
     PAY --> ATT
     WEB --> ADM
     REP --> FEE
@@ -109,8 +111,9 @@ The foundation lives in `app/Platform/<Area>`. Built so far: Tenancy, Identity, 
 | Students | School Setup | A student is enrolled in a year, class, and section. Works with Staff (what a teacher teaches, decision 103) and Guardians (the parents of imported students, decision 104) |
 | Guardians | Students | Guardians are linked to students. Offers `StudentGuardians` for students another module adds (the student importer, decision 104), parents' names for the TC (decision 107) and for the registers (`parentsOf`, decision 109) |
 | Staff | School Setup | Departments, sections they teach |
-| Accounting | School Setup | Books belong to a legal entity; campuses are cost centres |
-| Fees | Students, Guardians, Accounting | Demands are raised on students, paid by guardians, posted to the books |
+| Books | School Setup | Books belong to a legal entity; campuses are cost centres (decision 110) |
+| Accounting | Books | Vouchers, statements, reconciliation and closing work on the books |
+| Fees | Students, Guardians, Books | Demands are raised on students, paid by guardians, posted to the books |
 | Attendance | Students, Staff | Teachers mark enrolled students |
 | Communication | Guardians, Staff | Audiences are built from people and classes |
 | Academics | Staff, Students | Timetable joins sections, subjects, teachers |
@@ -118,8 +121,8 @@ The foundation lives in `app/Platform/<Area>`. Built so far: Tenancy, Identity, 
 | Examinations | Academics, Attendance, Fees | Report cards show attendance; hall tickets can be blocked for defaulters |
 | Admissions | Students, Fees | An application becomes a student; application fee is a payment |
 | Transport, Hostel, Library | Fees | They raise charges through the charge posting API |
-| Inventory and Purchase | Accounting, Staff | Purchases post to the books; assets are assigned to staff |
-| HR and Payroll | Staff, Accounting, Attendance | Loss of pay comes from attendance; salaries post to the books |
+| Inventory and Purchase | Books, Staff | Purchases post to the books; assets are assigned to staff |
+| HR and Payroll | Staff, Books, Attendance | Loss of pay comes from attendance; salaries post to the books |
 | Pre-primary | Attendance | Daily reports and check-in build on attendance |
 | Front Office | Guardians, Staff | Gate pass checks pickup persons; visitors meet staff |
 | Website | Admissions | Hosts the public admission form |
@@ -133,7 +136,7 @@ Some needs run against the arrows. They are met with contracts and events so tha
 |---|---|
 | Any module must send a message | It calls the Messaging engine in the foundation, not the Communication module |
 | Library, Transport, Hostel, Front Office must charge a student | They call the `ChargePoster` contract owned by Fees |
-| Fees, Payroll, Inventory must post to the books | They raise domain events; the Accounting posting service listens and writes the journal |
+| Fees, Payroll, Inventory must post to the books | They raise domain events; the posting rules in Books listen and write the journal (decision 110) |
 | Fees must block a hall ticket | Examinations asks Fees through a `DuesCheck` contract; Fees knows nothing about exams |
 | Attendance marked absent → message | Attendance raises `StudentMarkedAbsent`; a listener in the Attendance module sends the alert through the Messaging engine. The listener cannot live in the engine, because Platform code never uses business modules (architecture test). |
 | Student withdrawn → stop transport, hostel, library | Students raises `StudentWithdrawn`; each module listens and closes its own allocation |
@@ -145,7 +148,7 @@ Some needs run against the arrows. They are met with contracts and events so tha
 
 ## 4. Build order that follows from this
 
-Foundation → School Setup → Students, Guardians, Staff → Accounting core → Fees → Attendance, Communication → Academics, Homework → Accounting statements → Examinations → the rest.
+Foundation → School Setup → Students, Guardians, Staff → Books → Fees → Attendance, Communication → Academics, Homework → Accounting statements → Examinations → the rest.
 
 This is the order in `PLAN.md`. Fees comes before attendance in the plan for a business reason (a school will not switch without fee collection), and the diagram shows nothing technical stops that order.
 
@@ -161,6 +164,7 @@ A **core** module is always on. An **optional** module starts off, and is on whe
 | Students | core | | | |
 | Guardians | core | | | |
 | Staff | core | | | |
+| Books | core | | | |
 | Accounting | optional | | | |
 | Fees | optional | | | |
 | Attendance | optional | | | |
@@ -181,4 +185,4 @@ A **core** module is always on. An **optional** module starts off, and is on whe
 
 A core module is never named under Requires, since it is always there.
 
-**Fees stands on its own.** A school can run its term fees (structures, term-wise installments, receipts) without using Accounting. The journal still gets every receipt from the first day (decision 4), because the posting service is a platform engine that is always on (document 11, Section 5), with the posting rules and a default chart of accounts beside it. The optional Accounting module is the bookkeeper's side: vouchers, statements, bank reconciliation and closing. A school that switches it on later finds its books already complete. The same holds for Inventory and Payroll. Where the posting rules and the default chart live is settled in the Phase 4a design (document 10).
+**Fees stands on its own.** A school can run its term fees (structures, term-wise installments, receipts) without using Accounting. The journal still gets every receipt from the first day (decision 4), because the books are the core module **Books** (decision 110): each legal entity's chart of accounts from the template, its fiscal years and months, the journal and the service that posts to it, and, with Phase 4a M1 part B, the posting rules. It is a module and not a platform engine because it reads School Setup's legal entities and bank accounts, which platform code may not. The optional Accounting module is the bookkeeper's side: vouchers, statements, bank reconciliation and closing. A school that switches it on later finds its books already complete. The same holds for Inventory and Payroll.

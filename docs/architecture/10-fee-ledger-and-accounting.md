@@ -73,16 +73,17 @@ Default method: by month, counting the joining month in full. One-time heads (ad
 
 ## 4. Chart of accounts template
 
-Seeded for each legal entity and editable. Codes are suggestions.
+Seeded for each legal entity when its books are set up, and editable (decision 110; the template is `app/Modules/Books/chart_template.php`). Codes are suggestions.
 
 | Code | Account | Kind | System key |
 |---|---|---|---|
 | 1000 | **Assets** | group | |
 | 1110 | Cash in Hand – Fee Counter | asset | `cash` |
 | 1120 | Petty Cash | asset | `petty_cash` |
-| 1210 | Bank accounts (one per bank account) | asset | `bank:{id}` |
+| 1210 | Bank Accounts (group) | asset | `bank_group` |
+| 1211… | one account per bank account of the entity, named by bank and last four digits | asset | `bank:{id}` |
 | 1310 | Cheques in Hand | asset | `cheques_in_hand` |
-| 1320 | Payment Gateway Clearing (one per gateway account) | asset | `gateway_clearing:{id}` |
+| 1320 | Payment Gateway Clearing (group; one account per gateway account comes with online collection, M5) | asset | `gateway_group`, then `gateway_clearing:{id}` |
 | 1410 | Fees Receivable | asset | `fees_receivable` |
 | 1420 | RTE Reimbursement Receivable | asset | `rte_receivable` |
 | 1510 | Fixed Assets (group) | asset | |
@@ -101,7 +102,7 @@ Seeded for each legal entity and editable. Codes are suggestions.
 | 4120 | Admission Fees | income | from fee head |
 | 4130 | Transport Fees | income | from fee head |
 | 4190 | Other Fees (one per fee head as needed) | income | from fee head |
-| 4210 | Late Fees and Fines | income | from fee head |
+| 4210 | Late Fees and Fines | income | `late_fees` (a late fee rule's head may name another) |
 | 4310 | Cheque Bounce Charges | income | `bounce_charges` |
 | 4910 | Fee Concessions and Scholarships (shown as a deduction from income) | income (contra) | `fee_concessions` |
 | 5000 | **Expenses** | group | |
@@ -110,7 +111,7 @@ Seeded for each legal entity and editable. Codes are suggestions.
 | 5520 | Bank Charges | expense | |
 | 5910 | Bad Debts Written Off | expense | `bad_debts` |
 
-Each fee head names its own income account. System keys are resolved through `account_mappings`, so an entity can rename or renumber accounts without breaking posting rules.
+Each fee head names its own income account. System keys are resolved through `account_mappings`, so an entity can rename or renumber accounts without breaking posting rules. Only keys ending in `_group` name a group; every other key names an account that can be posted to, and that account cannot be made inactive.
 
 ## 5. Posting rules
 

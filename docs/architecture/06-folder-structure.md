@@ -88,7 +88,9 @@ app/
 │                                TcRegisterData, the registers, decision 109), Guardians (guardians, links, siblings, the family view and pickup
 │                                persons, decisions 94 and 95; Contracts/StudentGuardians, decision 104), Staff (the staff record, departments and designations,
 │                                decision 100; Support/UsualLists; Imports/StaffImporter, Models/Scopes/NotCancelledStaff, decision 105; Contracts/TeachingScope, what a signed-in teacher teaches,
-│                                decision 103). Planned: Attendance, Fees, Accounting,
+│                                decision 103), Books (each legal entity's books: Models, the chart template,
+│                                Actions/SetUpBooks, FiscalYears, SaveAccount, LockPeriods, Posting/Journal and Line, the
+│                                only writer of the journal, decision 110). Planned: Attendance, Fees, Accounting,
 │                                Communication, Academics, Homework, Examinations, Admissions, Transport,
 │                                Hostel, Library, Inventory, Payroll, FrontOffice, PrePrimary, Reports, Website
 │
@@ -211,6 +213,8 @@ resources/js/
 │   ├── guardians/               pages/GuardiansPage, GuardianPage (the family view), components/StudentFamilyCards (guardians,
 │                                pickup persons and siblings on the student's page), GuardianFields, LinkFields, guardians.js
 │                                (the choices) (built, decisions 94, 95)
+│   ├── books/                   pages/BooksPage (each entity's books, years and months, locking a month) and
+│                                ChartOfAccountsPage (built, decision 110); calls go through api/accounting.js
 │   └── fees/                    (planned) pages/, components/, routes.js, store.js (only if needed)
 ├── portals/                     (planned) Parent, student and teacher mobile-first screens
 ├── offline/                     (planned) Offline queue, sync, idempotency keys

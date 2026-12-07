@@ -29,7 +29,7 @@ Exceptions among the built tables: partitioned tables have the primary key `(id,
 | **O** | Organization-scoped | Organization policy |
 | **OS** | Organization or school: `organization_id` and a nullable `school_id` (null means organization-wide) | A school sees its own rows and the organization-wide ones |
 | **S** | School-scoped | School policy |
-| **E** | Legal-entity-scoped: `organization_id`, `legal_entity_id`, and an optional `school_id` used as the cost centre | Organization policy; in school scope, rows are limited to that school or to rows with no school |
+| **E** | Legal-entity-scoped. Built as an **O** table with `legal_entity_id`, or as an **OS** table with `legal_entity_id` when a row belongs to a campus, its `school_id` used as the cost centre (decision 110) | As O or OS |
 | **own** | Spans scopes, with its own policies | See the note on the table and document 03 |
 
 Other rules:
@@ -356,11 +356,12 @@ erDiagram
     fiscal_years ||--o{ fiscal_periods : divided_into
     legal_entities ||--o{ accounts : chart
     accounts ||--o{ accounts : parent_of
-    legal_entities ||--o{ cost_centres : has
+    bank_accounts ||--o| accounts : posted_as
     legal_entities ||--o{ account_mappings : maps
+    accounts ||--o{ account_mappings : used_for
     journal_entries ||--|{ journal_lines : has
     accounts ||--o{ journal_lines : posted_to
-    cost_centres ||--o{ journal_lines : tagged
+    schools ||--o{ journal_entries : campus
     journal_entries ||--o| journal_entries : reverses
     vouchers ||--|| journal_entries : posts
     bank_accounts ||--o{ bank_statement_lines : statement
@@ -368,27 +369,31 @@ erDiagram
     journal_lines ||--o{ reconciliation_matches : matched
 ```
 
+Every table has `legal_entity_id`: the books are the entity's, shared by its campuses (decision 110).
+
 | Table | Kind | Key columns |
 |---|---|---|
-| `fiscal_years` | E | name (2027-28), starts_on, ends_on, status (open, closing, closed) |
-| `fiscal_periods` | E | fiscal_year_id, month, starts_on, ends_on, status (open, locked) |
-| `accounts` | E | code, name, kind (asset, liability, fund, income, expense), parent_id, is_group, system_key (cash, fees_receivable, advance_from_students, gateway_clearing, cheques_in_hand, caution_deposits…), bank_account_id, is_active |
-| `cost_centres` | E | school_id, name, code |
-| `account_mappings` | E | system_key, account_id — which account each posting rule uses |
-| `journal_entries` | E (imm.) | fiscal_year_id, fiscal_period_id, entry_no, entry_date, voucher_type (receipt, payment, journal, contra, system), event_key (fee.demand_raised, fee.payment_received…), source morph, narration, reverses_entry_id, posted_by, posted_at; unique (entity, source, event_key) so one event can never post twice |
-| `journal_lines` | E (part. by entry_date, imm.) | journal_entry_id, account_id, cost_centre_id, entry_date, debit, credit, party morph (student, staff, vendor), fee_head_id, narration |
-| `vouchers` | E | *(4b)* voucher_no, type, date, amount, payee, narration, attachments, approval_request_id, status, journal_entry_id |
-| `bank_statement_lines` | E | *(4b)* bank_account_id, txn_date, description, reference, debit, credit, balance, import_batch_id |
-| `reconciliation_matches` | E | *(4b)* bank_statement_line_id, journal_line_id, matched_by, matched_at |
-| `budgets` | E | *(4b)* fiscal_year_id, account_id, cost_centre_id, amount |
+| `fiscal_years` | O | name (2026-27), starts_on (1 April), ends_on (31 March), status (open, closing, closed), next_entry_no; years of an entity never overlap |
+| `fiscal_periods` | O | fiscal_year_id, name (Apr 2026), starts_on, ends_on, status (open, locked), locked_by, locked_at; one per month, a locked month never opens again |
+| `accounts` | O | code (unique in the entity), name, kind (asset, liability, fund, income, expense), is_contra, is_group, parent_id (a group of the same kind), bank_account_id (one account per bank account), is_active |
+| `account_mappings` | O | system_key, account_id: which account each posting rule uses (`cash`, `fees_receivable`, `unearned_fees`, `bank:{id}`…); only keys ending in `_group` name a group |
+| `journal_entries` | OS (imm.) | fiscal_year_id, fiscal_period_id, entry_no (from the year's counter), entry_date, voucher_type (receipt, payment, journal, contra, system), event_key (fee.demand_raised, fee.payment_received…), source morph, narration, reverses_entry_id (once), posted_by, posted_at, posted_txid; unique (entity, source, event_key) so one event can never post twice; `school_id` is the campus (the cost centre) |
+| `journal_lines` | OS (imm.) | journal_entry_id, account_id, debit, credit, party morph (student, staff, vendor), narration; `school_id` as its entry. `fee_head_id` comes with fee heads (Phase 4a M2) |
+| `vouchers` | O | *(4b)* voucher_no, type, date, amount, payee, narration, attachments, approval_request_id, status, journal_entry_id |
+| `bank_statement_lines` | O | *(4b)* bank_account_id, txn_date, description, reference, debit, credit, balance, import_batch_id |
+| `reconciliation_matches` | O | *(4b)* bank_statement_line_id, journal_line_id, matched_by, matched_at |
+| `budgets` | O | *(4b)* fiscal_year_id, account_id, school_id, amount |
 
-Database rules on the journal:
+Database rules on the books (decision 110), enforced for every role, the owner's included:
 - `CHECK` on each line: debit ≥ 0, credit ≥ 0, and exactly one of them is non-zero.
-- A deferred constraint trigger checks, at commit, that the debits of an entry equal its credits.
-- The application role has no `UPDATE` or `DELETE` on `journal_entries` and `journal_lines`.
-- A trigger refuses an insert dated in a locked fiscal period.
+- A deferred constraint trigger checks, at commit, that an entry has at least two lines and that its debits equal its credits.
+- Lines are added only in the transaction that posted their entry (`posted_txid`), so a posted entry is never added to.
+- Posted entries and lines are never updated or deleted (a trigger, and no grant to the application role). A correction is a reversing entry.
+- An entry goes into an open month of an open year of its entity, dated inside that month, and only once the entity's accounting basis is chosen; its number is taken from the year's counter, which never goes back.
+- A line's account is an active, non-group account of the entry's entity, and its campus is the entry's.
+- Years, months and accounts are never deleted. An account keeps its kind, and its group flag once used. The accounting basis of an entity is fixed for a year with entries, and the day its books start once anything is posted.
 
-Balances are always computed from `journal_lines`. A summary table of monthly balances per account may be added in 4b for report speed; it is rebuilt from the lines and never edited by hand.
+Balances are always computed from `journal_lines`. A summary table of monthly balances per account may be added in 4b for report speed; it is rebuilt from the lines and never edited by hand. The lines are not partitioned: entries dated back into an earlier month would land in a default partition, and the volume (decision 110) does not need it.
 
 ---
 
