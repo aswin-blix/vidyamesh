@@ -118,7 +118,7 @@ it('refuses to switch a module on without what it requires, and off while someth
     $this->switchModule($this->chennai, 'probe');
     $this->switchModule($this->chennai, 'probe_extra');
     $this->switchModule($this->chennai, 'probe_extras');
-    expect($this->inSchool($this->chennai, fn () => app(Modules::class)->all()))->toBe(['probe' => true, 'probe_extra' => true, 'full_aadhaar' => false, 'probe_extras' => true]);
+    expect($this->inSchool($this->chennai, fn () => app(Modules::class)->all()))->toBe(['fees' => false, 'probe' => true, 'probe_extra' => true, 'full_aadhaar' => false, 'probe_extras' => true]);
 
     expect(fn () => $this->switchModule($this->chennai, 'probe', false))
         ->toThrow(fn (ModuleSwitchRefused $e) => expect([$e->reason, $e->modules])->toBe([ModuleSwitchRefused::NEEDED_BY, ['probe_extra', 'probe_extras']]));
@@ -126,7 +126,7 @@ it('refuses to switch a module on without what it requires, and off while someth
     $this->switchModule($this->chennai, 'probe_extra', false);
     $this->switchModule($this->chennai, 'probe_extras', false);
     $this->switchModule($this->chennai, 'probe', false);
-    expect($this->inSchool($this->chennai, fn () => app(Modules::class)->all()))->toBe(['probe' => false, 'probe_extra' => false, 'full_aadhaar' => false, 'probe_extras' => false]);
+    expect($this->inSchool($this->chennai, fn () => app(Modules::class)->all()))->toBe(['fees' => false, 'probe' => false, 'probe_extra' => false, 'full_aadhaar' => false, 'probe_extras' => false]);
 });
 
 it('keeps a record of every period a module was on, which cannot be deleted', function () {

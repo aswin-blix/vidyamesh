@@ -1,5 +1,7 @@
 <?php
 
+use App\Modules\Fees\Models\FeeGroup;
+use App\Modules\Fees\Models\FeeHead;
 use App\Modules\Guardians\Enums\Relation;
 use App\Modules\Guardians\Models\Guardian;
 use App\Modules\Guardians\Models\GuardianLink;
@@ -21,10 +23,17 @@ use App\Modules\Students\Models\BatchStudent;
 use App\Modules\Students\Models\Student;
 use App\Modules\Students\Models\StudentEnrollment;
 use App\Platform\Identity\Models\Membership;
+use App\Platform\Modules\Modules;
+use App\Platform\Plans\Models\Feature;
+use App\Platform\Plans\Models\Plan;
+use App\Platform\Plans\Models\PlanFeature;
 use App\Platform\Tenancy\Models\School;
 use Carbon\CarbonImmutable;
+use Database\Seeders\Demo\DemoBooksSeeder;
+use Database\Seeders\Demo\DemoFeesSeeder;
 use Database\Seeders\Demo\DemoGuardiansSeeder;
 use Database\Seeders\Demo\DemoIdentitySeeder;
+use Database\Seeders\Demo\DemoPlansSeeder;
 use Database\Seeders\Demo\DemoSchoolSetupSeeder;
 use Database\Seeders\Demo\DemoStaffSeeder;
 use Database\Seeders\Demo\DemoStudentsSeeder;
@@ -187,4 +196,38 @@ it('gives Sri Vidya its staff with departments and designations, and can be run 
         ->and($allocations->where('kind.value', 'class_teacher')->count())->toBe(37)
         ->and($allocations->where('kind.value', 'batch')->count())->toBe(Batch::on('platform')->whereNull('archived_at')->count())
         ->and($allocations->where('kind.value', 'subject')->groupBy(fn ($a) => "{$a->section_id}|{$a->subject_id}")->filter(fn ($g) => $g->count() > 1))->toHaveCount(0);
+});
+
+it('switches Fees on at Chennai with the usual fee heads for the trust, and can be run twice', function () {
+    $this->seed(DemoIdentitySeeder::class);
+    $this->seed(DemoPlansSeeder::class);
+    $this->seed(DemoSchoolSetupSeeder::class);
+    $this->seed(DemoBooksSeeder::class);
+    $this->seed(DemoFeesSeeder::class);
+    $this->seed(DemoFeesSeeder::class);
+
+    $chennai = School::on('platform')->where('slug', 'sri-vidya-chennai')->firstOrFail();
+    $madurai = School::on('platform')->where('slug', 'sri-vidya-madurai')->firstOrFail();
+    $this->inSchool($chennai, function () {
+        $heads = FeeHead::query()->with(['legalEntity', 'bankAccount', 'group'])->orderBy('allocation_priority')->get();
+        expect(app(Modules::class)->enabled('fees'))->toBeTrue()
+            ->and($heads->pluck('name')->all())->toBe(['Admission Fee', 'Caution Deposit', 'Tuition Fee', 'Term Fee', 'Examination Fee', 'Computer Fee', 'Activity Fee', 'Transport Fee', 'Late Fee'])
+            ->and($heads->pluck('legalEntity.name')->unique()->all())->toBe(['Sri Vidya Educational Trust'])
+            ->and($heads->pluck('bankAccount.bank_name')->unique()->all())->toBe(['State Bank of India'])
+            ->and(FeeGroup::query()->orderBy('sort_order')->pluck('name')->all())->toBe(['Admission', 'Deposits', 'Tuition', 'Activities', 'Transport', 'Fines']);
+    });
+    $this->inSchool($madurai, fn () => expect(app(Modules::class)->enabled('fees'))->toBeFalse()->and(FeeHead::query()->count())->toBe(0));
+});
+
+it('includes Fees in sample plans seeded before the module existed', function () {
+    $this->seed(DemoIdentitySeeder::class);
+    $this->seed(DemoPlansSeeder::class);
+    $standard = Plan::on('platform')->where('code', 'sample-standard')->firstOrFail();
+    $fees = Feature::on('platform')->where('key', 'fees')->firstOrFail();
+    PlanFeature::on('platform')->where('plan_id', $standard->id)->where('feature_id', $fees->id)->firstOrFail()->forceFill(['enabled' => false])->save();
+
+    $this->seed(DemoPlansSeeder::class);
+
+    expect(PlanFeature::on('platform')->where('plan_id', $standard->id)->where('feature_id', $fees->id)->value('enabled'))->toBeTrue()
+        ->and(Plan::on('platform')->count())->toBe(3);
 });
