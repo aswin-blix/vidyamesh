@@ -21,17 +21,18 @@ test('a school admin finds a person and changes their roles', async ({ page }) =
     await page.getByRole('complementary', { name: 'Main menu' }).getByRole('link', { name: 'Roles and access' }).click();
     await page.getByRole('tab', { name: 'People' }).click();
 
-    await page.getByRole('searchbox', { name: 'Search by name' }).fill('divya');
+    // Karthik, not Divya: the class teacher journey needs Divya to be only a class teacher.
+    await page.getByRole('searchbox', { name: 'Search by name' }).fill('karthik');
     const rows = page.locator('table tbody tr');
     await expect(rows).toHaveCount(1);
-    await expect(rows.first()).toContainText('Divya Krishnan');
+    await expect(rows.first()).toContainText('Karthik Subramanian');
 
     await rows.first().getByRole('button', { name: 'Change roles' }).click();
-    const drawer = page.getByRole('dialog', { name: 'Roles of Divya Krishnan' });
+    const drawer = page.getByRole('dialog', { name: 'Roles of Karthik Subramanian' });
     await drawer.getByRole('checkbox', { name: /^Vice Principal/ }).check();
     await page.getByRole('button', { name: 'Save' }).click();
 
-    await expect(page.getByText('Roles of Divya Krishnan saved.')).toBeVisible();
+    await expect(page.getByText('Roles of Karthik Subramanian saved.')).toBeVisible();
     await expect(rows.first()).toContainText('Vice Principal');
 });
 

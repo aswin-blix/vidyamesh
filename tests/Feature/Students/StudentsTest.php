@@ -187,11 +187,11 @@ it('lets only the roles of the matrix see and admit students', function () {
     $browser->get("/api/v1/students/{$id}")->assertOk();
     $browser->put("/api/v1/students/{$id}", kavya($ids['Class 6 A']))->assertForbidden();
 
-    // A class teacher's own section arrives with class teachers (Phase 2 M3); until then, nothing.
+    // A class teacher sees the students she teaches (decision 103): with no staff record or class, none.
     $teacher = $this->makeUser('Divya Krishnan', '9840011111');
     $this->grant($teacher, MemberType::Staff, school: $this->chennai);
     $this->giveRoles($teacher, $this->chennai, ['class_teacher']);
-    $this->signIn(self::HOST_CHENNAI, '9840011111')->get('/api/v1/students')->assertForbidden();
+    $this->signIn(self::HOST_CHENNAI, '9840011111')->get('/api/v1/students')->assertOk()->assertJsonPath('meta.total', 0);
 
     // Another school sees none of them.
     $this->giveRoles($this->arun, $this->coimbatore, ['principal']);

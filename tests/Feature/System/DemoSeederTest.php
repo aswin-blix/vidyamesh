@@ -20,6 +20,7 @@ use App\Modules\Staff\Models\TeachingAllocation;
 use App\Modules\Students\Models\BatchStudent;
 use App\Modules\Students\Models\Student;
 use App\Modules\Students\Models\StudentEnrollment;
+use App\Platform\Identity\Models\Membership;
 use App\Platform\Tenancy\Models\School;
 use Carbon\CarbonImmutable;
 use Database\Seeders\Demo\DemoGuardiansSeeder;
@@ -36,7 +37,7 @@ it('loads demo people who can sign in at their own schools, and can be run twice
         ->post('/api/v1/auth/login', ['login' => '9876543210', 'password' => DemoIdentitySeeder::PASSWORD])
         ->assertOk()
         ->assertJsonCount(2, 'data.memberships')
-        ->assertJsonPath('data.permissions', ['access.impersonation.view', 'access.role.manage', 'access.role.view', 'approvals.workflow.edit', 'approvals.workflow.view', 'audit.log.view', 'custom_fields.field.manage', 'custom_fields.field.view', 'data.export.personal', 'documents.template.edit', 'documents.template.view', 'guardians.link.end', 'guardians.profile.create', 'guardians.profile.edit', 'guardians.profile.view', 'imports.batch.run', 'messaging.log.view', 'messaging.template.edit', 'messaging.template.view', 'messaging.wallet.view', 'school.academic_year.manage', 'school.academic_year.view', 'school.calendar.cancel', 'school.calendar.manage', 'school.calendar.view', 'school.module.manage', 'school.module.view', 'school.profile.edit', 'school.profile.view', 'school.structure.archive', 'school.structure.manage', 'school.structure.view', 'sequences.series.edit', 'sequences.series.view', 'staff.allocation.manage', 'staff.department.manage', 'staff.directory.view', 'staff.profile.create', 'staff.profile.edit', 'staff.profile.relieve', 'staff.profile.view', 'staff.sensitive_field.view', 'students.basic.view', 'students.enrollment.edit', 'students.profile.create', 'students.profile.edit', 'students.profile.view', 'students.sensitive_field.view']);
+        ->assertJsonPath('data.permissions', ['access.impersonation.view', 'access.role.manage', 'access.role.view', 'approvals.workflow.edit', 'approvals.workflow.view', 'audit.log.view', 'custom_fields.field.manage', 'custom_fields.field.view', 'data.export.personal', 'documents.template.edit', 'documents.template.view', 'guardians.link.end', 'guardians.own.view', 'guardians.profile.create', 'guardians.profile.edit', 'guardians.profile.view', 'imports.batch.run', 'messaging.log.view', 'messaging.template.edit', 'messaging.template.view', 'messaging.wallet.view', 'school.academic_year.manage', 'school.academic_year.view', 'school.calendar.cancel', 'school.calendar.manage', 'school.calendar.view', 'school.module.manage', 'school.module.view', 'school.profile.edit', 'school.profile.view', 'school.structure.archive', 'school.structure.manage', 'school.structure.view', 'sequences.series.edit', 'sequences.series.view', 'staff.allocation.manage', 'staff.department.manage', 'staff.directory.view', 'staff.profile.create', 'staff.profile.edit', 'staff.profile.relieve', 'staff.profile.view', 'staff.sensitive_field.view', 'students.basic.view', 'students.enrollment.edit', 'students.own.view', 'students.profile.create', 'students.profile.edit', 'students.profile.view', 'students.sensitive_field.view']);
 
     $this->browser('sri-vidya-chennai.vidyamesh.localhost')
         ->post('/api/v1/auth/login', ['login' => 'arun@bharathi.example', 'password' => DemoIdentitySeeder::PASSWORD])
@@ -173,8 +174,12 @@ it('gives Sri Vidya its staff with departments and designations, and can be run 
         ->and($staff[0]->whereNull('police_verified_on')->count())->toBeGreaterThan(0)->toBeLessThan(15)
         ->and($staff[0]->first()->pan_last4)->not->toBeNull();
 
+    // Part D (decision 103): the demo people at Chennai are linked to their staff records.
+    $linked = Membership::on('platform')->where('school_id', $chennai = School::on('platform')->where('slug', 'sri-vidya-chennai')->value('id'))
+        ->where('member_type', 'staff')->whereNotNull('member_id')->with('user')->get()->map(fn ($m) => $m->user->name)->sort()->values()->all();
+    expect($linked)->toBe(['Divya Krishnan', 'Karthik Subramanian', 'Mary Joseph', 'Meenakshi Sundaram']);
+
     // Part C (decision 102): every subject of every section has a teacher, except Chennai's 6 B, left for trying it by hand.
-    $chennai = School::on('platform')->where('slug', 'sri-vidya-chennai')->value('id');
     $sixB = Section::on('platform')->where('school_id', $chennai)->where('name', 'B')
         ->whereIn('school_class_id', SchoolClass::on('platform')->where('school_id', $chennai)->where('name', 'Class 6')->pluck('id'))->value('id');
     $allocations = TeachingAllocation::on('platform')->get();

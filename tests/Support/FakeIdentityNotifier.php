@@ -40,6 +40,14 @@ class FakeIdentityNotifier implements IdentityNotifier
         $this->welcomes[$user->id] = ['workspace' => $workspace, 'url' => $url, 'hours' => $validHours];
     }
 
+    /** @var array<int, array{school: string, url: string, hours: ?int}> */
+    public array $invitations = [];
+
+    public function sendInvitation(User $user, string $school, string $url, ?int $validHours): void
+    {
+        $this->invitations[$user->id] = ['school' => $school, 'url' => $url, 'hours' => $validHours];
+    }
+
     public function lastCode(string $mobile): ?string
     {
         $codes = $this->codes[$mobile] ?? [];
