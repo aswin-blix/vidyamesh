@@ -187,7 +187,7 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 - [x] Search and filters; bulk update _(decision 97: part E1, the list's filters, its export and the basic view; part E2 (decision 98), bulk update and corrections through approval; part E3 (decision 99), search across the school with Ctrl+K)_
 
 ### M3 – Staff
-- [ ] Staff master, departments, designations, documents _(decision 100: part A built, the staff record, departments and designations; part B: qualifications and documents)_
+- [x] Staff master, departments, designations, documents _(decision 100, part A: the staff record, departments and designations; decision 101, part B: qualifications, training hours, documents with expiry, police verification, PAN and bank account)_
 - [ ] Class teacher and subject-section allocation
 - [ ] Staff logins and role assignment
 

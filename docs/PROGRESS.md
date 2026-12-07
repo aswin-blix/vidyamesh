@@ -12,7 +12,7 @@ _Last updated: 07/12/2026_
   3. `feat/setup-wizard` (M4 part D)
   4. `feat/import-export` (M4 part F)
   5. `feat/academic-structure` (Phase 2 M1, built: parts A to E)
-  6. `feat/students` (Phase 2 M2, parts A to E3 built, and Phase 2 M3 part A; also the one-step presets of decision 91 and the CBSE plan of decision 93)
+  6. `feat/students` (Phase 2 M2, parts A to E3 built, and Phase 2 M3 parts A and B; also the one-step presets of decision 91 and the CBSE plan of decision 93)
   A change asked for in a Phase 1b review is made on its branch and carried forward into the later ones.
 - **Phase 1b exit criteria**, checked 06/12/2026:
   - **Sign-up to a configured, branded workspace:** sign-up, approval, profile, branding, legal entities, academic year and the setup wizard each have a browser journey. No single demo script runs them end to end. The product owner walks it at review.
@@ -22,9 +22,20 @@ _Last updated: 07/12/2026_
 - **Running it locally:** [docs/LOCAL_SETUP.md](LOCAL_SETUP.md), written 06/12/2026. A development database seeded before Phase 1b needs `php artisan migrate`, `php artisan access:sync` and `php artisan db:seed` to get academic years, classes and the calendar.
 - **Nothing is pushed.** All work is committed locally on the six branches above.
 - **Next:**
-  1. The product owner reviews Phase 1b and Phase 2 M1 against the plan, M2 parts A to E3, M3 part A, the presets of decision 91 and the CBSE plan of decision 93.
+  1. The product owner reviews Phase 1b and Phase 2 M1 against the plan, M2 parts A to E3, M3 parts A and B, the presets of decision 91 and the CBSE plan of decision 93.
   2. Make any changes the reviews ask for, on the branch they concern, and carry them forward. The change to giving roles found in D2 (decision 96) belongs to the module switches; it is on `feat/students` and can be carried back to `feat/module-switches` if that branch is merged first.
-  3. Phase 2 M3 part B: qualifications, teaching eligibility, police verification, documents with expiry, and PAN, Aadhaar and bank details. Then C (allocation and the teachers' own students) and D (staff logins).
+  3. Phase 2 M3 part C: class teacher of each section, teachers of each section's subjects and of batches, a workload view, and with them teachers' view of their own students. Then D (staff logins).
+
+### Phase 2 M3 part B – qualifications, documents, PAN and bank (decision 101)
+- **On a member's page:** **Qualifications and training** (degree, teaching eligibility such as B.Ed or CTET, or a training with its hours; a copy optional), with each year's training hours added up; **Documents** (appointment letter, experience certificate, police verification, medical fitness and others, with the file and an expiry date: marked expired, running out within 60 days, or valid). Both are verified with the original and removed with a reason.
+- **Police verification** date on the record: typed, or set when a police verification certificate is added. **Aadhaar** keeps its last four digits.
+- **Staff list → Needs attention:** police verification not done, or a document expired or running out.
+- **PAN and bank account** (HR Manager, Accountant, Principal): shown masked; **Show the full numbers** shows them, and each look is logged; **Change details** asks for the password again. Encrypted in the database; two staff cannot share a PAN.
+- **Differs from document 08:** the Principal also sees PAN and bank, so that someone in the school can give the Accountant and HR Manager roles (nobody gives what they do not hold). The School Admin can no longer give those two roles; the Principal does.
+- **Demo data:** teachers' degrees and B.Ed (some CTET or TNTET), half with a 2026 training; about four in five staff police verified; PAN and bank for the principal and office staff. Karthik (Accountant) can try PAN and bank.
+- **M3's first item in `docs/PLAN.md` is ticked.**
+- **Tests:** Pest 491 passed (3 new; the demo data check extended; the Principal's permission list updated). Larastan and Pint are clean. ESLint is clean. Translations: 2,292 keys in en, ta and hi. Initial JavaScript: 200.9 KB gzip. Playwright: 44 passed (2 new: Priya finds staff without police verification, adds a CTET pass and a police verification certificate, and one fewer is listed; Karthik shows the Principal's PAN, is refused a wrong password, and changes her bank branch).
+- **Development database:** `php artisan migrate` and `php artisan access:sync`; `php artisan db:seed` on a fresh database for the qualifications, police verification, PAN and bank of the demo staff.
 
 ### Phase 2 M3 part A – staff records (decision 100)
 - **M3 is built in parts:** A here; B qualifications and documents; C class teachers and subject teachers, and with them teachers' own students; D staff logins.
