@@ -188,7 +188,7 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 
 ### M3 – Staff
 - [x] Staff master, departments, designations, documents _(decision 100, part A: the staff record, departments and designations; decision 101, part B: qualifications, training hours, documents with expiry, police verification, PAN and bank account)_
-- [ ] Class teacher and subject-section allocation
+- [x] Class teacher and subject-section allocation _(decision 102, part C: class teachers, subject teachers by section, batch teachers, history, copy from another year, workload. Teachers' own view of their students comes with logins, part D)_
 - [ ] Staff logins and role assignment
 
 ### M4 – Import wizard

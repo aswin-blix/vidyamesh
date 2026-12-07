@@ -196,7 +196,8 @@ resources/js/
 │                                choices) (built, decisions 90, 92, 95)
 │   ├── staff/                   pages/StaffListPage, StaffMemberPage, StaffFormPage, StaffListsPage (departments and
 │   │                            designations), components/StaffRecordsCards (qualifications and documents), StaffFinancialCard
-│   │                            (PAN and bank), staff.js (choices, mobile format) (decisions 100, 101)
+│   │                            (PAN and bank), TeachingPage (class teachers, subjects, batches, workload), staff.js
+│   │                            (choices, mobile format) (decisions 100 to 102)
 │   ├── guardians/               pages/GuardiansPage, GuardianPage (the family view), components/StudentFamilyCards (guardians,
 │                                pickup persons and siblings on the student's page), GuardianFields, LinkFields, guardians.js
 │                                (the choices) (built, decisions 94, 95)

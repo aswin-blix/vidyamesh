@@ -201,7 +201,7 @@ erDiagram
     schools ||--o{ subjects : teaches
     school_classes ||--o{ class_subjects : includes
     subjects ||--o{ class_subjects : in
-    sections ||--o{ section_subject_teachers : taught_by
+    sections ||--o{ teaching_allocations : taught_by
     academic_years ||--o{ batches : has
     batches ||--o{ batch_students : contains
     academic_years ||--o{ calendar_entries : marks
@@ -214,13 +214,13 @@ erDiagram
 | `school_classes` | S (no del.) | name and code (each unique in the school, ignoring case, among classes not archived), stage (pre_primary, primary, middle, secondary, senior_secondary), level (−5 to 12; Pre-KG −2, LKG −1, UKG 0, then 1 to 12; orders the classes, so there is no sort_order), next_class_id (the class students are promoted to; never itself; null for the last class), archived_at (decision 85) |
 | `streams` | S (no del.) | name (Science, Commerce, Humanities; unique among those not archived), code, archived_at (decision 85) |
 | `shifts` | S (no del.) | name (unique among those not archived), starts_at, ends_at (after the start), attendance_cutoff_at (within the shift; IST wall-clock times), archived_at (decision 85) |
-| `sections` | S (no del.) | academic_year_id and school_class_id (never change), stream_id (senior secondary classes only), name, shift_id, medium (en, ta, hi, te, kn, ml, mr, bn, gu, pa, or, ur), capacity (1 to 200, optional), room_id, archived_at; unique (year, class, stream, name) and (year, room, shift) among sections not archived; nothing in a closed year changes (decision 86). class_teacher_staff_id comes with staff (Phase 2 M3) |
+| `sections` | S (no del.) | academic_year_id and school_class_id (never change), stream_id (senior secondary classes only), name, shift_id, medium (en, ta, hi, te, kn, ml, mr, bn, gu, pa, or, ur), capacity (1 to 200, optional), room_id, archived_at; unique (year, class, stream, name) and (year, room, shift) among sections not archived; nothing in a closed year changes (decision 86). The class teacher is in `teaching_allocations` (decision 102) |
 | `houses` | S (no del.) | name (unique among those not archived), colour (#rrggbb, lower case), archived_at (decision 85) |
 | `rooms` | S (no del.) | name (unique among those not archived), kind (classroom, lab, hall), capacity (1 to 2,000, optional), archived_at (decision 85) |
 | `subjects` | S (no del.) | name (unique among those not archived), name_local, code (unique when given), board_code, kind (scholastic, co_scholastic, language, activity), archived_at (decision 87) |
 | `class_subjects` | S (no del.) | academic_year_id, school_class_id, stream_id (null: the whole class; a stream: that stream's own, in addition), subject_id (these four never change; one row per year, class, stream and subject), elective_group (subjects sharing one are a choice; there is no is_elective column, a row is elective when it has a group), periods_per_week, sort_order (the report card's order), archived_at (taken off the class); nothing in a closed year changes (decision 87) |
-| `section_subject_teachers` | S | section_id, subject_id, staff_id, batch_id (for elective groups) |
-| `batches` | S (no del.) | academic_year_id (never changes), name (unique in the year among those not archived), kind (language, elective, club, remedial, foundation), subject_id (needed for language and elective), archived_at; nothing in a closed year changes (decision 88). The teacher, staff_id, comes with staff (Phase 2 M3). |
+| `teaching_allocations` | S (no del.) | academic_year_id, kind (class_teacher, subject, batch), section_id, subject_id, batch_id (as the kind needs), staff_id, ended_at, ended_by. One current row per section (class teacher), per section and subject, and per batch; a change ends the row and starts another; an ended row never changes; nothing in a closed year changes. Owned by Staff; replaces document 04's sections.class_teacher_staff_id, batches.staff_id and section_subject_teachers (decision 102) |
+| `batches` | S (no del.) | academic_year_id (never changes), name (unique in the year among those not archived), kind (language, elective, club, remedial, foundation), subject_id (needed for language and elective), archived_at; nothing in a closed year changes (decision 88). Its teacher is in `teaching_allocations` (decision 102). |
 | `batch_students` | S | batch_id, student_enrollment_id (a batch and an enrollment of the same year; one row per pair); a language or elective batch takes only students who take its subject; current state, so a member is removed by deleting the row, and the enrollment's history keeps it; nothing in a closed year changes (decision 92) |
 | `calendar_entries` | S (no del.) | academic_year_id (never changes), kind (holiday, working_day, event, closure), title, starts_on, ends_on (inside the year), applies_to (jsonb: null for the whole school, else school_classes IDs), cancelled_at (called off; then it never changes). Nothing in a closed year changes. The weekly offs are `academic_years.weekly_offs` (jsonb: days, saturdays). Decision 89. |
 

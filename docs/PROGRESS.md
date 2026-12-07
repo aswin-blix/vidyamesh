@@ -12,7 +12,7 @@ _Last updated: 07/12/2026_
   3. `feat/setup-wizard` (M4 part D)
   4. `feat/import-export` (M4 part F)
   5. `feat/academic-structure` (Phase 2 M1, built: parts A to E)
-  6. `feat/students` (Phase 2 M2, parts A to E3 built, and Phase 2 M3 parts A and B; also the one-step presets of decision 91 and the CBSE plan of decision 93)
+  6. `feat/students` (Phase 2 M2, parts A to E3 built, and Phase 2 M3 parts A to C; also the one-step presets of decision 91 and the CBSE plan of decision 93)
   A change asked for in a Phase 1b review is made on its branch and carried forward into the later ones.
 - **Phase 1b exit criteria**, checked 06/12/2026:
   - **Sign-up to a configured, branded workspace:** sign-up, approval, profile, branding, legal entities, academic year and the setup wizard each have a browser journey. No single demo script runs them end to end. The product owner walks it at review.
@@ -22,9 +22,22 @@ _Last updated: 07/12/2026_
 - **Running it locally:** [docs/LOCAL_SETUP.md](LOCAL_SETUP.md), written 06/12/2026. A development database seeded before Phase 1b needs `php artisan migrate`, `php artisan access:sync` and `php artisan db:seed` to get academic years, classes and the calendar.
 - **Nothing is pushed.** All work is committed locally on the six branches above.
 - **Next:**
-  1. The product owner reviews Phase 1b and Phase 2 M1 against the plan, M2 parts A to E3, M3 parts A and B, the presets of decision 91 and the CBSE plan of decision 93.
+  1. The product owner reviews Phase 1b and Phase 2 M1 against the plan, M2 parts A to E3, M3 parts A to C, the presets of decision 91 and the CBSE plan of decision 93.
   2. Make any changes the reviews ask for, on the branch they concern, and carry them forward. The change to giving roles found in D2 (decision 96) belongs to the module switches; it is on `feat/students` and can be carried back to `feat/module-switches` if that branch is merged first.
-  3. Phase 2 M3 part C: class teacher of each section, teachers of each section's subjects and of batches, a workload view, and with them teachers' view of their own students. Then D (staff logins).
+  3. Phase 2 M3 part D: staff logins (a login for a member of staff with roles, an invitation, ended when relieved), and with them the class teacher's and subject teacher's view of their own students and teachers' own record.
+
+### Phase 2 M3 part C – class teachers and subjects (decision 102)
+- **Class teachers and subjects** (new, under Staff): a year's sections, each showing its class teacher and how many of its subjects have a teacher ("8 of 10 subjects"). Open a section to choose its class teacher and the teacher of each subject (with its choice group and periods a week), and save. **Batches** gives each batch its teacher. **Workload** lists every working teacher: class teacher of, subjects by section, batches, and periods a week ("+" where a class's list has no periods for a subject).
+- **Copy from another year** gives sections and batches of the same name the same teachers, where nobody is given yet and the teacher still works here.
+- **A teacher's page** shows **This year's teaching**.
+- **Rules:** only working teaching staff; only subjects on the class's list; a change keeps who taught before (the old row is ended, not changed); nothing in a closed year changes, and the database refuses it too; relieving a teacher ends what she was given.
+- **Who may:** choose: Principal, Vice Principal, School Admin; see: everyone with staff records.
+- **Order changed:** class teachers' and subject teachers' view of their own students needs their login linked to their staff record, so it comes with part D.
+- **Differs from document 04:** one table owned by Staff for class, subject and batch teachers, with history, instead of a column on sections and batches (decision 102).
+- **Demo data:** class teachers for 37 sections while teachers last, every subject and batch a teacher; Chennai's Class 6 B left empty for trying by hand.
+- **M3's second item in `docs/PLAN.md` is ticked.**
+- **Tests:** Pest 494 passed (3 new; the demo data check extended; six tests listing role permissions updated). Larastan and Pint are clean. ESLint is clean. Translations: 2,324 keys in en, ta and hi. Initial JavaScript: 202.3 KB gzip. Playwright: 45 passed (1 new: Priya gives Class 6 B a class teacher and a maths teacher and sees them in the workload).
+- **Development database:** `php artisan migrate` and `php artisan access:sync`; `php artisan db:seed` on a fresh database for the demo allocations.
 
 ### Phase 2 M3 part B – qualifications, documents, PAN and bank (decision 101)
 - **On a member's page:** **Qualifications and training** (degree, teaching eligibility such as B.Ed or CTET, or a training with its hours; a copy optional), with each year's training hours added up; **Documents** (appointment letter, experience certificate, police verification, medical fitness and others, with the file and an expiry date: marked expired, running out within 60 days, or valid). Both are verified with the original and removed with a reason.
@@ -38,7 +51,7 @@ _Last updated: 07/12/2026_
 - **Development database:** `php artisan migrate` and `php artisan access:sync`; `php artisan db:seed` on a fresh database for the qualifications, police verification, PAN and bank of the demo staff.
 
 ### Phase 2 M3 part A – staff records (decision 100)
-- **M3 is built in parts:** A here; B qualifications and documents; C class teachers and subject teachers, and with them teachers' own students; D staff logins.
+- **M3 is built in parts:** A here; B qualifications and documents; C class teachers and subject teachers; D staff logins, and with them teachers' own students (decision 102).
 - **Staff** (new, in the menu): working staff by name, with photo, employee number, designation, department, mobile number (tap to call) and teaching or not; filters by department, designation, type and status (working, relieved). **Add staff** takes the next employee number (001 onward; the prefix is set on Settings → Number series) unless one is typed.
 - **A member's page:** work (type, classification such as TGT or PGT, designation, department, reports to, who reports to them, joining and confirmation dates) and personal details (gender, date of birth, address, the school's own fields). **Change details** and **Relieve** (last working day and reason): a relieved record stays, no longer changes, and is listed under relieved staff.
 - **Settings → Departments and designations:** add, rename, archive and bring back; **Add the usual departments / designations** ticks from 15 and 26 common ones. Someone with an archived one keeps it.
