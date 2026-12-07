@@ -80,7 +80,8 @@ app/
 │                                plan_features.php declares its part full_aadhaar and Support/AadhaarNumber checks the
 │                                number, decision 96; Support/StudentList filters the list and its export, decision 97;
 │                                Imports/StudentImporter and Models/Scopes/NotCancelled, decision 104; Approvals/CorrectionHandler
-│                                applies an approved correction, decision 98; Search/StudentSearch, decision 99), Guardians (guardians, links, siblings, the family view and pickup
+│                                applies an approved correction, decision 98; Search/StudentSearch, decision 99;
+│                                Actions/ChangeStudentStatus, leaving and re-admission, decision 106), Guardians (guardians, links, siblings, the family view and pickup
 │                                persons, decisions 94 and 95; Contracts/StudentGuardians, decision 104), Staff (the staff record, departments and designations,
 │                                decision 100; Support/UsualLists; Imports/StaffImporter, Models/Scopes/NotCancelledStaff, decision 105; Contracts/TeachingScope, what a signed-in teacher teaches,
 │                                decision 103). Planned: Attendance, Fees, Accounting,
@@ -195,8 +196,8 @@ resources/js/
 ├── modules/                     One folder per business module, lazy-loaded:
 │   ├── school-setup/            pages/SchoolProfilePage, pages/LegalEntitiesPage, components/BrandingPicture, components/UsualPicker (built)
 │   ├── students/                pages/StudentsPage, StudentPage, StudentFormPage, ClassListsPage, SectionListPage, BatchListPage,
-│                                components/StudentPhoto, EnrollmentCard, MedicalCard, DocumentsCard, students.js (the profile's
-│                                choices) (built, decisions 90, 92, 95)
+│                                components/StudentPhoto, EnrollmentCard, MedicalCard, DocumentsCard, LeavingCard, students.js (the profile's
+│                                choices) (built, decisions 90, 92, 95, 106)
 │   ├── staff/                   pages/StaffListPage, StaffMemberPage, StaffFormPage, StaffListsPage (departments and
 │   │                            designations), components/StaffRecordsCards (qualifications and documents), StaffFinancialCard
 │   │                            (PAN and bank), StaffSignInCard, TeachingPage (class teachers, subjects, batches, workload),

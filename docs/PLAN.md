@@ -196,7 +196,7 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 - [x] Validation preview, error file, dry run, batch rollback _(engine, decision 84; screens, decision 104: Import data, matching columns, the dry run's rows to fix and error file, the run and taking it back; rolled-back students are cancelled, never deleted)_
 
 ### M5 – Year cycle basics
-- [ ] Section transfer, withdrawal, strike-off, re-admission
+- [x] Section transfer, withdrawal, strike-off, re-admission _(section transfer, decision 92; decision 106, part A: withdrawal and strike-off on a date for a reason, the enrollment closed, re-admission, and the history)_
 - [ ] Transfer Certificate with serial numbers and cancellation
 - [ ] Manual bulk promotion and year-end rollover wizard
 - [ ] Admission and Withdrawal Register print

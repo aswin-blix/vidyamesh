@@ -3,7 +3,7 @@
 _Last updated: 07/12/2026_
 
 ## Current phase
-**Phase 2 – School Setup & People**, M1 (academic structure), M2 (students and guardians), M3 (staff) and M4 (import wizard) are built. M5 (year cycle basics) is next, and with it the rest of Phase 2's exit criteria. The product owner asked to start Phase 2 before reviewing Phase 1b (decision 85), so Phase 1b's review is still to come and Phase 2 is built on top of its branches. M1 was built in parts A to E (decision 85) and waits for review. M2 is built in parts (decision 90): **A** (students: profile, admission into a section, admission numbers, photo, custom fields, built), **B** (roll numbers, houses, subjects and batches of each student, built), **C** (guardians, siblings and the family view, built), **D1** (pickup persons, medical details, documents, built), **D2** (the full Aadhaar number, built; closure messages wait for an SMS or WhatsApp provider, decision 96), **E1** (the list's filters, export and the basic view, built), **E2** (bulk update, corrections through approval, built, decision 98) and **E3** (search across the school, built, decision 99) (decision 97). M2 is built.
+**Phase 2 – School Setup & People**, M1 (academic structure), M2 (students and guardians), M3 (staff) and M4 (import wizard) are built. M5 (year cycle basics) is being built in parts (decision 106): **A** (withdrawal, strike-off, re-admission, built), **B** (the Transfer Certificate), **C** (promotion and the year-end rollover), **D** (the Admission and Withdrawal Register); B and C complete Phase 2's exit criteria. The product owner asked to start Phase 2 before reviewing Phase 1b (decision 85), so Phase 1b's review is still to come and Phase 2 is built on top of its branches. M1 was built in parts A to E (decision 85) and waits for review. M2 is built in parts (decision 90): **A** (students: profile, admission into a section, admission numbers, photo, custom fields, built), **B** (roll numbers, houses, subjects and batches of each student, built), **C** (guardians, siblings and the family view, built), **D1** (pickup persons, medical details, documents, built), **D2** (the full Aadhaar number, built; closure messages wait for an SMS or WhatsApp provider, decision 96), **E1** (the list's filters, export and the basic view, built), **E2** (bulk update, corrections through approval, built, decision 98) and **E3** (search across the school, built, decision 99) (decision 97). M2 is built.
 
 ### Where to pick up (07/12/2026)
 - Six branches, each taken from the one before. Review and merge them to `main` in this order:
@@ -12,7 +12,7 @@ _Last updated: 07/12/2026_
   3. `feat/setup-wizard` (M4 part D)
   4. `feat/import-export` (M4 part F)
   5. `feat/academic-structure` (Phase 2 M1, built: parts A to E)
-  6. `feat/students` (Phase 2 M2, parts A to E3, Phase 2 M3, parts A to D, and Phase 2 M4, parts A and B; also the one-step presets of decision 91 and the CBSE plan of decision 93)
+  6. `feat/students` (Phase 2 M2, parts A to E3, Phase 2 M3, parts A to D, Phase 2 M4, parts A and B, and Phase 2 M5, part A; also the one-step presets of decision 91 and the CBSE plan of decision 93)
   A change asked for in a Phase 1b review is made on its branch and carried forward into the later ones.
 - **Phase 1b exit criteria**, checked 06/12/2026:
   - **Sign-up to a configured, branded workspace:** sign-up, approval, profile, branding, legal entities, academic year and the setup wizard each have a browser journey. No single demo script runs them end to end. The product owner walks it at review.
@@ -22,9 +22,19 @@ _Last updated: 07/12/2026_
 - **Running it locally:** [docs/LOCAL_SETUP.md](LOCAL_SETUP.md), written 06/12/2026. A development database seeded before Phase 1b needs `php artisan migrate`, `php artisan access:sync` and `php artisan db:seed` to get academic years, classes and the calendar.
 - **Nothing is pushed.** All work is committed locally on the six branches above.
 - **Next:**
-  1. The product owner reviews Phase 1b and Phase 2 M1 against the plan, M2 parts A to E3, M3 parts A to D, M4 parts A and B, the presets of decision 91 and the CBSE plan of decision 93.
+  1. The product owner reviews Phase 1b and Phase 2 M1 against the plan, M2 parts A to E3, M3 parts A to D, M4 parts A and B, M5 part A, the presets of decision 91 and the CBSE plan of decision 93.
   2. Make any changes the reviews ask for, on the branch they concern, and carry them forward. The change to giving roles found in D2 (decision 96) belongs to the module switches; it is on `feat/students` and can be carried back to `feat/module-switches` if that branch is merged first.
-  3. Phase 2 M5: year cycle basics (TC, rollover), which completes Phase 2's exit criteria. Settings → Approval workflows (the screen) can come with M5 (TC issue is a workflow) or with the first fee workflow.
+  3. Phase 2 M5 parts B to D: the TC, promotion and rollover, and the register, which complete Phase 2's exit criteria. Settings → Approval workflows (the screen) can come with M5 (TC issue is a workflow) or with the first fee workflow.
+
+### Phase 2 M5 part A – leaving and re-admission (decision 106)
+- **M5 is built in parts:** A here; B the Transfer Certificate; C promotion and the year-end rollover; D the Admission and Withdrawal Register. Section transfer was already built with the class lists (decision 92).
+- **On a student's page, Leaving and coming back:** **Withdraw or strike off** (withdrawn by the parents, or struck off the rolls) with a date and a reason. The date falls between the day they joined this year's class and today (and within the year). Their enrollment for the year closes on that date: they leave the year's list, the class lists and their teachers' view. **Students → Show only → Who left this year** lists them.
+- **Re-admit:** back into a section of a year not closed, from a date not before they left; this year's enrollment opens again (its roll number given anew), with the same admission number.
+- **History:** every leaving and return with its date, reason and who did it, on the student's page; kept for good (the database refuses changes and deletions).
+- **Who may:** Principal and School Admin (`students.leaving.manage`); others with the full profile see the history. No approval for withdrawal or strike-off; leaving with a TC is approved by the Principal (part B).
+- **M5's first item in `docs/PLAN.md` is ticked.**
+- **Tests:** Pest 505 passed (3 new; four tests listing role permissions updated). Larastan and Pint are clean. ESLint is clean. Translations: 2,440 keys in en, ta and hi. Initial JavaScript: 207.9 KB gzip. Playwright: 50 passed (1 new: Priya withdraws a Class 1 B student, finds her under Who left this year, and re-admits her).
+- **Development database:** `php artisan migrate` and `php artisan access:sync`.
 
 ### Phase 2 M4 part B – the staff importer (decision 105)
 - **Import data → Staff:** each row adds a member of staff, with designation and department by their names (a name the school lacks is a row to fix), dates, Aadhaar's last four digits, address and the school's own fields; the employee number of the series unless typed. Warned: a mobile number or email someone on the staff already has.
