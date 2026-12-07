@@ -192,7 +192,7 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 - [x] Staff logins and role assignment _(decision 103, part D: a sign-in from the staff record with roles, the invitation, ended with a reason or when relieved; teachers' own record; class and subject teachers see the students they teach, class teachers their guardians)_
 
 ### M4 – Import wizard
-- [ ] Importers: students with guardians, staff, opening fee balances _(decision 104: part A built, students with guardians; part B: staff. Opening fee balances wait for Fees, Phase 4a: they are fee charges, written only through the charge posting API, rule 8)_
+- [x] Importers: students with guardians, staff, opening fee balances _(decision 104, part A: students with guardians; decision 105, part B: staff. Opening fee balances are moved to Phase 4a M3: they are fee charges, written only through the charge posting API, rule 8)_
 - [x] Validation preview, error file, dry run, batch rollback _(engine, decision 84; screens, decision 104: Import data, matching columns, the dry run's rows to fix and error file, the run and taking it back; rolled-back students are cancelled, never deleted)_
 
 ### M5 – Year cycle basics
@@ -221,6 +221,7 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 
 ### M3 – Student ledger
 - [ ] Demand generation; charge posting API
+- [ ] Importer of opening fee balances, through the charge posting API _(moved from Phase 2 M4, decision 104)_
 - [ ] Payment allocation (configurable order), advance balance, arrears, deposits
 
 ### M4 – Counter collection

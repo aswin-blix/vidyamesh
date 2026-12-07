@@ -82,7 +82,7 @@ app/
 │                                Imports/StudentImporter and Models/Scopes/NotCancelled, decision 104; Approvals/CorrectionHandler
 │                                applies an approved correction, decision 98; Search/StudentSearch, decision 99), Guardians (guardians, links, siblings, the family view and pickup
 │                                persons, decisions 94 and 95; Contracts/StudentGuardians, decision 104), Staff (the staff record, departments and designations,
-│                                decision 100; Support/UsualLists; Contracts/TeachingScope, what a signed-in teacher teaches,
+│                                decision 100; Support/UsualLists; Imports/StaffImporter, Models/Scopes/NotCancelledStaff, decision 105; Contracts/TeachingScope, what a signed-in teacher teaches,
 │                                decision 103). Planned: Attendance, Fees, Accounting,
 │                                Communication, Academics, Homework, Examinations, Admissions, Transport,
 │                                Hostel, Library, Inventory, Payroll, FrontOffice, PrePrimary, Reports, Website

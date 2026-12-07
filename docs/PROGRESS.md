@@ -3,7 +3,7 @@
 _Last updated: 07/12/2026_
 
 ## Current phase
-**Phase 2 – School Setup & People**, M1 (academic structure), M2 (students and guardians) and M3 (staff) are built, and M4 (import wizard) has begun. M5 (year cycle basics) follows. The product owner asked to start Phase 2 before reviewing Phase 1b (decision 85), so Phase 1b's review is still to come and Phase 2 is built on top of its branches. M1 was built in parts A to E (decision 85) and waits for review. M2 is built in parts (decision 90): **A** (students: profile, admission into a section, admission numbers, photo, custom fields, built), **B** (roll numbers, houses, subjects and batches of each student, built), **C** (guardians, siblings and the family view, built), **D1** (pickup persons, medical details, documents, built), **D2** (the full Aadhaar number, built; closure messages wait for an SMS or WhatsApp provider, decision 96), **E1** (the list's filters, export and the basic view, built), **E2** (bulk update, corrections through approval, built, decision 98) and **E3** (search across the school, built, decision 99) (decision 97). M2 is built.
+**Phase 2 – School Setup & People**, M1 (academic structure), M2 (students and guardians), M3 (staff) and M4 (import wizard) are built. M5 (year cycle basics) is next, and with it the rest of Phase 2's exit criteria. The product owner asked to start Phase 2 before reviewing Phase 1b (decision 85), so Phase 1b's review is still to come and Phase 2 is built on top of its branches. M1 was built in parts A to E (decision 85) and waits for review. M2 is built in parts (decision 90): **A** (students: profile, admission into a section, admission numbers, photo, custom fields, built), **B** (roll numbers, houses, subjects and batches of each student, built), **C** (guardians, siblings and the family view, built), **D1** (pickup persons, medical details, documents, built), **D2** (the full Aadhaar number, built; closure messages wait for an SMS or WhatsApp provider, decision 96), **E1** (the list's filters, export and the basic view, built), **E2** (bulk update, corrections through approval, built, decision 98) and **E3** (search across the school, built, decision 99) (decision 97). M2 is built.
 
 ### Where to pick up (07/12/2026)
 - Six branches, each taken from the one before. Review and merge them to `main` in this order:
@@ -12,7 +12,7 @@ _Last updated: 07/12/2026_
   3. `feat/setup-wizard` (M4 part D)
   4. `feat/import-export` (M4 part F)
   5. `feat/academic-structure` (Phase 2 M1, built: parts A to E)
-  6. `feat/students` (Phase 2 M2, parts A to E3, Phase 2 M3, parts A to D, and Phase 2 M4 part A; also the one-step presets of decision 91 and the CBSE plan of decision 93)
+  6. `feat/students` (Phase 2 M2, parts A to E3, Phase 2 M3, parts A to D, and Phase 2 M4, parts A and B; also the one-step presets of decision 91 and the CBSE plan of decision 93)
   A change asked for in a Phase 1b review is made on its branch and carried forward into the later ones.
 - **Phase 1b exit criteria**, checked 06/12/2026:
   - **Sign-up to a configured, branded workspace:** sign-up, approval, profile, branding, legal entities, academic year and the setup wizard each have a browser journey. No single demo script runs them end to end. The product owner walks it at review.
@@ -22,9 +22,17 @@ _Last updated: 07/12/2026_
 - **Running it locally:** [docs/LOCAL_SETUP.md](LOCAL_SETUP.md), written 06/12/2026. A development database seeded before Phase 1b needs `php artisan migrate`, `php artisan access:sync` and `php artisan db:seed` to get academic years, classes and the calendar.
 - **Nothing is pushed.** All work is committed locally on the six branches above.
 - **Next:**
-  1. The product owner reviews Phase 1b and Phase 2 M1 against the plan, M2 parts A to E3, M3 parts A to D, M4 part A, the presets of decision 91 and the CBSE plan of decision 93.
+  1. The product owner reviews Phase 1b and Phase 2 M1 against the plan, M2 parts A to E3, M3 parts A to D, M4 parts A and B, the presets of decision 91 and the CBSE plan of decision 93.
   2. Make any changes the reviews ask for, on the branch they concern, and carry them forward. The change to giving roles found in D2 (decision 96) belongs to the module switches; it is on `feat/students` and can be carried back to `feat/module-switches` if that branch is merged first.
-  3. Phase 2 M4 part B: the staff importer. Then M5: year cycle basics (TC, rollover). Settings → Approval workflows (the screen) can come with M5 or with the first fee workflow.
+  3. Phase 2 M5: year cycle basics (TC, rollover), which completes Phase 2's exit criteria. Settings → Approval workflows (the screen) can come with M5 (TC issue is a workflow) or with the first fee workflow.
+
+### Phase 2 M4 part B – the staff importer (decision 105)
+- **Import data → Staff:** each row adds a member of staff, with designation and department by their names (a name the school lacks is a row to fix), dates, Aadhaar's last four digits, address and the school's own fields; the employee number of the series unless typed. Warned: a mobile number or email someone on the staff already has.
+- **Not in the file:** PAN and bank accounts (they need the password), whom each reports to, and sign-ins (given one by one).
+- **Taking it back** cancels the records (never deleted) and frees their employee numbers; refused once anyone has been changed, given work or a sign-in.
+- **M4 is built:** both items in `docs/PLAN.md` are ticked; the opening fee balances importer is moved to Phase 4a M3, after the charge posting API.
+- **Tests:** Pest 502 passed (2 new). Larastan and Pint are clean. ESLint is clean. Translations: 2,422 keys. Initial JavaScript: 207.0 KB gzip. Playwright: 49 passed (1 new: Priya imports a PRT and a driver from a CSV, finds the teacher in the staff list, and takes the import back).
+- **Development database:** `php artisan migrate`.
 
 ### Phase 2 M4 part A – import screens and students with parents (decision 104)
 - **M4 is built in parts:** A here; B the staff importer. **Opening fee balances wait for Fees (Phase 4a):** a balance is a fee charge, and charges are written only through the charge posting API, which comes with Fees (rule 8).
