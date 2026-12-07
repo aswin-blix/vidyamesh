@@ -29,7 +29,7 @@ Updated 06/12/2026 to match decisions 43–47, 56, 63, 64, 72, 78–81, 85, 89 a
 
 ## 3. Sensitive permissions
 
-These are never included in a role by implication. Each is a separate permission, granted explicitly, and every use is written to the audit log. A permission is marked `'sensitive' => true` in its `permissions.php`, and the role editor shows the mark. Of the list below, `access.role.manage`, `access.impersonation.view`, `data.export.personal`, `school.bank_account.manage`, `students.sensitive_field.view`, `students.medical.view`, `students.medical.edit`, `students.aadhaar.view_full` and `staff.sensitive_field.view` exist today; `platform.organization.manage`, `platform.subscription.manage`, `platform.signup.approve` and `platform.impersonation.start` (Section 9) are also marked sensitive. Every role change and every console change is written to the audit log with old and new values; each showing of a student's medical details is logged as `student_medical.viewed` (decision 95), and of a full Aadhaar number as `student.aadhaar_viewed` (decision 96); other sensitive permissions change records, and each change is already logged.
+These are never included in a role by implication. Each is a separate permission, granted explicitly, and every use is written to the audit log. A permission is marked `'sensitive' => true` in its `permissions.php`, and the role editor shows the mark. Of the list below, `access.role.manage`, `access.impersonation.view`, `data.export.personal`, `school.bank_account.manage`, `students.sensitive_field.view`, `students.medical.view`, `students.medical.edit`, `students.aadhaar.view_full`, `staff.sensitive_field.view` and `staff.bank.view` exist today; `platform.organization.manage`, `platform.subscription.manage`, `platform.signup.approve` and `platform.impersonation.start` (Section 9) are also marked sensitive. Every role change and every console change is written to the audit log with old and new values; each showing of a student's medical details is logged as `student_medical.viewed` (decision 95), and of a full Aadhaar number as `student.aadhaar_viewed` (decision 96); other sensitive permissions change records, and each change is already logged.
 
 | Permission | Default holders |
 |---|---|
@@ -39,7 +39,7 @@ These are never included in a role by implication. Each is a separate permission
 | `students.aadhaar.view_full` | School Admin: only where the school keeps the full number (the part `full_aadhaar`, decision 96); each showing logged |
 | `students.sensitive_field.view` | Principal, School Admin: students' custom fields marked sensitive (decision 90) |
 | `staff.salary.view` | HR Manager, Accountant, Principal |
-| `staff.bank.view` | HR Manager, Accountant |
+| `staff.bank.view` | HR Manager, Accountant, and the Principal so that someone in the school can give those two roles (decision 101): staff PAN and bank accounts, each showing logged as `staff.financial_viewed`, changed with the password asked again |
 | `safety.concern.view` | The designated child-protection officer only |
 | `data.export.personal` | School Admin, Principal (every export logged with row count and filter). The Students list's export needs it with `students.profile.view` (decision 97) |
 | `fees.allocation.override` | Accountant |
@@ -269,6 +269,7 @@ The areas built so far and the keys they registered. "Row" is the matrix row the
 | `staff.directory.view` | school | Staff (profile), "V (directory)" and its parts | Receptionist, Gate Security, Librarian, Transport Manager, Store Manager, and every role with `staff.profile.view`: name, designation, department, mobile number and photo of working staff |
 | `staff.department.manage` | school | Staff (profile) | Principal, School Admin, HR Manager: departments and designations |
 | `staff.sensitive_field.view` | school | Staff (profile) | Principal, School Admin, HR Manager (sensitive): staff custom fields marked sensitive |
+| `staff.bank.view` | school | Staff (profile) | HR Manager, Accountant, Principal (sensitive; never during a support session): PAN and bank account (decision 101). Qualifications and documents are seen with `staff.profile.view` and changed with `staff.profile.edit` |
 | `students.profile.view` | school | Students (profile) | Principal, Vice Principal, School Admin, Exam Controller, Accountant, Counselor: the roles whose cell is "V all". Roles limited to a class group, section or subjects get it with staff allocation (Phase 2 M3); roles that see part of a profile with their own modules or part E (decision 90) |
 | `students.basic.view` | school | Students (profile), "V (basic)" and its parts | Cashier, Receptionist, Admission Counselor, Librarian, Nurse, Gate Security, and every role with `students.profile.view`: the list and a student's page with name, photo, admission number, gender, class, section and roll number only (decision 97) |
 | `students.profile.create` | school | Students (profile); Enrollment, section transfer | Principal, School Admin: admitting also enrols the student in a section of a year (decision 90) |
