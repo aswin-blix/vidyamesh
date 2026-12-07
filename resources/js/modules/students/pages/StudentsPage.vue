@@ -195,7 +195,7 @@ export default {
                 { key: 'gender', label: this.$t('students.gender'), options: of('genders', GENDERS) },
                 { key: 'category', label: this.$t('students.category'), options: of('categories', CATEGORIES) },
                 { key: 'house', label: this.$t('students.list.house'), options: [any, ...(this.choices?.houses ?? []).map((h) => ({ value: h.id, label: h.name }))] },
-                { key: 'only', label: this.$t('students.list.only'), options: of('list.onlyOptions', ['rte', 'cwsn', 'new']) },
+                { key: 'only', label: this.$t('students.list.only'), options: of('list.onlyOptions', ['rte', 'cwsn', 'new', 'left']) },
                 { key: 'missing', label: this.$t('students.list.missing'), options: of('list.missingOptions', ['aadhaar', 'apaar', 'pen', 'state_student_id', 'photo', 'blood_group']) },
             ];
         },

@@ -29,6 +29,16 @@ return [
         'pen' => 'Another student already has this PEN.',
         'aadhaar' => 'Another student of this school already has this Aadhaar number.',
     ],
+    // Decision 106: leaving and coming back.
+    'leaving' => [
+        'status_unknown' => 'Choose withdrawn or struck off.',
+        'not_studying' => ':name is not studying here now.',
+        'not_enrolled' => ':name is not in a section of a year that is open.',
+        'date_outside' => 'Give a date from :from to :to.',
+        'not_left' => ':name is studying here: there is nothing to re-admit.',
+        'date_in_year' => 'Give a date within :year.',
+        'back_after_leaving' => 'Give a date after they left, :date.',
+    ],
     // Decision 104: students with their parents, from a spreadsheet.
     'import' => [
         'title' => 'Students with parents',

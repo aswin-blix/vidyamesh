@@ -144,3 +144,17 @@ export async function verifyDocument(documentId) {
 export async function removeDocument(documentId, reason) {
     return (await client.post(`/students/documents/${documentId}/remove`, { reason })).data.data;
 }
+
+/*
+| Leaving and coming back (decision 106).
+*/
+
+/** `status`: withdrawn or struck_off. Answers the student's page. */
+export async function studentLeaves(id, { status, effectiveOn, reason }) {
+    return (await client.post(`/students/${id}/leave`, { status, effective_on: effectiveOn, reason })).data.data;
+}
+
+/** Back into a section of a year not closed. Answers the student's page. */
+export async function readmitStudent(id, { section, effectiveOn, reason }) {
+    return (await client.post(`/students/${id}/readmit`, { section, effective_on: effectiveOn, reason })).data.data;
+}

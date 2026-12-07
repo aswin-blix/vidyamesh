@@ -22,6 +22,8 @@ return [
     'students.profile.create' => ['levels' => ['school']],
     'students.profile.edit' => ['levels' => ['school']],
     'students.enrollment.edit' => ['levels' => ['school']],
+    // Decision 106: withdrawal, strike-off and re-admission (row "Withdrawal, strike-off, TC": C).
+    'students.leaving.manage' => ['levels' => ['school']],
     // Decision 95: medical details, for the Nurse and the Principal; each showing is logged.
     'students.medical.view' => ['levels' => ['school'], 'sensitive' => true, 'impersonation' => false],
     'students.medical.edit' => ['levels' => ['school'], 'sensitive' => true, 'impersonation' => false],

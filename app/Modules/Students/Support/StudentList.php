@@ -4,6 +4,7 @@ namespace App\Modules\Students\Support;
 
 use App\Modules\SchoolSetup\Models\AcademicYear;
 use App\Modules\SchoolSetup\Models\House;
+use App\Modules\Students\Enums\EnrollmentStatus;
 use App\Modules\Students\Models\BatchStudent;
 use App\Modules\Students\Models\StudentEnrollment;
 use Illuminate\Database\Eloquent\Builder;
@@ -22,7 +23,7 @@ final class StudentList
     /** Filters that read the profile, and the values each takes. */
     public const DETAIL_FILTERS = ['gender', 'category', 'house', 'only', 'missing'];
 
-    public const ONLY = ['rte', 'cwsn', 'new'];
+    public const ONLY = ['rte', 'cwsn', 'new', 'left'];
 
     public const MISSING = ['aadhaar', 'apaar', 'pen', 'state_student_id', 'photo', 'blood_group'];
 
@@ -50,7 +51,7 @@ final class StudentList
             ->join('school_classes', 'school_classes.id', '=', 'student_enrollments.school_class_id')
             ->where('student_enrollments.academic_year_id', $year->id)
             // A teacher's own students (decision 103): their sections and their batches' members.
-            ->when($taught !== null, fn ($q) => $q->where(fn ($q) => $q->whereIn('student_enrollments.section_id', $taughtSections)
+            ->when($taught !== null, fn ($q) => $q->where('student_enrollments.status', EnrollmentStatus::Enrolled->value)->where(fn ($q) => $q->whereIn('student_enrollments.section_id', $taughtSections)
                 ->orWhereIn('student_enrollments.id', BatchStudent::query()->whereIn('batch_id', $taughtBatches)->select('student_enrollment_id'))))
             ->when(($filters['class'] ?? '') !== '', fn ($q) => $q->where('school_classes.ulid', (string) $filters['class']))
             ->when(($filters['section'] ?? '') !== '', fn ($q) => $q->where('sections.ulid', (string) $filters['section']))
@@ -71,6 +72,9 @@ final class StudentList
             ->when(isset($given['gender']), fn ($q) => $q->where('students.gender', $given['gender']))
             ->when(isset($given['category']), fn ($q) => $q->where('students.category', $given['category']))
             ->when(isset($given['house']), fn ($q) => $q->whereIn('student_enrollments.house_id', House::query()->where('ulid', $given['house'])->select('id')))
+            // Those who left during the year (decision 106) only when asked for; otherwise those who stayed.
+            ->when($only === 'left', fn ($q) => $q->whereIn('student_enrollments.status', [EnrollmentStatus::Withdrawn->value, EnrollmentStatus::TransferredOut->value]),
+                fn ($q) => $q->whereNotIn('student_enrollments.status', [EnrollmentStatus::Withdrawn->value, EnrollmentStatus::TransferredOut->value]))
             ->when($only === 'rte', fn ($q) => $q->where('students.is_rte', true))
             ->when($only === 'cwsn', fn ($q) => $q->whereNotNull('students.cwsn_type'))
             ->when($only === 'new', fn ($q) => $q->whereBetween('students.admission_date', [$year->starts_on->toDateString(), $year->ends_on->toDateString()]))

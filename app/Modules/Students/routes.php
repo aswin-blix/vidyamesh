@@ -4,6 +4,7 @@ use App\Modules\Students\Http\Controllers\ClassListController;
 use App\Modules\Students\Http\Controllers\EnrollmentController;
 use App\Modules\Students\Http\Controllers\StudentController;
 use App\Modules\Students\Http\Controllers\StudentRecordsController;
+use App\Modules\Students\Http\Controllers\StudentStatusController;
 use App\Modules\Students\Models\Student;
 use Illuminate\Support\Facades\Route;
 
@@ -47,6 +48,9 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->prefix('students')->nam
     Route::get('/export', [StudentController::class, 'export'])->middleware(['can:students.profile.view', 'can:data.export.personal'])->name('export');
     Route::post('/bulk-update', [StudentController::class, 'bulkUpdate'])->middleware('can:students.profile.edit')->name('bulk-update');
     Route::post('/', [StudentController::class, 'store'])->middleware('can:students.profile.create')->name('store');
+    // Withdrawal, strike-off and re-admission (decision 106).
+    Route::post('/{student}/leave', [StudentStatusController::class, 'leave'])->middleware('can:students.leaving.manage')->name('leave');
+    Route::post('/{student}/readmit', [StudentStatusController::class, 'readmit'])->middleware('can:students.leaving.manage')->name('readmit');
     Route::get('/{student}', [StudentController::class, 'show'])->can('viewAny', Student::class)->name('show');
     Route::put('/{student}', [StudentController::class, 'update'])->middleware('can:students.profile.edit')->name('update');
 });

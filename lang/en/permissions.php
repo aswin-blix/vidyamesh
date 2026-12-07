@@ -74,6 +74,7 @@ return [
     'guardians.profile.edit' => 'Change guardians\' details and how they are linked to students',
     'guardians.link.end' => 'Unlink a guardian from a student',
     'students.basic.view' => 'See students\' names, photos, admission numbers, classes and roll numbers (not the rest of the profile)',
+    'students.leaving.manage' => 'Withdraw students, strike them off and re-admit them',
     'students.own.view' => 'See the students they teach: their class teacher sections, the sections they teach a subject in, and their batches',
     'guardians.own.view' => 'See the guardians of the sections they are class teacher of',
     'students.medical.view' => 'See students\' medical details (each look is logged)',

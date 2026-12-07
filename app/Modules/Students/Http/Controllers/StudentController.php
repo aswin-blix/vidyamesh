@@ -15,6 +15,7 @@ use App\Modules\Students\Http\Requests\StudentRequest;
 use App\Modules\Students\Models\Student;
 use App\Modules\Students\Models\StudentCorrection;
 use App\Modules\Students\Models\StudentEnrollment;
+use App\Modules\Students\Models\StudentStatusChange;
 use App\Modules\Students\StudentsServiceProvider;
 use App\Modules\Students\Support\StudentList;
 use App\Modules\Students\Support\TaughtStudents;
@@ -281,6 +282,18 @@ class StudentController
         ];
     }
 
+    /** @return list<array<string, mixed>> */
+    private function statusHistory(Student $student): array
+    {
+        $changes = StudentStatusChange::query()->where('student_id', $student->id)->orderByDesc('id')->get();
+        $names = app(UserDirectory::class)->names(array_values(array_unique($changes->pluck('changed_by')->map(fn ($v) => (int) $v)->all())));
+
+        return array_values($changes->map(fn (StudentStatusChange $c) => [
+            'from' => $c->from_status->value, 'to' => $c->to_status->value, 'on' => $c->effective_on->toDateString(),
+            'reason' => $c->reason, 'by' => $names[$c->changed_by] ?? null,
+        ])->all());
+    }
+
     /**
      * The correction waiting for the Principal (decision 98), if any.
      *
@@ -358,6 +371,8 @@ class StudentController
             ],
             'custom_fields' => $student->customFieldValues(),
             'correction' => $this->correction($student),
+            // Leaving and coming back (decision 106), newest first.
+            'status_history' => $this->statusHistory($student),
             'enrollments' => $student->enrollments->sortByDesc(fn (StudentEnrollment $e) => $e->academicYear->starts_on)->values()->map(fn (StudentEnrollment $e) => [
                 'id' => $e->ulid,
                 'year' => ['id' => $e->academicYear->ulid, 'name' => $e->academicYear->name, 'open' => ! $e->academicYear->isClosed()],
