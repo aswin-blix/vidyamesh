@@ -296,8 +296,10 @@ There is one staff table for teaching and non-teaching staff. A teacher who is a
 
 ```mermaid
 erDiagram
+    fee_groups ||--o{ fee_heads : shows
     fee_heads }o--|| legal_entities : collected_for
     fee_heads }o--|| bank_accounts : settles_to
+    fee_heads }o--|| accounts : posted_to
     fee_structures ||--o{ fee_structure_items : contains
     fee_heads ||--o{ fee_structure_items : priced_in
     student_enrollments ||--o{ student_fee_plans : assigned
@@ -320,7 +322,8 @@ erDiagram
 
 | Table | Kind | Key columns |
 |---|---|---|
-| `fee_heads` | S | name, name_local, code, kind (recurring, one_time, deposit, fine, charge), legal_entity_id, bank_account_id, income_account_id, gst_rate, is_optional, is_refundable_deposit, allocation_priority, is_pro_rated, is_active |
+| `fee_groups` | S | name (unique among those not archived), sort_order, archived_at (decision 111) |
+| `fee_heads` | S | name, name_local, code (each unique among heads not archived), fee_group_id, kind (recurring, one_time, deposit, fine, charge), legal_entity_id, bank_account_id (the entity's), account_id (the entity's books: income, or liability for a deposit; decision 111), gst_rate (null, 0, 5, 12 or 18), is_optional, is_pro_rated (recurring only), allocation_priority (1 to 999), sort_order, archived_at |
 | `fee_structures` | S | academic_year_id, name, applies_to (jsonb: classes, streams, mediums, student category, new or continuing), is_active |
 | `fee_structure_items` | S | fee_structure_id, fee_head_id, installment_label, period_start, period_end, due_on, amount |
 | `student_fee_plans` | S | student_enrollment_id, fee_structure_id, starts_on (for pro-rata), optional_heads (jsonb), locked_at |

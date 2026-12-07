@@ -90,7 +90,9 @@ app/
 │                                decision 100; Support/UsualLists; Imports/StaffImporter, Models/Scopes/NotCancelledStaff, decision 105; Contracts/TeachingScope, what a signed-in teacher teaches,
 │                                decision 103), Books (each legal entity's books: Models, the chart template,
 │                                Actions/SetUpBooks, FiscalYears, SaveAccount, LockPeriods, Posting/Journal and Line, the
-│                                only writer of the journal, decision 110). Planned: Attendance, Fees, Accounting,
+│                                only writer of the journal, decision 110), Fees (fee groups and heads,
+│                                Actions/SaveFeeGroup, SaveFeeHead, AddUsualFeeHeads, Support/UsualFeeHeads,
+│                                decision 111; structures, assignment and concessions to come). Planned: Attendance, Accounting,
 │                                Communication, Academics, Homework, Examinations, Admissions, Transport,
 │                                Hostel, Library, Inventory, Payroll, FrontOffice, PrePrimary, Reports, Website
 │
