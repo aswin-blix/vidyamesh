@@ -184,7 +184,7 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 - [x] Student profile with custom fields, documents, medical (encrypted) _(part A: the profile, photo and custom fields; part D1, decision 95: documents, and medical details encrypted with each showing logged; part D2, decision 96: the full Aadhaar number where the school switches it on)_
 - [x] Enrollment per academic year; admission number; per-student subject selection _(part A: admission into a section of a year, the admission number series and Settings → Number series; part B (decision 92): roll numbers, houses, each student's subject choices, batch members, moving section and the history, on Class lists and the student's page)_
 - [x] Guardians, siblings, family view, authorized pickup _(part C, decision 94: guardians for the whole organization, their links to students, matching by mobile number, brothers and sisters, the family view; part D1, decision 95: authorized pickup persons with photos)_
-- [ ] Search and filters; bulk update _(decision 97: part E1 built: the list's filters, its export and the basic view; part E2 built (decision 98): bulk update and corrections through approval; E3: global search)_
+- [x] Search and filters; bulk update _(decision 97: part E1, the list's filters, its export and the basic view; part E2 (decision 98), bulk update and corrections through approval; part E3 (decision 99), search across the school with Ctrl+K)_
 
 ### M3 – Staff
 - [ ] Staff master, departments, designations, documents

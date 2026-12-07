@@ -21,6 +21,7 @@ Each engine lives in its own folder under `app/Platform/<Engine>/` (one Laravel 
 | Parent service requests | 11 | Design |
 | Batch runs | 12 | Design |
 | Plans and features | 13 | Built, Phase 1b M3 part B (decision 73) |
+| Search | 15 | Built, Phase 2 M2 part E3 (decision 99): students and guardians |
 | Module switches | 14 | Built, Phase 1b M5 (decision 80). **Settings → Modules** is on since the first part a school switches, the full Aadhaar number (decision 96) |
 
 Two switches decide whether a feature is on (Section 13): `config/features.php` says whether it is built yet (decision 52), and the organization's plan says whether it is included (decision 73). Section 14 adds a third, the school's own choice, and one place that enforces all three for a whole module (decision 80, Phase 1b M5).
@@ -675,3 +676,14 @@ Small, and all in the platform: `PermissionRegistry` takes the module from the f
 - **Charging by modules used.** The on and off periods are recorded from the first day; prices per module and the invoice belong to SaaS billing.
 - **Reports across modules.** Each report will declare the modules it reads and is hidden when a required one is off; the rule for a report that merely gets thinner is decided report by report.
 - **Organization-wide choice.** A Group Admin switching a module for all their schools at once is left out; the console's organization override already does it on request.
+
+## 15. Search
+
+**Built in Phase 2 M2 part E3 (decision 99).** The search box in the top bar (Ctrl+K or ⌘K).
+
+- **Declared by modules.** `Search::define(new SearchSource('students', ['students.profile.view', 'students.basic.view'], StudentSearch::class, order: 10))` in the module's provider. The provider class implements `SearchProvider::search(string $term, int $limit): list<SearchHit>`, with its own query, so row-level security and the module's rules apply as on its own screens. A `SearchHit` is an ID, a title, a line under it and the screen to open (route name and parameters). Sources belong to their module and are not searched where it is off (Section 14).
+- **Asked once.** `GET /api/v1/search?q=` trims the words, needs at least two letters, and asks each source the person may search here (any one of its permissions) for six records; sources that find nothing are left out. `/me` and the sign-in answer list the sources in `search`, worked out from the same permissions, so the screen shows the box only to someone who can find something.
+- **Matching.** Case-insensitive `LIKE` on names and numbers, ranked by the module. Not PostgreSQL full-text search, which does not find part of a word; a trigram index or a search engine waits until a school needs it (open decision 16).
+- **Sources today:** students (name, regional name, admission number; APAAR ID, PEN and state ID for the whole profile) and guardians with a child at the school (name, mobile number). Staff and receipts come with their modules.
+- **Engine shape:** the engine has no permissions or tables of its own, so it needs no service provider; its route is in `routes/api.php`.
+

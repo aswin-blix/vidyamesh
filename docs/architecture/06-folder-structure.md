@@ -70,6 +70,8 @@ app/
 │   │   │                        GoLiveChecks, the registry modules add their automatic checks to (decision 79)
 │   │   └── Dashboard/           The console's home page figures and the nightly message summary (decision 77)
 │   ├── Imports/                 Import and export framework (decision 84)
+│   ├── Search/                  Search across the school (decision 99): sources modules declare, SearchHit,
+│   │                            the search endpoint
 │   └── Batches/                 (planned) Progress tracking for bulk jobs
 │
 ├── Modules/                     One folder per business module. Built: SchoolSetup (profile, branding, legal
@@ -77,7 +79,7 @@ app/
 │                                Students (profile, admission, class lists, medical details and documents, decisions 90-95;
 │                                plan_features.php declares its part full_aadhaar and Support/AadhaarNumber checks the
 │                                number, decision 96; Support/StudentList filters the list and its export, decision 97; Approvals/CorrectionHandler
-│                                applies an approved correction, decision 98), Guardians (guardians, links, siblings, the family view and pickup
+│                                applies an approved correction, decision 98; Search/StudentSearch, decision 99), Guardians (guardians, links, siblings, the family view and pickup
 │                                persons, decisions 94 and 95). Planned: Staff, Attendance, Fees, Accounting,
 │                                Communication, Academics, Homework, Examinations, Admissions, Transport,
 │                                Hostel, Library, Inventory, Payroll, FrontOffice, PrePrimary, Reports, Website
