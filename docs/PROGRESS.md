@@ -3,7 +3,7 @@
 _Last updated: 07/12/2026_
 
 ## Current phase
-**Phase 2 – School Setup & People**, M1 (academic structure), M2 (students and guardians) and M3 (staff) are built. M4 (import wizard) and M5 (year cycle basics) are next. The product owner asked to start Phase 2 before reviewing Phase 1b (decision 85), so Phase 1b's review is still to come and Phase 2 is built on top of its branches. M1 was built in parts A to E (decision 85) and waits for review. M2 is built in parts (decision 90): **A** (students: profile, admission into a section, admission numbers, photo, custom fields, built), **B** (roll numbers, houses, subjects and batches of each student, built), **C** (guardians, siblings and the family view, built), **D1** (pickup persons, medical details, documents, built), **D2** (the full Aadhaar number, built; closure messages wait for an SMS or WhatsApp provider, decision 96), **E1** (the list's filters, export and the basic view, built), **E2** (bulk update, corrections through approval, built, decision 98) and **E3** (search across the school, built, decision 99) (decision 97). M2 is built.
+**Phase 2 – School Setup & People**, M1 (academic structure), M2 (students and guardians) and M3 (staff) are built, and M4 (import wizard) has begun. M5 (year cycle basics) follows. The product owner asked to start Phase 2 before reviewing Phase 1b (decision 85), so Phase 1b's review is still to come and Phase 2 is built on top of its branches. M1 was built in parts A to E (decision 85) and waits for review. M2 is built in parts (decision 90): **A** (students: profile, admission into a section, admission numbers, photo, custom fields, built), **B** (roll numbers, houses, subjects and batches of each student, built), **C** (guardians, siblings and the family view, built), **D1** (pickup persons, medical details, documents, built), **D2** (the full Aadhaar number, built; closure messages wait for an SMS or WhatsApp provider, decision 96), **E1** (the list's filters, export and the basic view, built), **E2** (bulk update, corrections through approval, built, decision 98) and **E3** (search across the school, built, decision 99) (decision 97). M2 is built.
 
 ### Where to pick up (07/12/2026)
 - Six branches, each taken from the one before. Review and merge them to `main` in this order:
@@ -12,7 +12,7 @@ _Last updated: 07/12/2026_
   3. `feat/setup-wizard` (M4 part D)
   4. `feat/import-export` (M4 part F)
   5. `feat/academic-structure` (Phase 2 M1, built: parts A to E)
-  6. `feat/students` (Phase 2 M2, parts A to E3, and Phase 2 M3, parts A to D; also the one-step presets of decision 91 and the CBSE plan of decision 93)
+  6. `feat/students` (Phase 2 M2, parts A to E3, Phase 2 M3, parts A to D, and Phase 2 M4 part A; also the one-step presets of decision 91 and the CBSE plan of decision 93)
   A change asked for in a Phase 1b review is made on its branch and carried forward into the later ones.
 - **Phase 1b exit criteria**, checked 06/12/2026:
   - **Sign-up to a configured, branded workspace:** sign-up, approval, profile, branding, legal entities, academic year and the setup wizard each have a browser journey. No single demo script runs them end to end. The product owner walks it at review.
@@ -22,9 +22,20 @@ _Last updated: 07/12/2026_
 - **Running it locally:** [docs/LOCAL_SETUP.md](LOCAL_SETUP.md), written 06/12/2026. A development database seeded before Phase 1b needs `php artisan migrate`, `php artisan access:sync` and `php artisan db:seed` to get academic years, classes and the calendar.
 - **Nothing is pushed.** All work is committed locally on the six branches above.
 - **Next:**
-  1. The product owner reviews Phase 1b and Phase 2 M1 against the plan, M2 parts A to E3, M3 parts A to D, the presets of decision 91 and the CBSE plan of decision 93.
+  1. The product owner reviews Phase 1b and Phase 2 M1 against the plan, M2 parts A to E3, M3 parts A to D, M4 part A, the presets of decision 91 and the CBSE plan of decision 93.
   2. Make any changes the reviews ask for, on the branch they concern, and carry them forward. The change to giving roles found in D2 (decision 96) belongs to the module switches; it is on `feat/students` and can be carried back to `feat/module-switches` if that branch is merged first.
-  3. Phase 2 M4: the import wizard's importers (students with guardians, staff, opening fee balances) and their screens, then M5: year cycle basics (TC, rollover). Settings → Approval workflows (the screen) can come with M4 or with the first fee workflow.
+  3. Phase 2 M4 part B: the staff importer. Then M5: year cycle basics (TC, rollover). Settings → Approval workflows (the screen) can come with M5 or with the first fee workflow.
+
+### Phase 2 M4 part A – import screens and students with parents (decision 104)
+- **M4 is built in parts:** A here; B the staff importer. **Opening fee balances wait for Fees (Phase 4a):** a balance is a fee charge, and charges are written only through the charge posting API, which comes with Fees (rule 8).
+- **Import data** (new, in Settings): **Students with parents** with **Download the template** and **Import a file** (Excel or CSV), and the latest imports.
+- **An import's page** follows its steps: **Match the file's columns** (proposed from the headers: "Adm No", "Std", "Sec", "DOB", "Father's name" and the like are understood, and the school's last matching is remembered); the dry run, with ready rows, rows to look at, rows to fix and what to do in each, and **Download the rows to fix**; **Import N rows**; **Take this import back**.
+- **Each row** admits a student into a section of the current year, with the profile, the school's own fields, and a father, mother and other guardian. Parents with the same number and name are one guardian, so brothers and sisters share them. Checked before anything is saved: the section, the dates, numbers already given here or earlier in the file, a parent's name with their number. Warned: a parent's number another guardian already has; the same name and date of birth twice.
+- **Taking an import back** cancels its students: kept for the record (they are never deleted) and left out of every list, search and count; their admission numbers, APAAR IDs and PENs are free to import again; their parents unlinked. Refused once any of the students has been changed.
+- **Phase 2 exit check, first half:** a feature test imports a 600-student file with errors reported row by row (six rows to fix, in the error file by row number), imports the other 594 and rolls them all back. TC and rollover (M5) are the other half.
+- **Tests:** Pest 500 passed (3 new, the 600-student test among them, about 17 seconds). Larastan and Pint are clean. ESLint is clean. Translations: 2,422 keys in en, ta and hi. Initial JavaScript: 207.0 KB gzip. Playwright: 48 passed (1 new: Priya imports four students from a CSV, one with a section the school lacks, imports the three, finds one in search, and takes the import back). Once, during the full run, the "usual items" journey missed its "2 rooms added." message; it passed alone and in the next full run.
+- **Test memory:** `phpunit.xml` now allows 1 GB; the full suite ran past 512 MB.
+- **Development database:** `php artisan migrate` and `php artisan access:sync`.
 
 ### Phase 2 M3 part D – staff sign-ins and teachers' own view (decision 103)
 - **Sign-in** on a staff member's page (Principal and School Admin give it): choose roles; the sign-in uses the record's mobile number or email. Someone who already signs in (a teacher who is also a parent here) stays one person with one more role. An **invitation** goes by email (or SMS): a link to choose a password, valid 72 hours. **Send the invitation again**, **End the sign-in** with a reason; relieving ends it too. The card shows the sign-in, its roles, and whether a password has been chosen.
