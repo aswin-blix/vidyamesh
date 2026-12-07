@@ -3,7 +3,7 @@
 _Last updated: 07/12/2026_
 
 ## Current phase
-**Phase 4a – Fee Collection.** M1 (accounting core) is built in two parts (decision 110): **A** (the books, built) and **B** (the posting rules for accrual and cash, after a chartered accountant has reviewed document 10, Sections 5 to 8). M2 (fee setup) is built in four parts (decision 111): **A** (fee groups and heads, built), **B** (structures and installments), **C** (assigning fees to students), **D** (concessions and late fee rules). **Phase 2 – School Setup & People** is built (M1 to M5) and waits for review, as does Phase 1b (decision 85).
+**Phase 4a – Fee Collection.** M1 (accounting core) is built in two parts (decision 110): **A** (the books, built) and **B** (the posting rules for accrual and cash, after a chartered accountant has reviewed document 10, Sections 5 to 8). M2 (fee setup) is built in four parts (decision 111): **A** (fee groups and heads, built), **B** (structures and installments, built, decision 112), **C** (assigning fees to students), **D** (concessions and late fee rules). **Phase 2 – School Setup & People** is built (M1 to M5) and waits for review, as does Phase 1b (decision 85).
 
 ### Where to pick up (07/12/2026)
 - Eight branches, each taken from the one before. Review and merge them to `main` in this order:
@@ -14,20 +14,33 @@ _Last updated: 07/12/2026_
   5. `feat/academic-structure` (Phase 2 M1, built: parts A to E)
   6. `feat/students` (Phase 2 M2, parts A to E3, Phase 2 M3, parts A to D, Phase 2 M4, parts A and B, and Phase 2 M5, parts A to D; also the one-step presets of decision 91 and the CBSE plan of decision 93)
   7. `feat/accounting` (Phase 4a M1 part A, the Books module)
-  8. `feat/fees` (Phase 4a M2 part A, fee groups and heads)
+  8. `feat/fees` (Phase 4a M2 parts A and B: fee groups and heads, fee structures)
   A change asked for in a review is made on its branch and carried forward into the later ones.
 - **Phase 1b exit criteria**, checked 06/12/2026:
   - **Sign-up to a configured, branded workspace:** sign-up, approval, profile, branding, legal entities, academic year and the setup wizard each have a browser journey. No single demo script runs them end to end. The product owner walks it at review.
   - **An impersonation session appears in the audit log:** covered by tests (decision 76).
   - **A templated PDF with Hindi text prints correctly:** covered by tests against the real Gotenberg (M2).
 - **Phase 2 exit criteria** are met (decision 109's entry below).
-- **Running it locally:** [docs/LOCAL_SETUP.md](LOCAL_SETUP.md). A development database seeded earlier needs `php artisan migrate`, `php artisan access:sync` and `php artisan db:seed` to get the trust's books and Chennai's fee heads.
+- **Running it locally:** [docs/LOCAL_SETUP.md](LOCAL_SETUP.md). A development database seeded earlier needs `php artisan migrate`, `php artisan access:sync` and `php artisan db:seed` to get the trust's books and Chennai's fee heads and structures.
 - **Nothing is pushed.** All work is committed locally on the eight branches above.
 - **Next:**
   1. **For the product owner:** a chartered accountant reviews document 10, Sections 5 to 8 (posting rules and worked examples) and Section 12 (open points), and the accounting basis of each pilot school's entities. Part B waits for it.
-  2. The product owner reviews Phase 1b, Phase 2, Phase 4a M1 part A and M2 part A, and changes asked for are made on their branches.
-  3. Phase 4a M2 part B (fee structures and installments) needs no posting rule and starts once the product owner says so.
-  4. For the product owner: a Tamil Nadu admission register and TC sample (document 19, item 23), to fit the default layouts to the state form.
+  2. The product owner reviews Phase 1b, Phase 2, Phase 4a M1 part A and M2 parts A and B, and changes asked for are made on their branches.
+  3. Phase 4a M2 part C (assigning structures to students, pro-rata, optional fees) needs no posting rule and starts once the product owner says so.
+  4. For the product owner: two pilot schools' real fee structures and receipts (document 18, Phase 4a needs), to check the structure model against them before part C.
+  5. For the product owner: a Tamil Nadu admission register and TC sample (document 19, item 23), to fit the default layouts to the state form.
+
+### Phase 4a M2 part B – fee structures and installments (decision 112)
+- **Where:** Fees → **Fee structures** (same people as fee heads; the Accountant changes them; the Principal approves).
+- **A structure** is for one academic year and some students: classes, and if needed streams, mediums, new or continuing students, and RTE students or the others. It lists each fee head's installments: what period each covers, when it is due, how much.
+- **Adding a fee head** takes its amount for the year and how it is paid: once, by term, by quarter or by month, due on a chosen day of the month. The amount is split to the rupee, the remainder in the last installment. Each installment can then be changed (inside the year, not overlapping, due no later than its period ends).
+- **Approval:** the Accountant asks; the Principal approves in **My approvals**. Nothing changes while it waits. Once approved it is final, and the database refuses any change. A change is a **revision**, which replaces the old structure when approved. Two approved structures that could reach the same student never charge the same fee head.
+- **Copy to a year:** a draft copy with every date moved to the other year.
+- **Not built:** the state's approved fee per class and its warning (SPEC 5.2), left for the compliance work. Students get structures in part C.
+- **Also fixed:** the rupee field added typed digits to the old amount when tabbed into; it now replaces it.
+- **Demo data:** Chennai's 2026-27 has six structures: new admissions (admission fee and caution deposit), LKG–UKG, 1–5, 6–8, 9–10 (approved by Meenakshi) and 11–12 (a draft).
+- **Tests:** Pest: 539 passed. The first full run had one failure: the module rules refused Fees reading School Setup's list of mediums; structures now check mediums against the school's sections, and the run is clean. 7 new tests in `tests/Feature/Fees/FeeStructuresTest.php`; the demo data test checks the structures. Larastan and Pint are clean. ESLint is clean. Translations: 2,892 keys in en, ta and hi. Initial JavaScript: 229.1 KB gzip. Playwright: 56 passed (1 new, `fee-structures.spec.js`: Karthik copies Classes 9 and 10 into 2027-28, raises Term I's tuition and adds the activity fee, asks for approval; Meenakshi approves).
+- **Development database:** `php artisan migrate`; `php artisan db:seed` adds the structures.
 
 ### Phase 4a M2 part A – fee groups and fee heads (decision 111)
 - **Where:** the optional module **Fees**, off until a school switches it on in **Modules** (the sample Standard and Premium plans include it). Menu: **Fee heads** (Accountant, Cashier, Admission Counselor, Principal, Vice Principal, School Admin, Auditor see it; the Accountant changes it).

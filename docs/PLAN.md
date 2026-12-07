@@ -215,7 +215,7 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 - [ ] Accounting posting service and posting rules (both accrual and cash) _(the service is built, decision 110; the rules are part B, after a chartered accountant reviews document 10, Sections 5 to 8)_
 
 ### M2 – Fee setup
-- [ ] Fee heads (entity, bank account, income account, GST flag), groups, structures, installments _(decision 111: part A, fee groups and heads, built; part B, structures and installments, next)_
+- [x] Fee heads (entity, bank account, income account, GST flag), groups, structures, installments _(decision 111, part A: fee groups and heads; decision 112, part B: structures per year and students, installments, approved by the Principal and then final, revisions and copies)_
 - [ ] Student fee assignment, pro-rata, optional fees
 - [ ] Concessions with approval; late fee rules
 

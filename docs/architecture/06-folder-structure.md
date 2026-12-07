@@ -92,7 +92,9 @@ app/
 │                                Actions/SetUpBooks, FiscalYears, SaveAccount, LockPeriods, Posting/Journal and Line, the
 │                                only writer of the journal, decision 110), Fees (fee groups and heads,
 │                                Actions/SaveFeeGroup, SaveFeeHead, AddUsualFeeHeads, Support/UsualFeeHeads,
-│                                decision 111; structures, assignment and concessions to come). Planned: Attendance, Accounting,
+│                                decision 111; fee structures: Actions/SaveFeeStructure, StructureInstallments,
+│                                ApproveFeeStructure, Structures/Applicability, Schedule and StructureGuard,
+│                                Approvals/FeeStructureHandler, decision 112; assignment and concessions to come). Planned: Attendance, Accounting,
 │                                Communication, Academics, Homework, Examinations, Admissions, Transport,
 │                                Hostel, Library, Inventory, Payroll, FrontOffice, PrePrimary, Reports, Website
 │

@@ -300,6 +300,8 @@ erDiagram
     fee_heads }o--|| legal_entities : collected_for
     fee_heads }o--|| bank_accounts : settles_to
     fee_heads }o--|| accounts : posted_to
+    academic_years ||--o{ fee_structures : for
+    fee_structures ||--o| fee_structures : replaces
     fee_structures ||--o{ fee_structure_items : contains
     fee_heads ||--o{ fee_structure_items : priced_in
     student_enrollments ||--o{ student_fee_plans : assigned
@@ -324,8 +326,8 @@ erDiagram
 |---|---|---|
 | `fee_groups` | S | name (unique among those not archived), sort_order, archived_at (decision 111) |
 | `fee_heads` | S | name, name_local, code (each unique among heads not archived), fee_group_id, kind (recurring, one_time, deposit, fine, charge), legal_entity_id, bank_account_id (the entity's), account_id (the entity's books: income, or liability for a deposit; decision 111), gst_rate (null, 0, 5, 12 or 18), is_optional, is_pro_rated (recurring only), allocation_priority (1 to 999), sort_order, archived_at |
-| `fee_structures` | S | academic_year_id, name, applies_to (jsonb: classes, streams, mediums, student category, new or continuing), is_active |
-| `fee_structure_items` | S | fee_structure_id, fee_head_id, installment_label, period_start, period_end, due_on, amount |
+| `fee_structures` | S | academic_year_id, name (unique in the year among those not archived), applies_to (jsonb: classes, streams, mediums, admission all/new/continuing, rte all/only/none; decision 112), status (draft, approved; approved is final in the database), replaces_id (the approved structure a revision replaces), approved_by, approved_at, archived_at |
+| `fee_structure_items` | S | fee_structure_id, fee_head_id, label, period_start (accrual), period_end, due_on (no later than period_end), amount (> 0); changed only while the structure is a draft (decision 112) |
 | `student_fee_plans` | S | student_enrollment_id, fee_structure_id, starts_on (for pro-rata), optional_heads (jsonb), locked_at |
 | `fee_demands` | S | student_id, student_enrollment_id, academic_year_id, fee_head_id, legal_entity_id, label, period_start, period_end, accrual_on, due_on, amount, adjusted_amount, paid_amount, source (structure, charge, late_fee, arrear, opening), source morph, status (open, part_paid, paid, waived, cancelled), journal_entry_id |
 | `demand_adjustments` | S (imm.) | fee_demand_id, kind (concession, waiver, write_off, reversal), amount, student_concession_id, reason, approval_request_id, journal_entry_id |

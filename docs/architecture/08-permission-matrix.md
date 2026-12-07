@@ -55,6 +55,7 @@ The person who requests cannot approve their own request, even if their role hol
 |---|---|---|---|
 | Receipt cancellation | Cashier | Accountant | Always |
 | Refund | Cashier, Accountant | Accountant ≤ ₹10,000; Principal above | Always |
+| Fee structure (decision 112) | Accountant | Principal | Always; approved is final, a change is a revision |
 | Concession | Accountant, School Admin | Principal | Above ₹5,000 or 25% of a head |
 | Late fee waiver | Cashier | Accountant | Above ₹500 |
 | Write-off | Accountant | Principal | Always |
@@ -284,8 +285,8 @@ The areas built so far and the keys they registered. "Row" is the matrix row the
 | `accounting.books.view` | school, organization | Chart of accounts, vouchers, statements (V); Finance reports and books (V); Books of account across entities (V) | Accountant, Principal, Auditor; Chairman, Group Admin: each entity's books, chart of accounts, years and locked months (decision 110). The organization roles' screen on the organization's address comes with the consolidated reports (Phase 4b) |
 | `accounting.books.manage` | school | Chart of accounts, vouchers, statements (C, E) | Accountant: set up an entity's books from the template, add and change accounts, add the next year (decision 110) |
 | `accounting.period.lock` | school | Period lock, year-end closing (C, the Principal approves) | Accountant: ask to lock a month that has ended; the lock is made when the Principal approves (workflow `books.period_lock`, decision 110) |
-| `fees.setup.view` | school | Fee structures and heads (V); Fee heads, structures, late fee rules (V) | Accountant, Cashier, Admission Counselor, Principal, Vice Principal, School Admin, Auditor: fee groups and fee heads (decision 111). The Transport Manager's and Hostel Warden's, for their own heads, come with those modules |
-| `fees.setup.manage` | school | Fee heads, structures, late fee rules (C, E, D) | Accountant: add and change fee groups and fee heads, add the usual heads, archive and bring back; nothing is deleted (decision 111) |
+| `fees.setup.view` | school | Fee structures and heads (V); Fee heads, structures, late fee rules (V) | Accountant, Cashier, Admission Counselor, Principal, Vice Principal, School Admin, Auditor: fee groups and fee heads (decision 111), fee structures and their installments (decision 112). The Transport Manager's and Hostel Warden's, for their own heads, come with those modules |
+| `fees.setup.manage` | school | Fee heads, structures, late fee rules (C, E, D) | Accountant: add and change fee groups and fee heads, add the usual heads, archive and bring back; nothing is deleted (decision 111). Fee structures: add and change drafts and their installments, ask the Principal to approve (workflow `fees.structure_approval`), revise, copy into a year, archive (decision 112) |
 | `students.medical.view`, `students.medical.edit` (sensitive; not during support sessions) | school | Sensitive permissions (Section 3); Infirmary and medical | Nurse, Principal: a student's medical details, encrypted; each showing is logged (decision 95) |
 | `students.sensitive_field.view` (sensitive; not during support sessions) | school | Sensitive permissions (Section 3) | Principal, School Admin: students' custom fields marked sensitive (decision 90) |
 | `guardians.profile.view` | school | Guardians | Principal, Vice Principal, School Admin, Accountant, Counselor: guardians, their children here and the family view. Class group, section and subject roles get it with staff allocation (M3); Cashier, Receptionist and the operations roles with their own modules (decision 94) |
