@@ -97,6 +97,20 @@ const appRoutes = [
         meta: { title: 'promotion.sectionPageTitle', parent: 'promotion', permission: 'students.promotion.manage' },
     },
     {
+        // The books of each legal entity (decision 110).
+        path: 'accounting/books',
+        name: 'books',
+        component: () => import('@/modules/books/pages/BooksPage.vue'),
+        meta: { title: 'nav.books', parent: 'home', nav: { icon: 'layers', order: 30 }, permission: 'accounting.books.view' },
+    },
+    {
+        path: 'accounting/books/:entity/accounts',
+        name: 'chart-of-accounts',
+        component: () => import('@/modules/books/pages/ChartOfAccountsPage.vue'),
+        props: true,
+        meta: { title: 'accounting.chart.title', parent: 'books', permission: 'accounting.books.view' },
+    },
+    {
         // Guardians (decision 94): the school's guardians and each one's family view.
         path: 'guardians',
         name: 'guardians',

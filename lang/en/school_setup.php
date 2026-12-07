@@ -94,4 +94,9 @@ return [
         'no_working_day' => 'At least one day of the week must be a working day.',
         'label' => ':title, :dates',
     ],
+    // Decision 110: the books of an entity keep these once entries are posted.
+    'books_in_use' => [
+        'accounting_basis' => 'Entries are already posted this financial year. The accounting basis changes from the next year.',
+        'books_start_on' => 'Entries are already posted. The date the books start from can no longer change.',
+    ],
 ];

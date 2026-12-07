@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Books\BooksServiceProvider;
 use App\Modules\Guardians\GuardiansServiceProvider;
 use App\Modules\SchoolSetup\SchoolSetupServiceProvider;
 use App\Modules\Staff\StaffServiceProvider;
@@ -41,4 +42,5 @@ return [
     StudentsServiceProvider::class,
     GuardiansServiceProvider::class,
     StaffServiceProvider::class,
+    BooksServiceProvider::class,
 ];

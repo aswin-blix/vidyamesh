@@ -5,6 +5,7 @@ namespace App\Modules\SchoolSetup\Actions;
 use App\Modules\SchoolSetup\Models\LegalEntity;
 use App\Platform\Audit\AuditLogger;
 use App\Support\IndianIds;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -46,6 +47,12 @@ final class SaveLegalEntity
         } catch (UniqueConstraintViolationException $e) {
             $field = str_contains($e->getMessage(), 'legal_entities_gstin_unique') ? 'gstin' : 'name';
             throw ValidationException::withMessages([$field => __("school_setup.entity_{$field}_taken")]);
+        } catch (QueryException $e) {
+            // The books keep their basis for a year with entries, and their start once posted to (decision 110).
+            if (preg_match('/books_in_use: (accounting_basis|books_start_on)/', $e->getMessage(), $m) === 1) {
+                throw ValidationException::withMessages([$m[1] => __("school_setup.books_in_use.{$m[1]}")]);
+            }
+            throw $e;
         }
 
         $new = $this->values($entity);
