@@ -46,7 +46,7 @@ it('applies organization roles inside every school of the organization', functio
         return app(PermissionResolver::class)->permissions();
     });
 
-    expect($permissions)->toBe(['access.role.view', 'audit.log.view', 'billing.subscription.view', 'school.legal_entity.view']);
+    expect($permissions)->toBe(['access.role.view', 'accounting.books.view', 'audit.log.view', 'billing.subscription.view', 'school.legal_entity.view']);
 });
 
 it('adds the person\'s organization roles to their school roles', function () {
@@ -60,7 +60,7 @@ it('adds the person\'s organization roles to their school roles', function () {
         return app(PermissionResolver::class)->permissions();
     });
 
-    expect($permissions)->toBe(['access.role.view', 'audit.log.view', 'billing.subscription.view', 'school.legal_entity.view']);
+    expect($permissions)->toBe(['access.role.view', 'accounting.books.view', 'audit.log.view', 'billing.subscription.view', 'school.legal_entity.view']);
 });
 
 it('does not let a teacher\'s permissions follow them while they act as a parent', function () {
