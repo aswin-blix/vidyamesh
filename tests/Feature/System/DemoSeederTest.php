@@ -15,6 +15,7 @@ use App\Modules\SchoolSetup\Models\Shift;
 use App\Modules\SchoolSetup\Models\Stream;
 use App\Modules\SchoolSetup\Models\Subject;
 use App\Modules\Staff\Models\Staff;
+use App\Modules\Staff\Models\StaffQualification;
 use App\Modules\Students\Models\BatchStudent;
 use App\Modules\Students\Models\Student;
 use App\Modules\Students\Models\StudentEnrollment;
@@ -164,5 +165,9 @@ it('gives Sri Vidya its staff with departments and designations, and can be run 
         ->and($staff[0]->where('status.value', 'relieved')->count())->toBe(1)
         ->and($staff[1]->first()->full_name)->toBe('R. Chandrasekaran')
         // Teachers report to the vice principal; nobody reports to themselves.
-        ->and($staff->flatten()->filter(fn (Staff $s) => $s->reports_to_staff_id === $s->id))->toHaveCount(0);
+        ->and($staff->flatten()->filter(fn (Staff $s) => $s->reports_to_staff_id === $s->id))->toHaveCount(0)
+        // Part B (decision 101): teachers' degrees and B.Ed; most police verified, a few not.
+        ->and(StaffQualification::on('platform')->where('title', 'B.Ed')->count())->toBe($staff->flatten()->filter(fn (Staff $s) => $s->staff_type->value === 'teaching' && $s->status->value === 'active')->count())
+        ->and($staff[0]->whereNull('police_verified_on')->count())->toBeGreaterThan(0)->toBeLessThan(15)
+        ->and($staff[0]->first()->pan_last4)->not->toBeNull();
 });
