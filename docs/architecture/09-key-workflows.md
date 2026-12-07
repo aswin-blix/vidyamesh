@@ -186,13 +186,13 @@ stateDiagram-v2
 
 | Step | Detail |
 |---|---|
-| Request | Reason for leaving, last date of attendance, where the student is going |
-| Clearance | Automatic checks: fee dues (Fees), books on loan (Library), transport and hostel allocations, assets held, pending exam results. Each module answers through a contract; modules not yet built answer "clear". |
-| Draft | Filled from records: names as in the admission register (including the regional-script name), date of birth in figures and words, admission date, classes studied, last class and whether promoted, attendance, conduct, subjects, state student ID (EMIS number in Tamil Nadu) |
-| Approve | Principal, through an approval workflow; the draft is frozen at this point (its fields are the request's fingerprint) |
-| Issue | TC number from the series (`Sequences::next`); PDF from the state or board template with QR code (`Documents::generate`); entry in the TC register; student status becomes "transferred"; enrollment closed with the leaving date; parent login keeps read access to past receipts and report cards |
-| Refund | A caution deposit refund is started automatically (document 10, example 3) |
-| Cancel | A TC is never deleted. A cancelled TC keeps its number, is marked cancelled in the register with the reason (`Documents::cancel`), and its QR page says "cancelled". |
-| Duplicate | Issued as "Duplicate" with the original number and a new issue date, on request with a fee |
+| Request | Reason for leaving, last date of attendance, where the student is going, the TC's language; asked for by the office from the student's page (`students.leaving.manage`, decision 107). A parent's request from the app comes with the parent app |
+| Clearance | Automatic checks: fee dues (Fees), books on loan (Library), transport and hostel allocations, assets held, pending exam results. Each module answers through a contract, added with that module. None is built yet (decision 107): the Principal decides with what they know |
+| Draft | Filled from records: names as in the admission register (including the regional-script name), parents, date of birth in figures and words, admission date and class, the last class, section and medium, subjects, state student ID (EMIS number in Tamil Nadu), PEN and APAAR ID. Typed by the office: whether qualified for promotion, conduct, and working days and days present until attendance is kept here (decision 107) |
+| Approve | Principal, through the workflow `students.transfer_certificate`; the records' part of the draft is kept with it and is the request's fingerprint, so a change while it waits makes it out of date |
+| Issue | TC number from the series (`Sequences::next`); PDF from the state or board template with QR code (`Documents::generate`); entry in the TC register; student status becomes "transferred"; enrollment closed with the leaving date (a student who left already keeps their leaving date); parent login keeps read access to past receipts and report cards |
+| Refund | A caution deposit refund is started automatically (document 10, example 3), once Fees exists (Phase 4a) |
+| Cancel | Asked for with a reason and approved by the Principal (workflow `students.tc_cancellation`). A TC is never deleted. A cancelled TC keeps its number, is marked cancelled in the register with the reason (`Documents::cancel`), and its QR page says "cancelled". A corrected TC is asked for again and takes a new number |
+| Duplicate | Issued as "Duplicate" with the original number and a new issue date, on request with a fee. Not built yet; it comes with Fees, for the fee |
 
 **State portal note (Tamil Nadu):** schools also record the transfer in the state's EMIS system. Vidyamesh does not write to EMIS; it shows the EMIS number and the fields in the order EMIS asks for them, so the office can enter them quickly. *(Confirm current EMIS process during Phase 2.)*

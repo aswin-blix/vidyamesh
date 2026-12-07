@@ -247,7 +247,7 @@ erDiagram
     students ||--o{ student_documents : has
     students ||--o{ student_status_changes : history
     students ||--o{ pickup_persons : may_be_collected_by
-    students ||--o{ tc_register : issued
+    students ||--o{ transfer_certificates : issued
 ```
 
 | Table | Kind | Key columns |
@@ -264,7 +264,7 @@ erDiagram
 | `student_medical` | S | student_id (one row per student), allergies, conditions, medications, vaccinations, doctor, emergency_contact (all encrypted). Never deleted; every showing is logged (decision 95) |
 | `student_documents` | S | student_id, kind (birth_certificate, transfer_certificate, community_certificate, income_certificate, nativity_certificate, marks_statement, medical_certificate, disability_certificate, other), title (for other), number, file_id, verified_at, verified_by, removed_at, removed_by, removed_reason. Removed with a reason, never deleted; the file stays (decision 95) |
 | `student_corrections` | S | student_id, changes (jsonb: each of full_name, date_of_birth, category asked, with its value before and after), reason, status (pending, approved, rejected, cancelled, expired), requested_by, decided_at; one pending per student; the subject of the approval request `students.correction`; never deleted (decision 98) |
-| `tc_register` | S | student_id, generated_document_id, tc_no, issued_on, last_class_id, last_attended_on, reason, conduct, status (issued, cancelled) |
+| `transfer_certificates` | S | student_id, student_enrollment_id (the year left), language (en, ta, hi), status (pending, issued, refused, cancel_pending, cancelled), last_attended_on, applied_on, reason, going_to, conduct, promotion (yes, no, results_awaited), working_days and days_present (typed until attendance), remarks, details (jsonb: the records' values as printed, in the TC's language; the approval's fingerprint), tc_no (unique; set at issue), issued_on, generated_document_id, requested_by, decided_at, cancel_reason, cancel_requested_by, cancelled_at. One waiting per student. Never deleted. The TC register is its issued and cancelled rows (decision 107) |
 | `record_corrections` | S | subject morph, field, old_value, new_value, evidence_file_id, approval_request_id, applied_at |
 
 A student has one row per school for their whole time there, and one enrollment row per academic year. Class, section, and roll number are read from the enrollment, never from the student row. Admitting creates both in one step (decision 90, Phase 2 M2 part A); the rest of this section is built in parts B to E.

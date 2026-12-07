@@ -3,7 +3,7 @@
 _Last updated: 07/12/2026_
 
 ## Current phase
-**Phase 2 – School Setup & People**, M1 (academic structure), M2 (students and guardians), M3 (staff) and M4 (import wizard) are built. M5 (year cycle basics) is being built in parts (decision 106): **A** (withdrawal, strike-off, re-admission, built), **B** (the Transfer Certificate), **C** (promotion and the year-end rollover), **D** (the Admission and Withdrawal Register); B and C complete Phase 2's exit criteria. The product owner asked to start Phase 2 before reviewing Phase 1b (decision 85), so Phase 1b's review is still to come and Phase 2 is built on top of its branches. M1 was built in parts A to E (decision 85) and waits for review. M2 is built in parts (decision 90): **A** (students: profile, admission into a section, admission numbers, photo, custom fields, built), **B** (roll numbers, houses, subjects and batches of each student, built), **C** (guardians, siblings and the family view, built), **D1** (pickup persons, medical details, documents, built), **D2** (the full Aadhaar number, built; closure messages wait for an SMS or WhatsApp provider, decision 96), **E1** (the list's filters, export and the basic view, built), **E2** (bulk update, corrections through approval, built, decision 98) and **E3** (search across the school, built, decision 99) (decision 97). M2 is built.
+**Phase 2 – School Setup & People**, M1 (academic structure), M2 (students and guardians), M3 (staff) and M4 (import wizard) are built. M5 (year cycle basics) is being built in parts (decision 106): **A** (withdrawal, strike-off, re-admission, built), **B** (the Transfer Certificate, built), **C** (promotion and the year-end rollover), **D** (the Admission and Withdrawal Register); B met the exit criterion of a TC printed in English and Hindi; C completes the rest. The product owner asked to start Phase 2 before reviewing Phase 1b (decision 85), so Phase 1b's review is still to come and Phase 2 is built on top of its branches. M1 was built in parts A to E (decision 85) and waits for review. M2 is built in parts (decision 90): **A** (students: profile, admission into a section, admission numbers, photo, custom fields, built), **B** (roll numbers, houses, subjects and batches of each student, built), **C** (guardians, siblings and the family view, built), **D1** (pickup persons, medical details, documents, built), **D2** (the full Aadhaar number, built; closure messages wait for an SMS or WhatsApp provider, decision 96), **E1** (the list's filters, export and the basic view, built), **E2** (bulk update, corrections through approval, built, decision 98) and **E3** (search across the school, built, decision 99) (decision 97). M2 is built.
 
 ### Where to pick up (07/12/2026)
 - Six branches, each taken from the one before. Review and merge them to `main` in this order:
@@ -12,7 +12,7 @@ _Last updated: 07/12/2026_
   3. `feat/setup-wizard` (M4 part D)
   4. `feat/import-export` (M4 part F)
   5. `feat/academic-structure` (Phase 2 M1, built: parts A to E)
-  6. `feat/students` (Phase 2 M2, parts A to E3, Phase 2 M3, parts A to D, Phase 2 M4, parts A and B, and Phase 2 M5, part A; also the one-step presets of decision 91 and the CBSE plan of decision 93)
+  6. `feat/students` (Phase 2 M2, parts A to E3, Phase 2 M3, parts A to D, Phase 2 M4, parts A and B, and Phase 2 M5, parts A and B; also the one-step presets of decision 91 and the CBSE plan of decision 93)
   A change asked for in a Phase 1b review is made on its branch and carried forward into the later ones.
 - **Phase 1b exit criteria**, checked 06/12/2026:
   - **Sign-up to a configured, branded workspace:** sign-up, approval, profile, branding, legal entities, academic year and the setup wizard each have a browser journey. No single demo script runs them end to end. The product owner walks it at review.
@@ -22,9 +22,21 @@ _Last updated: 07/12/2026_
 - **Running it locally:** [docs/LOCAL_SETUP.md](LOCAL_SETUP.md), written 06/12/2026. A development database seeded before Phase 1b needs `php artisan migrate`, `php artisan access:sync` and `php artisan db:seed` to get academic years, classes and the calendar.
 - **Nothing is pushed.** All work is committed locally on the six branches above.
 - **Next:**
-  1. The product owner reviews Phase 1b and Phase 2 M1 against the plan, M2 parts A to E3, M3 parts A to D, M4 parts A and B, M5 part A, the presets of decision 91 and the CBSE plan of decision 93.
+  1. The product owner reviews Phase 1b and Phase 2 M1 against the plan, M2 parts A to E3, M3 parts A to D, M4 parts A and B, M5 parts A and B, the presets of decision 91 and the CBSE plan of decision 93.
   2. Make any changes the reviews ask for, on the branch they concern, and carry them forward. The change to giving roles found in D2 (decision 96) belongs to the module switches; it is on `feat/students` and can be carried back to `feat/module-switches` if that branch is merged first.
-  3. Phase 2 M5 parts B to D: the TC, promotion and rollover, and the register, which complete Phase 2's exit criteria. Settings → Approval workflows (the screen) can come with M5 (TC issue is a workflow) or with the first fee workflow.
+  3. Phase 2 M5 parts C and D: promotion and rollover, and the registers, which complete Phase 2's exit criteria. Settings → Approval workflows (the screen) can come with M5 (TC issue is a workflow) or with the first fee workflow.
+
+### Phase 2 M5 part B – the Transfer Certificate (decision 107)
+- **On a student's page, Transfer certificates → Prepare a TC** (Principal and School Admin): the language (English, Tamil or Hindi), last day attended, date of application, reason, where they are going, conduct, whether qualified for promotion, and working days and days present (typed until attendance is kept here). Names, parents, date of birth in figures and words, admission, class, section, medium, subjects, EMIS, PEN and APAAR ID come from the records. It goes to the Principal; nothing happens before.
+- **The Principal approves it in My approvals:** the TC takes the next number (TC/0001 onwards; a school continues its own series in Number series), its PDF is drawn and kept with a QR code, and the student is transferred (their class closes on the last day). A student already withdrawn or struck off can be given a TC too. If the student's records change while it waits, the request goes out of date and is asked for again.
+- **Ask to cancel**, with a reason, also goes to the Principal. A cancelled TC keeps its number; its QR code then says cancelled; a corrected one takes a new number.
+- **TC register** (new, in the menu; Principal, Vice Principal, School Admin): every TC by number, with its status, PDF and why it was cancelled; also those waiting or not issued.
+- **The layouts:** one A4 page each in English, Tamil and Hindi; **Document templates** (now on) changes them. On a Tamil TC the date of birth in words is in English until a Tamil reader checks the number words.
+- **Not yet:** checks for fee dues and library books (with those modules), the caution deposit refund and duplicate TCs (with Fees), the printed TC register (part D), and the teachers' view of their own students' TCs.
+- **Phase 2 exit check:** "a TC prints in English and Hindi" is met: feature tests draw both through the real PDF service and check the Devanagari font was used (and the Tamil font for a Tamil TC).
+- **M5's second item in `docs/PLAN.md` is ticked.**
+- **Tests:** Pest 508 passed (3 new; six tests listing role permissions updated). Larastan and Pint are clean. ESLint is clean. Translations: 2,505 keys in en, ta and hi. Initial JavaScript: 210.5 KB gzip. Playwright: 51 passed (1 new: Priya prepares a Hindi TC for a Class 9 A student, Meenakshi approves it, the PDF opens and the TC is in the register). Found while building: today's date was refused as the last day (it was compared with midnight in Indian time); fixed, with a test.
+- **Development database:** `php artisan migrate` (already run here) and `php artisan access:sync`.
 
 ### Phase 2 M5 part A – leaving and re-admission (decision 106)
 - **M5 is built in parts:** A here; B the Transfer Certificate; C promotion and the year-end rollover; D the Admission and Withdrawal Register. Section transfer was already built with the class lists (decision 92).

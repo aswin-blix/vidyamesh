@@ -10,7 +10,7 @@ Each engine lives in its own folder under `app/Platform/<Engine>/` (one Laravel 
 |---|---|---|
 | Approval workflow | 1 | Built, Phase 1b M1 (decision 63). `approvals` flag on since the first workflow, student corrections (decision 98) |
 | Custom fields | 2 | Built, Phase 1b M1 (decision 64). `custom_fields` flag on since students, the first entity (decision 90) |
-| Document templates | 3 | Built, Phase 1b M2 (decisions 69 to 71). `documents` flag off until the first type |
+| Document templates | 3 | Built, Phase 1b M2 (decisions 69 to 71). `documents` flag on since the transfer certificate (decision 107) |
 | Charge posting | 4 | Design. Built with fees (Phase 3) |
 | Accounting posting | 5 | Design. Built with accounting 4a |
 | Import and export | 6 | Built, Phase 1b M4 part F (decision 84). Engine and API only: the first importers and the import screens come in Phase 2 |
@@ -167,11 +167,11 @@ DB::transaction(function () use ($receipt) {
 - `{{ document.verification_url|qr }}` draws a QR code (SVG, decision 70) that opens `/verify/{code}` on the school's own address. The page shows only whether the document is genuine or cancelled, its type, number, date and holder's name.
 - Types marked `keepFile` (receipts, TCs, report cards after publish, payslips) store their PDF as a file in the `documents.issued` category. Others are drawn again from the same template version and snapshot when opened.
 - The PDF is served through `GET /api/v1/documents/{id}/pdf` after the type's view permission.
-- A wrong document is cancelled with a reason (`Documents::cancel`); the verification page then says so. Nothing is deleted or changed.
-- Filters provided: `inr` and `number_in` (Indian number format), `words` (rupees in words), `date` (DD/MM/YYYY), `mask_aadhaar`, `qr`, `image` (a file by ID). Aadhaar is printed only through `mask_aadhaar`. Amounts in words are in English and Hindi; Tamil waits for a native speaker to check the rules (decision 71). Barcodes wait for the first document that needs one (decision 70).
+- A wrong document is cancelled with a reason (`Documents::cancel`); the verification page then says so. Nothing is deleted or changed. A type marked `cancelledByModule` (the TC, whose cancellation the Principal approves) is cancelled only through its module, never from `POST /api/v1/documents/{id}/cancel` (decision 107).
+- Filters provided: `inr` and `number_in` (Indian number format), `words` (rupees in words), `date` (DD/MM/YYYY), `mask_aadhaar`, `qr`, `image` (a file by ID). Aadhaar is printed only through `mask_aadhaar`. Amounts in words are in English and Hindi; Tamil waits for a native speaker to check the rules (decision 71). A module that prints a date in words (a date of birth on a TC) uses `DateInWords::say()`, in English and Hindi too (decision 107). Barcodes wait for the first document that needs one (decision 70).
 - Templates are managed under `documents.template.edit`; `documents.template.view` reads them.
 - Bulk generation (a merged PDF or a ZIP, as a batch with progress) waits for the first type issued in bulk, ID cards in Phase 2 (decision 71).
-- The settings screen is behind the `documents` flag, off until the first module defines a type.
+- The settings screen is behind the `documents` flag, on since the first type, the transfer certificate (decision 107).
 
 ---
 

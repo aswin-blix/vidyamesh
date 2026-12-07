@@ -55,7 +55,7 @@ _Updated 05/12/2026 to match `docs/PLAN.md` and decisions 28, 30, 43, 63–73. S
 | Milestone | Size | Notes | Status |
 |---|---|---|---|
 | M1 Engines part 1 (audit, files, sequences, approvals, custom fields) | 1.5 | Approvals is the largest | Done (decisions 55–64). The approvals and custom fields screens stay behind flags until the first module uses them. |
-| M2 Messaging and documents | 1.5 | Messaging pipeline and wallets, push and Reverb, template editor with preview, Gotenberg with Indic fonts | Done (decisions 65–71). The document template screen stays behind the `documents` flag until the first module issues a document. |
+| M2 Messaging and documents | 1.5 | Messaging pipeline and wallets, push and Reverb, template editor with preview, Gotenberg with Indic fonts | Done (decisions 65–71). The document template screen was behind the `documents` flag until the first module issued a document, the TC (decision 107). |
 | M3 Super Admin | 1.25 | Built in six parts (decision 72): **A** organizations, schools and domains; **B** plans, features and subscriptions, trial and suspension; **C** sign-up and approval; **D** implementation tracker; **E** impersonation; **F** platform dashboard | Done: parts A to F (decisions 73 to 77). SaaS billing (invoices, payments, proration) is in the specification but not yet placed in any phase. |
 | M4 School setup wizard and import engine | 0.75 | Setup wizard (profile, branding, legal entities and bank accounts, board, academic year), settings pages, import and export engine; importers come in Phase 2 | Done (decisions 78, 79, 81 to 84). Settings pages dropped (decision 83); M5, module switches, was added and built (decision 80) |
 

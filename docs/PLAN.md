@@ -142,7 +142,7 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 ### M2 – Messaging and documents
 - [x] Messaging pipeline with channel adapters (in-app, email, fake SMS/WhatsApp/voice), templates, credit wallet metering _(decisions 65, 66; push in the next item)_
 - [x] Push notifications (FCM) and Reverb real-time channel _(decisions 67, 68; fake push driver until a Firebase project exists)_
-- [x] Document template engine with Gotenberg, QR verification page _(the editor screen stays behind the `documents` flag until the first module issues a document; Tamil amounts in words wait for a native reader)_
+- [x] Document template engine with Gotenberg, QR verification page _(the editor screen was behind the `documents` flag until the first module issued a document, the TC, decision 107; Tamil amounts in words wait for a native reader)_
 
 ### M3 – Super Admin
 - [x] Platform console (`admin` host), 2FA enforced
@@ -197,7 +197,7 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 
 ### M5 – Year cycle basics
 - [x] Section transfer, withdrawal, strike-off, re-admission _(section transfer, decision 92; decision 106, part A: withdrawal and strike-off on a date for a reason, the enrollment closed, re-admission, and the history)_
-- [ ] Transfer Certificate with serial numbers and cancellation
+- [x] Transfer Certificate with serial numbers and cancellation _(decision 107, part B: asked for by the office, approved by the Principal, numbered and printed in English, Tamil or Hindi, cancelled with approval, the TC register; clearance checks come with Fees and Library)_
 - [ ] Manual bulk promotion and year-end rollover wizard
 - [ ] Admission and Withdrawal Register print
 
