@@ -22,19 +22,22 @@
                             <dl class="mb-0">
                                 <dt>{{ $t('students.admissionNo') }}</dt>
                                 <dd>{{ student.admission_no }}</dd>
-                                <dt>{{ $t('students.admissionDate') }}</dt>
-                                <dd>{{ formatDate(student.admission_date) }} · {{ student.admitted_class }}</dd>
+                                <template v-if="!student.basic">
+                                    <dt>{{ $t('students.admissionDate') }}</dt>
+                                    <dd>{{ formatDate(student.admission_date) }} · {{ student.admitted_class }}</dd>
+                                </template>
                                 <dt>{{ $t('students.status') }}</dt>
                                 <dd>{{ $t(`students.statuses.${student.status}`) }}</dd>
                             </dl>
+                            <p v-if="student.basic" class="small text-body-secondary mt-3 mb-0">{{ $t('students.basicNote') }}</p>
                         </div>
                     </section>
                 </div>
                 <div class="col-lg-8">
-                    <EnrollmentCard v-if="student.enrollments.length" :enrollment-id="student.enrollments[0].id" :student-name="student.full_name" @moved="load" />
+                    <EnrollmentCard v-if="!student.basic && student.enrollments.length" :enrollment-id="student.enrollments[0].id" :student-name="student.full_name" @moved="load" />
                     <StudentFamilyCards v-if="canSeeGuardians" :student="student" />
                     <MedicalCard v-if="canSeeMedical" :student-id="student.id" :student-name="student.full_name" />
-                    <DocumentsCard :student-id="student.id" :student-name="student.full_name" />
+                    <DocumentsCard v-if="!student.basic" :student-id="student.id" :student-name="student.full_name" />
 
                     <section class="card mb-3" aria-labelledby="student-years">
                         <div class="card-body">
@@ -45,7 +48,7 @@
                                     <tr>
                                         <th scope="col">{{ $t('sections.year') }}</th>
                                         <th scope="col">{{ $t('students.section') }}</th>
-                                        <th scope="col">{{ $t('students.joinedOn') }}</th>
+                                        <th v-if="!student.basic" scope="col">{{ $t('students.joinedOn') }}</th>
                                         <th scope="col">{{ $t('students.status') }}</th>
                                     </tr>
                                 </thead>
@@ -53,7 +56,7 @@
                                     <tr v-for="enrollment in student.enrollments" :key="enrollment.id">
                                         <td>{{ enrollment.year.name }}</td>
                                         <td>{{ enrollment.section.label }}</td>
-                                        <td>{{ formatDate(enrollment.joined_on) }}</td>
+                                        <td v-if="!student.basic">{{ formatDate(enrollment.joined_on) }}</td>
                                         <td>{{ $t(`students.enrollmentStatuses.${enrollment.status}`) }}</td>
                                     </tr>
                                 </tbody>
@@ -61,7 +64,7 @@
                         </div>
                     </section>
 
-                    <section class="card mb-3" aria-labelledby="student-personal">
+                    <section v-if="!student.basic" class="card mb-3" aria-labelledby="student-personal">
                         <div class="card-body">
                             <h2 id="student-personal" class="h5">{{ $t('students.personal') }}</h2>
                             <dl class="row mb-0">
@@ -81,7 +84,7 @@
                         </div>
                     </section>
 
-                    <section class="card mb-3" aria-labelledby="student-previous">
+                    <section v-if="!student.basic" class="card mb-3" aria-labelledby="student-previous">
                         <div class="card-body">
                             <h2 id="student-previous" class="h5">{{ $t('students.previousSchool') }}</h2>
                             <p v-if="!student.previous_school" class="text-body-secondary mb-0">{{ $t('students.noPreviousSchool') }}</p>
@@ -202,7 +205,9 @@ export default {
         async load() {
             this.error = null;
             try {
-                const [student, fields] = await Promise.all([fetchStudent(this.id), fetchCustomFields('student')]);
+                // The basic view (decision 97) has no custom fields to show.
+                const whole = useSessionStore().can('students.profile.view');
+                const [student, fields] = await Promise.all([fetchStudent(this.id), whole ? fetchCustomFields('student') : Promise.resolve([])]);
                 this.student = student;
                 this.customFields = fields;
                 this.fullAadhaar = null;

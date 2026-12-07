@@ -4,6 +4,7 @@ use App\Modules\Students\Http\Controllers\ClassListController;
 use App\Modules\Students\Http\Controllers\EnrollmentController;
 use App\Modules\Students\Http\Controllers\StudentController;
 use App\Modules\Students\Http\Controllers\StudentRecordsController;
+use App\Modules\Students\Models\Student;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -40,9 +41,11 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->prefix('students')->nam
     Route::post('/documents/{document}/verify', [StudentRecordsController::class, 'verifyDocument'])->middleware('can:students.profile.edit')->name('documents.verify');
     Route::post('/documents/{document}/remove', [StudentRecordsController::class, 'removeDocument'])->middleware('can:students.profile.edit')->name('documents.remove');
 
-    Route::get('/', [StudentController::class, 'index'])->middleware('can:students.profile.view')->name('index');
-    Route::get('/choices', [StudentController::class, 'choices'])->middleware('can:students.profile.view')->name('choices');
+    // The list and a student's page are open to the basic view too, and give it less (decision 97).
+    Route::get('/', [StudentController::class, 'index'])->can('viewAny', Student::class)->name('index');
+    Route::get('/choices', [StudentController::class, 'choices'])->can('viewAny', Student::class)->name('choices');
+    Route::get('/export', [StudentController::class, 'export'])->middleware(['can:students.profile.view', 'can:data.export.personal'])->name('export');
     Route::post('/', [StudentController::class, 'store'])->middleware('can:students.profile.create')->name('store');
-    Route::get('/{student}', [StudentController::class, 'show'])->middleware('can:students.profile.view')->name('show');
+    Route::get('/{student}', [StudentController::class, 'show'])->can('viewAny', Student::class)->name('show');
     Route::put('/{student}', [StudentController::class, 'update'])->middleware('can:students.profile.edit')->name('update');
 });

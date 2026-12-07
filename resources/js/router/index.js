@@ -1,6 +1,9 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { useSessionStore } from '@/stores/session';
 
+/** The Students list and a student's page: the whole profile, or the basic view (decision 97). */
+const STUDENT_VIEWS = ['students.profile.view', 'students.basic.view'];
+
 /*
 | Signed-in pages live inside AppLayout. Their meta drives the shell:
 |   title       i18n key for the page title and breadcrumb
@@ -39,7 +42,7 @@ const appRoutes = [
         path: 'students',
         name: 'students',
         component: () => import('@/modules/students/pages/StudentsPage.vue'),
-        meta: { title: 'nav.students', parent: 'home', nav: { icon: 'users', order: 10 }, permission: 'students.profile.view' },
+        meta: { title: 'nav.students', parent: 'home', nav: { icon: 'users', order: 10 }, permission: STUDENT_VIEWS },
     },
     {
         // The year's class lists (decision 92): before `students/:id`.
@@ -87,7 +90,7 @@ const appRoutes = [
         name: 'student',
         component: () => import('@/modules/students/pages/StudentPage.vue'),
         props: true,
-        meta: { title: 'students.profileTitle', parent: 'students', permission: 'students.profile.view' },
+        meta: { title: 'students.profileTitle', parent: 'students', permission: STUDENT_VIEWS },
     },
     {
         path: 'students/:id/edit',

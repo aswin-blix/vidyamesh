@@ -70,6 +70,8 @@ class DemoIdentitySeeder extends Seeder
             ['Divya Krishnan', '9840011111', 'divya@srividya.example', [[MemberType::Staff, $trust, $chennai, ['class_teacher']]]],
             ['Karthik Subramanian', '9840012345', 'karthik@srividya.example', [[MemberType::Staff, $trust, $chennai, ['accountant']]]],
             ['Meenakshi Sundaram', '9840066666', 'meenakshi@srividya.example', [[MemberType::Staff, $trust, $chennai, ['principal']]]],
+            // The basic view of students with medical details (decision 97).
+            ['Mary Joseph', '9840088888', 'mary@srividya.example', [[MemberType::Staff, $trust, $chennai, ['nurse']]]],
             ['Ramesh Kumar', '9123456780', null, [[MemberType::Guardian, $trust, $chennai, []]]],
             ['Lakshmi Narayanan', '9444455555', 'lakshmi@srividya.example', [[MemberType::Organization, $trust, null, ['group_admin']]]],
             ['Arun Prakash', '9988776655', 'arun@bharathi.example', [[MemberType::Staff, $society, $coimbatore, ['principal']]]],

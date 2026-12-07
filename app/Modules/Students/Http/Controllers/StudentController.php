@@ -3,6 +3,7 @@
 namespace App\Modules\Students\Http\Controllers;
 
 use App\Modules\SchoolSetup\Models\AcademicYear;
+use App\Modules\SchoolSetup\Models\House;
 use App\Modules\SchoolSetup\Models\Section;
 use App\Modules\Students\Actions\SaveStudent;
 use App\Modules\Students\Http\Requests\AdmitStudentRequest;
@@ -10,11 +11,17 @@ use App\Modules\Students\Http\Requests\StudentRequest;
 use App\Modules\Students\Models\Student;
 use App\Modules\Students\Models\StudentEnrollment;
 use App\Modules\Students\StudentsServiceProvider;
+use App\Modules\Students\Support\StudentList;
+use App\Platform\CustomFields\CustomFields;
+use App\Platform\CustomFields\Enums\FieldType;
+use App\Platform\CustomFields\Models\CustomFieldDefinition;
 use App\Platform\Files\FileStorage;
+use App\Platform\Imports\Exports;
 use App\Platform\Modules\Modules;
 use App\Platform\Tenancy\Models\State;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 /**
  * The school's students (decision 90). The list is of one academic year's enrollments, so class
@@ -24,38 +31,21 @@ class StudentController
 {
     public function __construct(private readonly Modules $modules) {}
 
-    /** One year's students (the current year unless `?year=`), by class, section and name; 50 a page. */
+    /**
+     * One year's students (the current year unless `?year=`), by class, section and name; 50 a
+     * page. Filters: StudentList. Those with the basic view (decision 97) get name, class and roll.
+     */
     public function index(Request $request): JsonResponse
     {
-        $years = AcademicYear::query()->orderByDesc('starts_on')->get();
-        $year = $request->filled('year')
-            ? ($years->firstWhere('ulid', (string) $request->query('year')) ?? abort(404))
-            : ($years->firstWhere('is_current', true) ?? $years->first());
+        $year = $this->year($request);
         if ($year === null) {
             return response()->json(['data' => [], 'meta' => ['year' => null, 'total' => 0]]);
         }
 
-        $search = trim((string) $request->query('search', ''));
-        $query = StudentEnrollment::query()
-            ->join('students', 'students.id', '=', 'student_enrollments.student_id')
-            ->join('sections', 'sections.id', '=', 'student_enrollments.section_id')
-            ->join('school_classes', 'school_classes.id', '=', 'student_enrollments.school_class_id')
-            ->where('student_enrollments.academic_year_id', $year->id)
-            ->when($request->filled('class'), fn ($q) => $q->where('school_classes.ulid', (string) $request->query('class')))
-            ->when($request->filled('section'), fn ($q) => $q->where('sections.ulid', (string) $request->query('section')))
-            ->when($search !== '', function ($q) use ($search) {
-                $escaped = addcslashes($search, '%_\\');
-                $q->where(fn ($q) => $q->whereLike('students.full_name', "%{$escaped}%")
-                    ->orWhereLike('students.name_local', "%{$escaped}%")
-                    ->orWhereLike('students.admission_no', $escaped));
-            })
-            ->select('student_enrollments.*')
-            ->orderBy('school_classes.level')->orderBy('sections.name')
-            // In one section, by roll number (PostgreSQL puts those without one last), then name.
-            ->when($request->filled('section'), fn ($q) => $q->orderBy('student_enrollments.roll_no'))
-            ->orderBy('students.full_name');
-
-        $page = $query->with(['student', 'section.schoolClass', 'section.stream'])->paginate(min(max($request->integer('per_page', 50), 10), 100));
+        $whole = $this->wholeProfile($request);
+        $page = StudentList::query($year, $request->query(), $whole)
+            ->with(['student', 'section.schoolClass', 'section.stream'])
+            ->paginate(min(max($request->integer('per_page', 50), 10), 100));
 
         return response()->json([
             'data' => collect($page->items())->map(fn (StudentEnrollment $e) => [
@@ -64,13 +54,94 @@ class StudentController
                 'name' => $e->student->full_name,
                 'name_local' => $e->student->name_local,
                 'gender' => $e->student->gender->value,
-                'date_of_birth' => $e->student->date_of_birth->toDateString(),
+                'date_of_birth' => $whole ? $e->student->date_of_birth->toDateString() : null,
                 'section' => $e->placement(),
                 'roll_no' => $e->roll_no,
                 'status' => $e->student->status->value,
             ])->all(),
             'meta' => ['year' => $year->ulid, 'total' => $page->total(), 'page' => $page->currentPage()],
         ]);
+    }
+
+    /**
+     * The list as filtered, to Excel or CSV (decision 97): personal data, so it needs
+     * data.export.personal and is logged; up to the engine's 1,000 rows.
+     */
+    public function export(Request $request, Exports $exports, CustomFields $customFields): Response
+    {
+        $year = $this->year($request) ?? abort(404);
+        $format = $request->query('format', 'xlsx') === 'csv' ? 'csv' : 'xlsx';
+        $enrollments = StudentList::query($year, $request->query(), true)
+            ->with(['student', 'section.schoolClass', 'section.stream', 'house'])
+            ->limit(Exports::MAX_ROWS + 1)->get();
+
+        $fields = $customFields->definitions('student')
+            ->filter(fn ($f) => ! $f->is_sensitive || $customFields->maySeeSensitive('student'))->values();
+        $states = State::query()->pluck('name', 'gst_code');
+        $named = fn (string $group, ?\BackedEnum $value) => $value === null ? null : __("students.export.{$group}.{$value->value}");
+
+        $columns = [
+            'admission_no' => __('students.export.columns.admission_no'),
+            'name' => __('students.export.columns.name'),
+            'name_local' => __('students.export.columns.name_local'),
+            'section' => __('students.export.columns.section'),
+            'roll_no' => __('students.export.columns.roll_no'),
+            'house' => __('students.export.columns.house'),
+            'gender' => __('students.export.columns.gender'),
+            'date_of_birth' => __('students.export.columns.date_of_birth'),
+            'admission_date' => __('students.export.columns.admission_date'),
+            'blood_group' => __('students.export.columns.blood_group'),
+            'category' => __('students.export.columns.category'),
+            'community' => __('students.export.columns.community'),
+            'religion' => __('students.export.columns.religion'),
+            'mother_tongue' => __('students.export.columns.mother_tongue'),
+            'aadhaar' => __('students.export.columns.aadhaar'),
+            'apaar_id' => __('students.export.columns.apaar_id'),
+            'pen' => __('students.export.columns.pen'),
+            'state_student_id' => __('students.export.columns.state_student_id'),
+            'is_rte' => __('students.export.columns.is_rte'),
+            'cwsn' => __('students.export.columns.cwsn'),
+            'address' => __('students.export.columns.address'),
+            ...$fields->mapWithKeys(fn ($f) => ["custom.{$f->key}" => $f->label])->all(),
+        ];
+
+        $rows = $enrollments->map(function (StudentEnrollment $e) use ($fields, $states, $named) {
+            $s = $e->student;
+            $address = $s->address === null ? null : implode(', ', array_filter([
+                $s->address['line'] ?? null, $s->address['city'] ?? null, isset($s->address['state']) ? ($states[$s->address['state']] ?? null) : null, $s->address['pin_code'] ?? null,
+            ]));
+            $custom = $s->customFieldValues();
+
+            return [
+                'admission_no' => $s->admission_no,
+                'name' => $s->full_name,
+                'name_local' => $s->name_local,
+                'section' => $e->placement(),
+                'roll_no' => $e->roll_no,
+                'house' => $e->house?->name,
+                'gender' => $named('genders', $s->gender),
+                'date_of_birth' => $s->date_of_birth,
+                'admission_date' => $s->admission_date,
+                'blood_group' => $s->blood_group?->value,
+                'category' => $named('categories', $s->category),
+                'community' => $s->community,
+                'religion' => $named('religions', $s->religion),
+                'mother_tongue' => $s->mother_tongue,
+                // Never the full number (decision 96): only as it is shown.
+                'aadhaar' => $s->aadhaar_last4 === null ? null : "XXXX-XXXX-{$s->aadhaar_last4}",
+                'apaar_id' => $s->apaar_id,
+                'pen' => $s->pen,
+                'state_student_id' => $s->state_student_id,
+                'is_rte' => $s->is_rte,
+                'cwsn' => $named('cwsn', $s->cwsn_type),
+                'address' => $address,
+                ...$fields->mapWithKeys(fn ($f) => ["custom.{$f->key}" => self::customValue($f, $custom[$f->key] ?? null)])->all(),
+            ];
+        });
+
+        $filter = array_filter($request->only(['class', 'section', 'search', ...StudentList::DETAIL_FILTERS]), fn ($v) => $v !== null && $v !== '');
+
+        return $exports->download(__('students.export.title', ['year' => $year->name]), $columns, $rows, $format, ['year' => $year->name, ...$filter], personal: true);
     }
 
     /** What the list's filters and the admission form choose from: the years with their sections, and the states. */
@@ -92,6 +163,8 @@ class StudentController
                     ->values()->all(),
             ])->all(),
             'states' => State::query()->orderBy('name')->get()->map(fn (State $s) => ['code' => $s->gst_code, 'name' => $s->name])->all(),
+            // For the list's house filter (decision 97).
+            'houses' => House::query()->whereNull('archived_at')->orderBy('name')->get()->map(fn (House $h) => ['id' => $h->ulid, 'name' => $h->name])->all(),
         ]]);
     }
 
@@ -102,9 +175,11 @@ class StudentController
         return response()->json(['data' => $this->student($student->refresh(), $files)], 201);
     }
 
-    public function show(string $student, FileStorage $files): JsonResponse
+    public function show(Request $request, string $student, FileStorage $files): JsonResponse
     {
-        return response()->json(['data' => $this->student($this->find($student), $files)]);
+        $found = $this->find($student);
+
+        return response()->json(['data' => $this->wholeProfile($request) ? $this->student($found, $files) : $this->basic($found, $files)]);
     }
 
     public function update(StudentRequest $request, string $student, SaveStudent $save, FileStorage $files): JsonResponse
@@ -112,6 +187,52 @@ class StudentController
         $saved = $save->update($this->find($student), $request->validated(), $this->userId($request));
 
         return response()->json(['data' => $this->student($saved->refresh(), $files)]);
+    }
+
+    private function year(Request $request): ?AcademicYear
+    {
+        $years = AcademicYear::query()->orderByDesc('starts_on')->get();
+
+        return $request->filled('year')
+            ? ($years->firstWhere('ulid', (string) $request->query('year')) ?? abort(404))
+            : ($years->firstWhere('is_current', true) ?? $years->first());
+    }
+
+    /** Whether this person sees the whole profile, or only the basic view (decision 97). */
+    private function wholeProfile(Request $request): bool
+    {
+        return (bool) $request->user()?->can('students.profile.view');
+    }
+
+    /** A custom field's value as a cell: a choice by its label, a file as attached. */
+    private static function customValue(CustomFieldDefinition $field, mixed $value): mixed
+    {
+        $label = fn ($v) => collect($field->options ?? [])->firstWhere('value', $v)['label'] ?? $v;
+
+        return match (true) {
+            $value === null || $value === '' => null,
+            $field->type === FieldType::File => __('students.export.attached'),
+            $field->type === FieldType::Choice => $label($value),
+            $field->type === FieldType::MultiChoice => implode(', ', array_map($label, (array) $value)),
+            default => $value,
+        };
+    }
+
+    /**
+     * The basic view (decision 97): who the student is and where to find them, as the cashier,
+     * the front office, the library, the nurse and the gate need it. Nothing else of the profile.
+     *
+     * @return array<string, mixed>
+     */
+    private function basic(Student $student, FileStorage $files): array
+    {
+        $full = $this->student($student, $files);
+
+        return [
+            ...array_intersect_key($full, array_flip(['id', 'admission_no', 'full_name', 'name_local', 'gender', 'status', 'photo'])),
+            'enrollments' => array_map(fn (array $e) => array_intersect_key($e, array_flip(['id', 'year', 'section', 'status'])), $full['enrollments']),
+            'basic' => true,
+        ];
     }
 
     private function find(string $ulid): Student

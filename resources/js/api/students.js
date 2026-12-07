@@ -2,11 +2,21 @@ import client from './client';
 
 /**
  * The school's students (decision 90). A list is of one academic year: without `year`, the
- * current one. Filters: `class`, `section`, `search` (name, name in the regional language, or the
- * exact admission number), `page`.
+ * current one. Filters: `class`, `section`, `search` (name, name in the regional language, the
+ * exact admission number, APAAR ID, PEN or state ID), `page`; and, for those who see the whole
+ * profile (decision 97), `gender`, `category`, `house`, `only` (rte, cwsn, new) and `missing`
+ * (aadhaar, apaar, pen, state_student_id, photo, blood_group).
  */
 export async function fetchStudents(params = {}) {
     return (await client.get('/students', { params })).data;
+}
+
+/**
+ * The list as filtered, as an Excel (`xlsx`) or CSV file (decision 97). Answers the whole response,
+ * for its file name. A list of more than 1,000 students is refused.
+ */
+export async function exportStudents(params, format) {
+    return client.get('/students/export', { params: { ...params, format }, responseType: 'blob', timeout: 60000 });
 }
 
 /** The years with their sections (for filters and admission), and the states for the address. */

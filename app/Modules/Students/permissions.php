@@ -13,6 +13,9 @@
 
 return [
     'students.profile.view' => ['levels' => ['school']],
+    // Decision 97: name, photo, admission number, class, section and roll only, for the roles whose
+    // cell is "V (basic)" and the like: Cashier, Receptionist, Admission Counselor, Librarian, Nurse, Gate Security.
+    'students.basic.view' => ['levels' => ['school']],
     'students.profile.create' => ['levels' => ['school']],
     'students.profile.edit' => ['levels' => ['school']],
     'students.enrollment.edit' => ['levels' => ['school']],

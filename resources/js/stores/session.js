@@ -13,8 +13,11 @@ export const useSessionStore = defineStore('session', {
     getters: {
         signedIn: (state) => state.me !== null,
         activeMembership: (state) => state.me?.memberships.find((m) => m.id === state.me.active_membership) ?? null,
-        /** Whether the person may do this here. The server decides; this only shapes the screen. */
-        can: (state) => (permission) => Boolean(state.me?.permissions?.includes(permission)),
+        /**
+         * Whether the person may do this here; given a list, any one of them. The server decides;
+         * this only shapes the screen.
+         */
+        can: (state) => (permission) => [].concat(permission).some((p) => Boolean(state.me?.permissions?.includes(p))),
         /** Whether a feature that is built in steps is switched on (config/features.php). */
         feature: (state) => (name) => Boolean(state.me?.features?.[name]),
     },

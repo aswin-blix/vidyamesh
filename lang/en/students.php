@@ -29,6 +29,32 @@ return [
         'pen' => 'Another student already has this PEN.',
         'aadhaar' => 'Another student of this school already has this Aadhaar number.',
     ],
+    // Decision 97: the list's filters and its export.
+    'list' => [
+        'filter_unknown' => 'Choose a filter from the list.',
+    ],
+    'export' => [
+        'title' => 'Students :year',
+        'attached' => 'Attached',
+        'columns' => [
+            'admission_no' => 'Admission number', 'name' => 'Name', 'name_local' => 'Name in the regional language', 'section' => 'Class and section',
+            'roll_no' => 'Roll number', 'house' => 'House', 'gender' => 'Gender', 'date_of_birth' => 'Date of birth', 'admission_date' => 'Admission date',
+            'blood_group' => 'Blood group', 'category' => 'Category', 'community' => 'Community', 'religion' => 'Religion', 'mother_tongue' => 'Mother tongue',
+            'aadhaar' => 'Aadhaar', 'apaar_id' => 'APAAR ID', 'pen' => 'PEN', 'state_student_id' => 'State student ID', 'is_rte' => 'RTE',
+            'cwsn' => 'Disability', 'address' => 'Address',
+        ],
+        'genders' => ['male' => 'Boy', 'female' => 'Girl', 'transgender' => 'Transgender'],
+        'categories' => ['general' => 'General', 'obc' => 'OBC', 'sc' => 'SC', 'st' => 'ST', 'ews' => 'EWS'],
+        'religions' => ['hindu' => 'Hindu', 'muslim' => 'Muslim', 'christian' => 'Christian', 'sikh' => 'Sikh', 'buddhist' => 'Buddhist', 'jain' => 'Jain', 'parsi' => 'Parsi', 'other' => 'Other'],
+        'cwsn' => [
+            'blindness' => 'Blindness', 'low_vision' => 'Low vision', 'leprosy_cured' => 'Leprosy cured', 'hearing' => 'Hearing impairment', 'locomotor' => 'Locomotor disability',
+            'dwarfism' => 'Dwarfism', 'intellectual' => 'Intellectual disability', 'mental_illness' => 'Mental illness', 'autism' => 'Autism spectrum disorder',
+            'cerebral_palsy' => 'Cerebral palsy', 'muscular_dystrophy' => 'Muscular dystrophy', 'chronic_neurological' => 'Chronic neurological condition',
+            'specific_learning' => 'Specific learning disability', 'multiple_sclerosis' => 'Multiple sclerosis', 'speech_language' => 'Speech and language disability',
+            'thalassemia' => 'Thalassemia', 'haemophilia' => 'Haemophilia', 'sickle_cell' => 'Sickle cell disease', 'multiple' => 'Multiple disabilities',
+            'acid_attack' => 'Acid attack victim', 'parkinsons' => 'Parkinson\'s disease',
+        ],
+    ],
     // Decision 96: the full number, where the school keeps it.
     'aadhaar' => [
         'invalid' => 'This is not an Aadhaar number. Check the 12 digits on the card.',
