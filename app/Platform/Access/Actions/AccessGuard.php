@@ -24,7 +24,8 @@ final class AccessGuard
      */
     public function mayGrant(array $permissions, string $field = 'permissions'): void
     {
-        $missing = array_values(array_diff($permissions, $this->resolver->permissions()));
+        // A permission of a module that is off here counts if the person's own roles hold it (decision 96).
+        $missing = array_values(array_diff($permissions, $this->resolver->grantable()));
 
         if ($missing !== []) {
             throw ValidationException::withMessages([$field => __('access.cannot_grant', ['permissions' => implode(', ', $missing)])]);

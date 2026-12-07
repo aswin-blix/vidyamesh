@@ -72,7 +72,11 @@
                 <div class="card-body">
                     <h2 id="student-ids" class="h5">{{ $t('students.identifiers') }}</h2>
                     <div class="row">
-                        <div class="col-md-3">
+                        <div v-if="keepsFullAadhaar" class="col-md-3">
+                            <TextField v-model="form.aadhaar" :label="$t('students.aadhaarFull')" :hint="aadhaarHint" :maxlength="14" inputmode="numeric" autocomplete="off" :error="errors.aadhaar || errors.aadhaar_last4" />
+                            <button v-if="form.aadhaar_last4" type="button" class="btn btn-link btn-sm p-0" @click="removeAadhaar">{{ $t('students.aadhaarRemove') }}</button>
+                        </div>
+                        <div v-else class="col-md-3">
                             <TextField v-model="form.aadhaar_last4" :label="$t('students.aadhaarLast4')" :hint="$t('students.aadhaarHint')" :maxlength="4" inputmode="numeric" :error="errors.aadhaar_last4" />
                         </div>
                         <div class="col-md-3">
@@ -160,6 +164,7 @@
 </template>
 
 <script>
+import { mapState } from 'pinia';
 import { errorMessage } from '@/api/client';
 import { fetchCustomFields } from '@/api/customFields';
 import { admitStudent, fetchStudent, fetchStudentChoices, updateStudent } from '@/api/students';
@@ -171,6 +176,7 @@ import FormErrors from '@/components/form/FormErrors.vue';
 import SelectField from '@/components/form/SelectField.vue';
 import TextField from '@/components/form/TextField.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
+import { useSessionStore } from '@/stores/session';
 import { notifySuccess } from '@/utils/notify';
 import StudentPhoto from '../components/StudentPhoto.vue';
 import { BLOOD_GROUPS, CATEGORIES, CWSN, FLAGS, GENDERS, RELIGIONS } from '../students';
@@ -198,9 +204,25 @@ export default {
         id: { type: String, default: null },
     },
     data() {
-        return { GENDERS, RELIGIONS, CATEGORIES, CWSN, choices: null, customFields: [], form: null, savedName: '', photoUrl: null, errors: {}, error: null, busy: false };
+        return {
+            GENDERS, RELIGIONS, CATEGORIES, CWSN, choices: null, customFields: [], form: null, savedName: '', savedAadhaar: { last4: null, full: false },
+            photoUrl: null, errors: {}, error: null, busy: false,
+        };
     },
     computed: {
+        ...mapState(useSessionStore, ['feature']),
+        /** Where the school keeps the full Aadhaar number (decision 96), it is typed whole. */
+        keepsFullAadhaar() {
+            return this.feature('full_aadhaar');
+        },
+        /** What is kept now: the whole number is never sent back to the form, only typed again to change it. */
+        aadhaarHint() {
+            const masked = this.form.aadhaar_last4 ? `XXXX-XXXX-${this.form.aadhaar_last4}` : null;
+            if (this.savedAadhaar.last4 && !this.form.aadhaar_last4) return this.$t('students.aadhaarWillBeRemoved');
+            if (masked && this.savedAadhaar.full) return this.$t('students.aadhaarKeptFull', { masked });
+            if (masked) return this.$t('students.aadhaarKeptLast4', { masked });
+            return this.$t('students.aadhaarFullHint');
+        },
         editing() {
             return this.id !== null;
         },
@@ -257,10 +279,12 @@ export default {
                 address: { line: '', city: '', state: '', pin_code: '' },
                 previous_school: { name: '', board: '', last_class: '', tc_no: '', left_on: '' },
                 custom_fields: {},
+                aadhaar: '',
             };
         },
         fromStudent(student) {
             this.savedName = student.full_name;
+            this.savedAadhaar = { last4: student.aadhaar_last4, full: student.aadhaar_full };
             this.photoUrl = student.photo?.url ?? null;
             return {
                 ...Object.fromEntries(PROFILE.map((k) => [k, student[k] ?? (FLAGS.includes(k) ? false : '')])),
@@ -268,7 +292,12 @@ export default {
                 address: { line: '', city: '', state: '', pin_code: '', ...(student.address ?? {}) },
                 previous_school: { name: '', board: '', last_class: '', tc_no: '', left_on: '', ...(student.previous_school ?? {}) },
                 custom_fields: { ...student.custom_fields },
+                aadhaar: '',
             };
+        },
+        removeAadhaar() {
+            this.form.aadhaar = '';
+            this.form.aadhaar_last4 = '';
         },
         body() {
             const blank = (v) => (v === '' ? null : v);
@@ -281,6 +310,8 @@ export default {
                 previous_school: group(this.form.previous_school),
                 custom_fields: this.form.custom_fields,
             };
+            // Typed whole, the number brings its last four digits; left empty, what is kept stays.
+            if (this.keepsFullAadhaar) body.aadhaar = blank(this.form.aadhaar);
             if (!this.editing) body.section = this.form.section;
             return body;
         },

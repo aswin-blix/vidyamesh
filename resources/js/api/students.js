@@ -27,6 +27,11 @@ export async function updateStudent(id, student) {
     return (await client.put(`/students/${id}`, student)).data.data;
 }
 
+/** The full Aadhaar number, as on the card, where the school keeps it (decision 96). Each call is logged. */
+export async function fetchFullAadhaar(id) {
+    return (await client.get(`/students/${id}/aadhaar`)).data.data.aadhaar;
+}
+
 /*
 | The year's class lists (decision 92): roll numbers, houses, subject choices, batch members, and
 | one student's year with its history.

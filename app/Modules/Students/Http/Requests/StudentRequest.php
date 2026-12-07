@@ -7,6 +7,8 @@ use App\Modules\Students\Enums\CwsnType;
 use App\Modules\Students\Enums\Gender;
 use App\Modules\Students\Enums\Religion;
 use App\Modules\Students\Enums\SocialCategory;
+use App\Modules\Students\Support\AadhaarNumber;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -18,7 +20,7 @@ class StudentRequest extends FormRequest
 {
     /** Fields trimmed, with an empty string read as none. */
     private const TEXT = [
-        'admission_no', 'full_name', 'name_local', 'community', 'mother_tongue', 'nationality', 'aadhaar_last4',
+        'admission_no', 'full_name', 'name_local', 'community', 'mother_tongue', 'nationality', 'aadhaar_last4', 'aadhaar',
         'apaar_id', 'pen', 'state_student_id', 'blood_group', 'category', 'religion', 'cwsn_type', 'photo',
     ];
 
@@ -39,6 +41,12 @@ class StudentRequest extends FormRequest
             'mother_tongue' => ['nullable', 'string', 'max:40'],
             'nationality' => ['nullable', 'string', 'max:40'],
             'aadhaar_last4' => ['nullable', 'digits:4'],
+            // The full number (decision 96): only where the school keeps it, checked in the action.
+            'aadhaar' => ['nullable', 'string', function (string $attribute, mixed $value, Closure $fail) {
+                if (! is_string($value) || ! AadhaarNumber::valid($value)) {
+                    $fail(__('students.aadhaar.invalid'));
+                }
+            }],
             'apaar_id' => ['nullable', 'digits:12'],
             'pen' => ['nullable', 'digits:11'],
             'state_student_id' => ['nullable', 'string', 'max:30', 'regex:/^[A-Za-z0-9\-\/]+$/'],
@@ -85,7 +93,7 @@ class StudentRequest extends FormRequest
             }
         }
         // Aadhaar, APAAR and PEN are often written with spaces or dashes.
-        foreach (['aadhaar_last4', 'apaar_id', 'pen'] as $number) {
+        foreach (['aadhaar_last4', 'aadhaar', 'apaar_id', 'pen'] as $number) {
             if (is_string($merge[$number] ?? null)) {
                 $merge[$number] = preg_replace('/[\s\-]/', '', $merge[$number]);
             }

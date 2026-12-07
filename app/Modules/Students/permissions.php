@@ -20,4 +20,6 @@ return [
     'students.medical.view' => ['levels' => ['school'], 'sensitive' => true, 'impersonation' => false],
     'students.medical.edit' => ['levels' => ['school'], 'sensitive' => true, 'impersonation' => false],
     'students.sensitive_field.view' => ['levels' => ['school'], 'sensitive' => true, 'impersonation' => false],
+    // Decision 96: the full Aadhaar number, where the school keeps it; each showing is logged.
+    'students.aadhaar.view_full' => ['levels' => ['school'], 'sensitive' => true, 'impersonation' => false, 'feature' => 'full_aadhaar'],
 ];

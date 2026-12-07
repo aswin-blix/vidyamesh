@@ -28,6 +28,9 @@ class StudentsServiceProvider extends ModuleServiceProvider
     /** Copies of a student's certificates (decision 95). */
     public const DOCUMENT_FILES = 'students.document';
 
+    /** The part a school switches on to keep the full Aadhaar number (decision 96; plan_features.php). */
+    public const FULL_AADHAAR = 'full_aadhaar';
+
     /** Admission numbers: plain numbers from 0001 that never reset. */
     public const ADMISSION_SERIES = 'admission';
 

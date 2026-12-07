@@ -27,6 +27,12 @@ return [
         'admission_no' => 'This admission number was just given to another student. Save again with another.',
         'apaar_id' => 'Another student already has this APAAR ID.',
         'pen' => 'Another student already has this PEN.',
+        'aadhaar' => 'Another student of this school already has this Aadhaar number.',
+    ],
+    // Decision 96: the full number, where the school keeps it.
+    'aadhaar' => [
+        'invalid' => 'This is not an Aadhaar number. Check the 12 digits on the card.',
+        'not_kept' => 'This school keeps only the last four digits of Aadhaar. Switch on “Full Aadhaar number” in Settings → Modules to keep the whole number.',
     ],
     'enrollment' => [
         'house_unknown' => 'Choose a house from the list.',

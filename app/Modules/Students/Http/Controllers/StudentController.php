@@ -9,7 +9,9 @@ use App\Modules\Students\Http\Requests\AdmitStudentRequest;
 use App\Modules\Students\Http\Requests\StudentRequest;
 use App\Modules\Students\Models\Student;
 use App\Modules\Students\Models\StudentEnrollment;
+use App\Modules\Students\StudentsServiceProvider;
 use App\Platform\Files\FileStorage;
+use App\Platform\Modules\Modules;
 use App\Platform\Tenancy\Models\State;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,6 +22,8 @@ use Illuminate\Http\Request;
  */
 class StudentController
 {
+    public function __construct(private readonly Modules $modules) {}
+
     /** One year's students (the current year unless `?year=`), by class, section and name; 50 a page. */
     public function index(Request $request): JsonResponse
     {
@@ -143,6 +147,8 @@ class StudentController
             'mother_tongue' => $student->mother_tongue,
             'nationality' => $student->nationality,
             'aadhaar_last4' => $student->aadhaar_last4,
+            // Whether the whole number is kept (decision 96); it is shown only through /aadhaar.
+            'aadhaar_full' => $student->aadhaar_no_hash !== null && $this->modules->enabled(StudentsServiceProvider::FULL_AADHAAR),
             'apaar_id' => $student->apaar_id,
             'pen' => $student->pen,
             'state_student_id' => $student->state_student_id,

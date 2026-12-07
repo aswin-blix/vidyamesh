@@ -9,6 +9,7 @@ use App\Modules\Students\Enums\Gender;
 use App\Modules\Students\Enums\Religion;
 use App\Modules\Students\Enums\SocialCategory;
 use App\Modules\Students\Enums\StudentStatus;
+use App\Modules\Students\Support\AadhaarNumber;
 use App\Platform\Audit\Concerns\Auditable;
 use App\Platform\CustomFields\Concerns\HasCustomFields;
 use App\Platform\CustomFields\Contracts\HasCustomFieldValues;
@@ -43,6 +44,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property ?string $mother_tongue
  * @property string $nationality
  * @property ?string $aadhaar_last4
+ * @property ?string $aadhaar_no the full number, encrypted; only where the school keeps it (decision 96)
+ * @property ?string $aadhaar_no_hash
  * @property ?string $apaar_id
  * @property ?string $pen
  * @property ?string $state_student_id
@@ -66,7 +69,9 @@ class Student extends Model implements HasCustomFieldValues, TenantOwnedModel
     use HasCustomFields;
     use HasPublicId;
 
-    protected $guarded = ['id', 'ulid', 'organization_id', 'school_id', 'status', 'custom_fields'];
+    protected $guarded = ['id', 'ulid', 'organization_id', 'school_id', 'status', 'custom_fields', 'aadhaar_no', 'aadhaar_no_hash'];
+
+    protected $hidden = ['aadhaar_no', 'aadhaar_no_hash'];
 
     protected function casts(): array
     {
@@ -85,7 +90,22 @@ class Student extends Model implements HasCustomFieldValues, TenantOwnedModel
             'is_single_girl_child' => 'boolean',
             'address' => 'array',
             'previous_school' => 'array',
+            'aadhaar_no' => 'encrypted',
         ];
+    }
+
+    /** The full number with its last four digits and its keyed hash (decision 96). */
+    public function keepFullAadhaar(string $digits): void
+    {
+        $this->aadhaar_no = $digits;
+        $this->aadhaar_no_hash = AadhaarNumber::hash($digits);
+        $this->aadhaar_last4 = substr($digits, -4);
+    }
+
+    public function forgetFullAadhaar(): void
+    {
+        $this->aadhaar_no = null;
+        $this->aadhaar_no_hash = null;
     }
 
     public function customFieldEntity(): string
@@ -123,7 +143,13 @@ class Student extends Model implements HasCustomFieldValues, TenantOwnedModel
             'admission_no', 'admission_date', 'admitted_class_id', 'full_name', 'name_local', 'date_of_birth', 'gender',
             'blood_group', 'category', 'religion', 'community', 'mother_tongue', 'nationality', 'aadhaar_last4', 'apaar_id',
             'pen', 'state_student_id', 'is_rte', 'cwsn_type', 'is_minority', 'is_bpl', 'is_single_girl_child',
-            'photo_file_id', 'address', 'previous_school', 'status', 'custom_fields',
+            'photo_file_id', 'address', 'previous_school', 'status', 'custom_fields', 'aadhaar_no',
         ];
+    }
+
+    /** @return list<string> */
+    protected function auditedSensitiveFields(): array
+    {
+        return ['aadhaar_no'];
     }
 }

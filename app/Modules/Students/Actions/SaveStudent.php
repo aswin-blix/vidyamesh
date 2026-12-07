@@ -10,6 +10,7 @@ use App\Modules\Students\Models\StudentEnrollment;
 use App\Modules\Students\StudentsServiceProvider;
 use App\Platform\Files\FileStorage;
 use App\Platform\Files\Models\StoredFile;
+use App\Platform\Modules\Modules;
 use App\Platform\Sequences\Sequences;
 use App\Platform\Tenancy\Models\State;
 use Carbon\CarbonImmutable;
@@ -30,6 +31,7 @@ final class SaveStudent
     public function __construct(
         private readonly Sequences $sequences,
         private readonly FileStorage $files,
+        private readonly Modules $modules,
     ) {}
 
     /** @param  array<string, mixed>  $data  validated by AdmitStudentRequest */
@@ -50,6 +52,7 @@ final class SaveStudent
         }
 
         $student = new Student($this->attributes($data));
+        $this->aadhaar($student, $data);
         $student->admitted_class_id = $section->school_class_id;
         $student->fillCustomFields((array) ($data['custom_fields'] ?? []));
         $photo = $this->newPhoto($data, null, $userId);
@@ -80,6 +83,7 @@ final class SaveStudent
     public function update(Student $student, array $data, int $userId): Student
     {
         $student->fill($this->attributes($data));
+        $this->aadhaar($student, $data);
         if (isset($data['admission_no'])) {
             $student->admission_no = (string) $data['admission_no'];
             if ($student->isDirty('admission_no')) {
@@ -169,6 +173,29 @@ final class SaveStudent
         return $values === [] ? null : $values;
     }
 
+    /**
+     * The full Aadhaar number, where the school keeps it (decision 96). Typed whole, it is kept
+     * with its last four digits. Otherwise the last four digits are as typed, and a full number
+     * kept before stays only while they still match it: changing or clearing them forgets it.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function aadhaar(Student $student, array $data): void
+    {
+        $full = $data['aadhaar'] ?? null;
+        if ($full !== null) {
+            if (! $this->modules->enabled(StudentsServiceProvider::FULL_AADHAAR)) {
+                throw ValidationException::withMessages(['aadhaar' => __('students.aadhaar.not_kept')]);
+            }
+            $student->keepFullAadhaar((string) $full);
+
+            return;
+        }
+        if ($student->aadhaar_no_hash !== null && $student->isDirty('aadhaar_last4')) {
+            $student->forgetFullAadhaar();
+        }
+    }
+
     /** A typed number, or the series' next one that nobody has, taken inside the transaction. */
     private function admissionNumber(?string $typed): string
     {
@@ -232,7 +259,7 @@ final class SaveStudent
         try {
             return $save();
         } catch (PDOException $e) {
-            foreach (['students_admission_no_unique' => 'admission_no', 'students_apaar_unique' => 'apaar_id', 'students_pen_unique' => 'pen'] as $index => $field) {
+            foreach (['students_admission_no_unique' => 'admission_no', 'students_apaar_unique' => 'apaar_id', 'students_pen_unique' => 'pen', 'students_aadhaar_unique' => 'aadhaar'] as $index => $field) {
                 if (str_contains($e->getMessage(), $index)) {
                     throw ValidationException::withMessages([$field => __("students.taken.{$field}")]);
                 }

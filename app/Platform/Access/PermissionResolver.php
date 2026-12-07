@@ -49,6 +49,21 @@ final class PermissionResolver
         return $membership === null ? [] : $this->resolve($membership)['permissions'];
     }
 
+    /**
+     * What the person may give others in a role: what they hold, and what their own roles would
+     * give them in a module or part that is off here. Giving a role with such a permission grants
+     * nothing until it is switched on, and then nothing the giver would not hold too. What support
+     * may not do during a support session is never among them.
+     *
+     * @return list<string>
+     */
+    public function grantable(): array
+    {
+        $membership = $this->active->get();
+
+        return $membership === null ? [] : $this->resolve($membership, switchedOff: true)['permissions'];
+    }
+
     /** Whether any role the person holds here requires two-step sign-in. */
     public function requiresTwoFactor(): bool
     {
@@ -68,7 +83,7 @@ final class PermissionResolver
     }
 
     /** @return array{permissions: list<string>, two_factor: bool} */
-    private function resolve(Membership $membership): array
+    private function resolve(Membership $membership, bool $switchedOff = false): array
     {
         $context = $this->tenancy->current();
 
@@ -81,6 +96,10 @@ final class PermissionResolver
         // Support signed in as this person does not get what they must not do for them (decision 76).
         if ($context->isImpersonated()) {
             $resolved['permissions'] = array_values(array_diff($resolved['permissions'], $this->registry->blockedWhileImpersonating()));
+        }
+
+        if ($switchedOff) {
+            return $resolved;
         }
 
         $switched = $this->registry->switched();

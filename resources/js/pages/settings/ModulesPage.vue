@@ -4,21 +4,22 @@
 
         <LoadingState v-if="loading" :rows="4" />
         <ErrorState v-else-if="error" :message="error" @retry="load" />
-        <EmptyState v-else-if="!modules.length" icon="grid" :title="$t('modules.none')" />
+        <EmptyState v-else-if="!groups.length" icon="grid" :title="$t('modules.none')" />
 
         <ul v-else class="list-group">
-            <li v-for="module in modules" :key="module.key" class="list-group-item py-3">
+            <li v-for="module in groups" :key="module.key" class="list-group-item py-3">
                 <div class="d-flex flex-wrap align-items-start gap-3">
                     <div class="flex-grow-1">
-                        <h2 class="h6 mb-1">{{ name(module.key) }}</h2>
-                        <span v-if="module.on" class="badge text-bg-success">{{ $t('modules.on') }}</span>
+                        <h2 class="h6 mb-1">{{ module.kind === 'core' ? $t(`modules.core.${module.key}`) : name(module.key) }}</h2>
+                        <span v-if="module.kind === 'core'" class="badge text-bg-light border">{{ $t('modules.alwaysOn') }}</span>
+                        <span v-else-if="module.on" class="badge text-bg-success">{{ $t('modules.on') }}</span>
                         <span v-else-if="module.available" class="badge text-bg-light border">{{ $t('modules.off') }}</span>
                         <span v-else class="badge text-bg-light border text-body-secondary">{{ $t('modules.notInPlan') }}</span>
                         <small v-if="module.on && module.since" class="text-body-secondary ms-2">{{ $t('modules.since', { date: formatDateTime(module.since) }) }}</small>
                         <p v-if="module.requires.length" class="small text-body-secondary mb-0 mt-1">{{ $t('modules.requires', { modules: names(module.requires) }) }}</p>
                         <p v-if="module.works_with.length" class="small text-body-secondary mb-0">{{ $t('modules.worksWith', { modules: names(module.works_with) }) }}</p>
                     </div>
-                    <div v-can="'school.module.manage'">
+                    <div v-if="module.kind !== 'core'" v-can="'school.module.manage'">
                         <button v-if="module.on" type="button" class="btn btn-outline-danger btn-sm" :disabled="busy" @click="startSwitchOff(module)">
                             {{ $t('modules.switchOff') }}
                         </button>
@@ -30,7 +31,11 @@
 
                 <ul v-if="partsOf(module.key).length" class="list-unstyled ms-3 mt-3 mb-0 border-start ps-3">
                     <li v-for="part in partsOf(module.key)" :key="part.key" class="d-flex flex-wrap align-items-center gap-3 py-1">
-                        <span class="flex-grow-1">{{ name(part.key) }}</span>
+                        <span class="flex-grow-1">
+                            {{ name(part.key) }}
+                            <small v-if="$te(`modules.about.${part.key}`)" class="d-block text-body-secondary">{{ $t(`modules.about.${part.key}`) }}</small>
+                            <small v-if="part.on && part.since" class="d-block text-body-secondary">{{ $t('modules.since', { date: formatDateTime(part.since) }) }}</small>
+                        </span>
                         <span v-if="part.on" class="badge text-bg-success">{{ $t('modules.on') }}</span>
                         <span v-else-if="!part.available" class="badge text-bg-light border text-body-secondary">{{ $t('modules.notInPlan') }}</span>
                         <span v-can="'school.module.manage'">
@@ -102,8 +107,16 @@ export default {
         return { rows: [], loading: true, error: null, busy: false, review: null, reason: '', reasonError: null };
     },
     computed: {
-        modules() {
-            return this.rows.filter((row) => row.kind === 'module');
+        /**
+         * Optional modules, and core modules that have parts a school switches (shown always on,
+         * with their parts under them).
+         */
+        groups() {
+            const modules = this.rows.filter((row) => row.kind === 'module');
+            const core = [...new Set(this.rows.filter((row) => row.kind === 'part').map((row) => row.module))]
+                .filter((key) => !modules.some((m) => m.key === key))
+                .map((key) => ({ key, kind: 'core', on: true, available: true, since: null, requires: [], works_with: [] }));
+            return [...core, ...modules];
         },
         canSwitchOff() {
             return !!this.review && !this.review.needed_by.length && !this.review.blocks.length;

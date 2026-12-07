@@ -4,6 +4,7 @@ namespace App\Modules\Students\Http\Controllers;
 
 use App\Modules\Students\Actions\SaveMedical;
 use App\Modules\Students\Actions\SaveStudentDocument;
+use App\Modules\Students\Actions\ShowFullAadhaar;
 use App\Modules\Students\Http\Requests\MedicalRequest;
 use App\Modules\Students\Http\Requests\StudentDocumentRequest;
 use App\Modules\Students\Models\Student;
@@ -15,13 +16,22 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
-/** A student's medical details and documents (decision 95). */
+/** A student's medical details and documents (decision 95), and the full Aadhaar number (decision 96). */
 class StudentRecordsController
 {
     /** Shown only when asked for: every call is logged. */
     public function medical(string $student, SaveMedical $medical): JsonResponse
     {
         return response()->json(['data' => $this->presentMedical($medical->show($this->student($student)))]);
+    }
+
+    /** The full Aadhaar number (decision 96): every call is logged. */
+    public function aadhaar(string $student, ShowFullAadhaar $aadhaar): JsonResponse
+    {
+        $number = $aadhaar->show($this->student($student));
+        abort_if($number === null, 404);
+
+        return response()->json(['data' => ['aadhaar' => $number]]);
     }
 
     public function saveMedical(MedicalRequest $request, string $student, SaveMedical $medical): JsonResponse

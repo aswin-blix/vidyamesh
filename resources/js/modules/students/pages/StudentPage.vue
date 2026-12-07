@@ -67,7 +67,15 @@
                             <dl class="row mb-0">
                                 <template v-for="fact in personal" :key="fact.label">
                                     <dt class="col-sm-4">{{ fact.label }}</dt>
-                                    <dd class="col-sm-8">{{ fact.value || '—' }}</dd>
+                                    <dd v-if="fact.aadhaar" class="col-sm-8">
+                                        <span class="font-monospace">{{ fullAadhaar || fact.value }}</span>
+                                        <template v-if="student.aadhaar_full && canSeeFullAadhaar">
+                                            <button v-if="!fullAadhaar" type="button" class="btn btn-link btn-sm py-0" :disabled="aadhaarBusy" @click="showAadhaar">{{ $t('students.aadhaarShow') }}</button>
+                                            <button v-else type="button" class="btn btn-link btn-sm py-0" @click="fullAadhaar = null">{{ $t('students.aadhaarHide') }}</button>
+                                            <small class="d-block text-body-secondary">{{ $t('students.aadhaarLogged') }}</small>
+                                        </template>
+                                    </dd>
+                                    <dd v-else class="col-sm-8">{{ fact.value || '—' }}</dd>
                                 </template>
                             </dl>
                         </div>
@@ -106,7 +114,7 @@
 <script>
 import { errorMessage } from '@/api/client';
 import { fetchCustomFields } from '@/api/customFields';
-import { fetchStudent } from '@/api/students';
+import { fetchFullAadhaar, fetchStudent } from '@/api/students';
 import ErrorState from '@/components/feedback/ErrorState.vue';
 import LoadingState from '@/components/feedback/LoadingState.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
@@ -117,9 +125,10 @@ import EnrollmentCard from '../components/EnrollmentCard.vue';
 import MedicalCard from '../components/MedicalCard.vue';
 import { useSessionStore } from '@/stores/session';
 import { formatDate } from '@/utils/format';
+import { notifyError } from '@/utils/notify';
 import { FLAGS } from '../students';
 
-/** A student's page: the profile, this year's roll number, house, subjects and batches (decision 92), guardians and brothers and sisters (decision 94), medical details and documents (decision 95), and the class and section of every year (decision 90). */
+/** A student's page: the profile, this year's roll number, house, subjects and batches (decision 92), guardians and brothers and sisters (decision 94), medical details and documents (decision 95), the full Aadhaar number where the school keeps it (decision 96), and the class and section of every year (decision 90). */
 export default {
     name: 'StudentPage',
     components: { AppIcon, DocumentsCard, EnrollmentCard, ErrorState, LoadingState, MedicalCard, PageHeader, StudentFamilyCards },
@@ -127,7 +136,7 @@ export default {
         id: { type: String, required: true },
     },
     data() {
-        return { student: null, customFields: [], error: null };
+        return { student: null, customFields: [], error: null, fullAadhaar: null, aadhaarBusy: false };
     },
     computed: {
         canEdit() {
@@ -135,6 +144,9 @@ export default {
         },
         canSeeGuardians() {
             return useSessionStore().can('guardians.profile.view');
+        },
+        canSeeFullAadhaar() {
+            return useSessionStore().can('students.aadhaar.view_full');
         },
         canSeeMedical() {
             return useSessionStore().can('students.medical.view');
@@ -156,7 +168,7 @@ export default {
                 { label: this.$t('students.religion'), value: named('religions', s.religion) },
                 { label: this.$t('students.category'), value: named('categories', s.category) },
                 { label: this.$t('students.community'), value: s.community },
-                { label: this.$t('students.aadhaar'), value: s.aadhaar_last4 ? `XXXX-XXXX-${s.aadhaar_last4}` : null },
+                { label: this.$t('students.aadhaar'), value: s.aadhaar_last4 ? `XXXX-XXXX-${s.aadhaar_last4}` : '—', aadhaar: true },
                 { label: this.$t('students.apaar'), value: s.apaar_id },
                 { label: this.$t('students.pen'), value: s.pen },
                 { label: this.$t('students.stateStudentId'), value: s.state_student_id },
@@ -193,8 +205,20 @@ export default {
                 const [student, fields] = await Promise.all([fetchStudent(this.id), fetchCustomFields('student')]);
                 this.student = student;
                 this.customFields = fields;
+                this.fullAadhaar = null;
             } catch (error) {
                 this.error = errorMessage(error) || this.$t('errors.generic');
+            }
+        },
+        /** The whole number is fetched only when asked for; each showing is logged (decision 96). */
+        async showAadhaar() {
+            this.aadhaarBusy = true;
+            try {
+                this.fullAadhaar = await fetchFullAadhaar(this.id);
+            } catch (error) {
+                notifyError(errorMessage(error) || this.$t('errors.generic'));
+            } finally {
+                this.aadhaarBusy = false;
             }
         },
         shown(field, value) {

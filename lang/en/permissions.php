@@ -75,4 +75,5 @@ return [
     'students.medical.view' => 'See students\' medical details (each look is logged)',
     'students.medical.edit' => 'Change students\' medical details',
     'students.sensitive_field.view' => 'See and change students\' custom fields marked sensitive',
+    'students.aadhaar.view_full' => 'See students\' full Aadhaar numbers, where the school keeps them (each look is logged)',
 ];

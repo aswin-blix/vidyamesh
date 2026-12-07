@@ -33,6 +33,8 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->prefix('students')->nam
     // Medical details and documents (decision 95). Each showing of medical details is logged.
     Route::get('/{student}/medical', [StudentRecordsController::class, 'medical'])->middleware('can:students.medical.view')->name('medical.show');
     Route::put('/{student}/medical', [StudentRecordsController::class, 'saveMedical'])->middleware('can:students.medical.edit')->name('medical.update');
+    // The full Aadhaar number, where the school keeps it (decision 96). Each showing is logged.
+    Route::get('/{student}/aadhaar', [StudentRecordsController::class, 'aadhaar'])->middleware('can:students.aadhaar.view_full')->name('aadhaar.show');
     Route::get('/{student}/documents', [StudentRecordsController::class, 'documents'])->middleware('can:students.profile.view')->name('documents.index');
     Route::post('/{student}/documents', [StudentRecordsController::class, 'addDocument'])->middleware('can:students.profile.edit')->name('documents.store');
     Route::post('/documents/{document}/verify', [StudentRecordsController::class, 'verifyDocument'])->middleware('can:students.profile.edit')->name('documents.verify');

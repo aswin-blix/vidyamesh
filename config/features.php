@@ -24,9 +24,9 @@ return [
     // public verification page work without it.
     'documents' => (bool) env('FEATURE_DOCUMENTS', false),
 
-    // Settings → Modules, where a school switches its modules on and off (decision 80). Arrives
-    // with the first optional module; until then there is nothing to switch, and the list would be empty.
-    'modules' => (bool) env('FEATURE_MODULES', false),
+    // Settings → Modules, where a school switches its modules, and parts of modules, on and off
+    // (decision 80). On since the first part a school switches: the full Aadhaar number (decision 96).
+    'modules' => (bool) env('FEATURE_MODULES', true),
 
     // The academic year switcher. Arrives with academic years.
     'academic_year' => (bool) env('FEATURE_ACADEMIC_YEAR', false),
