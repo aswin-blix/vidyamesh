@@ -199,7 +199,7 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 - [x] Section transfer, withdrawal, strike-off, re-admission _(section transfer, decision 92; decision 106, part A: withdrawal and strike-off on a date for a reason, the enrollment closed, re-admission, and the history)_
 - [x] Transfer Certificate with serial numbers and cancellation _(decision 107, part B: asked for by the office, approved by the Principal, numbered and printed in English, Tamil or Hindi, cancelled with approval, the TC register; clearance checks come with Fees and Library)_
 - [x] Manual bulk promotion and year-end rollover wizard _(decision 108, part C: Year-end promotion, a section at a time, with the usual decision proposed and the exceptions changed; this year's enrollments marked and linked, never changed; taken back as a whole until the next year's records are used; the last class passes out)_
-- [ ] Admission and Withdrawal Register print
+- [x] Admission and Withdrawal Register print _(decision 109, part D: Students → Registers prints the Admission and Withdrawal Register and the TC register for a period, in English, Tamil or Hindi, from the school's templates; later changes as dated amendments; each printing audited)_
 
 **Exit criteria:** a 600-student Excel file imports with errors reported row by row and can be rolled back; a TC prints in English and Hindi; rollover creates next year's enrollments without touching history.
 

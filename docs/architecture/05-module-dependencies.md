@@ -107,7 +107,7 @@ The foundation lives in `app/Platform/<Area>`. Built so far: Tenancy, Identity, 
 |---|---|---|
 | School Setup | Foundation | Academic years, classes, legal entities |
 | Students | School Setup | A student is enrolled in a year, class, and section. Works with Staff (what a teacher teaches, decision 103) and Guardians (the parents of imported students, decision 104) |
-| Guardians | Students | Guardians are linked to students. Offers `StudentGuardians` for students another module adds (the student importer, decision 104) |
+| Guardians | Students | Guardians are linked to students. Offers `StudentGuardians` for students another module adds (the student importer, decision 104), parents' names for the TC (decision 107) and for the registers (`parentsOf`, decision 109) |
 | Staff | School Setup | Departments, sections they teach |
 | Accounting | School Setup | Books belong to a legal entity; campuses are cost centres |
 | Fees | Students, Guardians, Accounting | Demands are raised on students, paid by guardians, posted to the books |

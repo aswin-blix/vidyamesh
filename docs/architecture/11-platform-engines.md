@@ -169,6 +169,7 @@ DB::transaction(function () use ($receipt) {
 - The PDF is served through `GET /api/v1/documents/{id}/pdf` after the type's view permission.
 - A wrong document is cancelled with a reason (`Documents::cancel`); the verification page then says so. Nothing is deleted or changed. A type marked `cancelledByModule` (the TC, whose cancellation the Principal approves) is cancelled only through its module, never from `POST /api/v1/documents/{id}/cancel` (decision 107).
 - Filters provided: `inr` and `number_in` (Indian number format), `words` (rupees in words), `date` (DD/MM/YYYY), `mask_aadhaar`, `qr`, `image` (a file by ID). Aadhaar is printed only through `mask_aadhaar`. Amounts in words are in English and Hindi; Tamil waits for a native speaker to check the rules (decision 71). A module that prints a date in words (a date of birth on a TC) uses `DateInWords::say()`, in English and Hindi too (decision 107). Barcodes wait for the first document that needs one (decision 70).
+- A type marked `printout` (a register, decision 109) is drawn with `Documents::print($key, $data, $language, $rows, $filter)` from the school's template: it has only `document.date` (the day printed), no number, code, `generated_documents` row or kept file, and `generate()` refuses it. A module counts its lines first with `Documents::assertPrintable($rows)`: at most `documents.printout_max_rows` (2,000). Each printing is audited as `document.printed`.
 - Templates are managed under `documents.template.edit`; `documents.template.view` reads them.
 - Bulk generation (a merged PDF or a ZIP, as a batch with progress) waits for the first type issued in bulk, ID cards in Phase 2 (decision 71).
 - The settings screen is behind the `documents` flag, on since the first type, the transfer certificate (decision 107).
@@ -489,6 +490,7 @@ A model uses the `Auditable` trait and lists the fields to track, and which are 
 - Financial, academic, permission, and personal-data models are always tracked.
 - Sign-ins and failures stay in `login_events` (global identity data, decision 37) and are not copied into the audit log.
 - Recorded today: role and permission changes, approval requests, decisions, escalations and delegations, workflow edits, infected files, and the Super Admin console's organization, school and domain changes, and the start and end of each support session (in the platform log and the school's own; every entry made during one names the staff member as impersonator). Exports, views of sensitive data and settings changes are recorded when those features are built.
+- `AuditTrail::fieldChanges($subjectType, $ids, $fields)` reads back the changes to some fields of some records, oldest first, with the reason: the Admission and Withdrawal Register prints them as dated amendments (decision 109).
 - School admins search their own school's log by user, record, event and date (`GET /api/v1/audit-logs`, `audit.log.view`). A record's detail page shows its own history.
 
 ---

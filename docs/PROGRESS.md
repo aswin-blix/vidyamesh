@@ -12,7 +12,7 @@ _Last updated: 07/12/2026_
   3. `feat/setup-wizard` (M4 part D)
   4. `feat/import-export` (M4 part F)
   5. `feat/academic-structure` (Phase 2 M1, built: parts A to E)
-  6. `feat/students` (Phase 2 M2, parts A to E3, Phase 2 M3, parts A to D, Phase 2 M4, parts A and B, and Phase 2 M5, parts A to C; also the one-step presets of decision 91 and the CBSE plan of decision 93)
+  6. `feat/students` (Phase 2 M2, parts A to E3, Phase 2 M3, parts A to D, Phase 2 M4, parts A and B, and Phase 2 M5, parts A to D; also the one-step presets of decision 91 and the CBSE plan of decision 93)
   A change asked for in a Phase 1b review is made on its branch and carried forward into the later ones.
 - **Phase 1b exit criteria**, checked 06/12/2026:
   - **Sign-up to a configured, branded workspace:** sign-up, approval, profile, branding, legal entities, academic year and the setup wizard each have a browser journey. No single demo script runs them end to end. The product owner walks it at review.
@@ -22,10 +22,21 @@ _Last updated: 07/12/2026_
 - **Running it locally:** [docs/LOCAL_SETUP.md](LOCAL_SETUP.md), written 06/12/2026. A development database seeded before Phase 1b needs `php artisan migrate`, `php artisan access:sync` and `php artisan db:seed` to get academic years, classes and the calendar.
 - **Nothing is pushed.** All work is committed locally on the six branches above.
 - **Next:**
-  1. The product owner reviews Phase 1b and Phase 2 M1 against the plan, M2 parts A to E3, M3 parts A to D, M4 parts A and B, M5 parts A to C, the presets of decision 91 and the CBSE plan of decision 93.
+  1. The product owner reviews Phase 1b and Phase 2 M1 against the plan, M2 parts A to E3, M3 parts A to D, M4 parts A and B, M5 parts A to D, the presets of decision 91 and the CBSE plan of decision 93.
   2. Make any changes the reviews ask for, on the branch they concern, and carry them forward. The change to giving roles found in D2 (decision 96) belongs to the module switches; it is on `feat/students` and can be carried back to `feat/module-switches` if that branch is merged first.
-  3. Phase 2 M5 part D: the Admission and Withdrawal Register and the printed TC register, M5's last item. Settings → Approval workflows (the screen) can come with M5 (TC issue is a workflow) or with the first fee workflow.
-     Starting points for part D: who joined is `students` (admission_no, admission_date, admitted_class_id) with their first enrollment; who left and came back is `student_status_changes` (append-only, decisions 106 to 108, including passing out); the TC register's rows are `transfer_certificates` with status issued or cancelled. Print through the documents engine (`DocumentTypes::define`, a template per language, as the TC does), not a hand-built PDF. Part C waits on the product owner's go-ahead for D (report given 07/12/2026).
+  3. **Phase 2 is built** (M1 to M5). Next is the Phase 2 review, then Phase 4a (Fee Collection), the next phase in `docs/PLAN.md`. Settings → Approval workflows (the screen) comes with the first fee workflow unless the review asks for it sooner. Part D waits on the product owner's go-ahead for what follows (report given 07/12/2026).
+  4. For the product owner: a Tamil Nadu admission register and TC sample (document 19, item 23), to fit the default layouts to the state form.
+
+### Phase 2 M5 part D – the registers on paper (decision 109)
+- **Registers** (new, in the menu; Principal, Vice Principal and School Admin; also **Print the TC register** on the TC register): the **Admission and Withdrawal Register** of the students admitted in a period, and the **TC register** of the TCs issued in one. The current year is chosen to begin with; any dates can be given. English, Tamil or Hindi. Each downloads as a PDF.
+- **The Admission and Withdrawal Register:** one line per student, by admission number: the admission (date, class, previous school and its TC), name and regional name, parents and occupation, address, date of birth in figures and words, religion, category, community, mother tongue, EMIS; the leaving (date, class, reason, how they left) and the TC. Under **Remarks and amendments:** each leaving and return when there was more than one step, cancelled TCs with why, and every later change to the admission's details with its date, the value before and after, and the reason (a correction's reason is now kept with it). So a register entry is never silently overwritten on paper.
+- **The TC register:** each TC by number with the student, father, class left, dates, reason, where going, Issued or Cancelled (with when and why), and a column for who received it.
+- **Layouts:** general ones, A4 landscape, until a Tamil Nadu sample arrives (document 19, item 23); a school fits its own form in **Document templates**, where both registers now appear. They are drawn the same way as the TC, but are never numbered or kept and have no QR code.
+- **Each printing** is in the audit log (Register printed: which register, language, lines and period). A printing is refused in a support session, and above 2,000 lines (print a shorter period).
+- **Not yet:** address changes are not listed as amendments (the current address is printed); the class at a leaving is that year's class, so a student re-admitted into another class in the same year shows the later one. Noted in decision 109.
+- **M5 is built:** all four items in `docs/PLAN.md` are ticked; with M4 and M5, Phase 2's exit criteria are met (600-student import and rollback, a TC in English and Hindi, rollover without touching history).
+- **Tests:** Pest 516 passed (3 new; six tests listing role permissions updated). Larastan and Pint are clean. ESLint is clean. Translations: 2,615 keys in en, ta and hi. Initial JavaScript: 216.3 KB gzip. Playwright: 53 passed (1 new, `registers.spec.js`: Priya goes from the TC register to Registers, is asked for a missing date, prints 2026-27's Admission and Withdrawal Register in English and the TC register in Tamil). The default layouts were drawn and looked at in English and Tamil; column widths were changed so dates and Tamil headings fit.
+- **Development database:** `php artisan access:sync` (already run here).
 
 ### Phase 2 M5 part C – promotion into the next year (decision 108)
 - **Year-end promotion** (new, in the menu; Principal and School Admin) walks the year end in four steps: the next year (2027-28 is already planned in the demo), copying this year's sections, class subjects, batches and teachers into it, promoting each section, then opening the next year, making it current and closing this one.
