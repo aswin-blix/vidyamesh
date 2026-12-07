@@ -6,6 +6,7 @@ use App\Modules\Staff\Enums\Classification;
 use App\Modules\Staff\Enums\Gender;
 use App\Modules\Staff\Enums\StaffStatus;
 use App\Modules\Staff\Enums\StaffType;
+use App\Modules\Staff\Models\Scopes\NotCancelledStaff;
 use App\Platform\Audit\Concerns\Auditable;
 use App\Platform\CustomFields\Concerns\HasCustomFields;
 use App\Platform\CustomFields\Contracts\HasCustomFieldValues;
@@ -42,6 +43,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?CarbonImmutable $relieved_on
  * @property ?string $relieving_reason
  * @property StaffStatus $status
+ * @property ?CarbonImmutable $created_at
+ * @property ?CarbonImmutable $updated_at
  * @property ?int $photo_file_id
  * @property ?array{line?: ?string, city?: ?string, state?: ?string, pin_code?: ?string} $address
  * @property ?CarbonImmutable $police_verified_on
@@ -60,6 +63,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class Staff extends Model implements HasCustomFieldValues, TenantOwnedModel
 {
+    /** A cancelled record (decision 105) is left out of everything. */
+    protected static function booted(): void
+    {
+        static::addGlobalScope(new NotCancelledStaff);
+    }
+
     use Auditable;
     use BelongsToSchool;
     use HasCustomFields;
@@ -87,6 +96,8 @@ class Staff extends Model implements HasCustomFieldValues, TenantOwnedModel
             'relieved_on' => 'immutable_date',
             'police_verified_on' => 'immutable_date',
             'address' => 'array',
+            'created_at' => 'immutable_datetime',
+            'updated_at' => 'immutable_datetime',
             'pan' => 'encrypted',
             'bank_account_no' => 'encrypted',
         ];

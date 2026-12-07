@@ -24,6 +24,26 @@ return [
     'pin_code' => 'A PIN code has 6 digits and does not start with 0.',
     'filter_unknown' => 'Choose a filter from the list.',
     'aadhaar_last4' => 'Give the last four digits of the Aadhaar number.',
+    // Decision 105: staff from a spreadsheet.
+    'import' => [
+        'title' => 'Staff',
+        'not_future' => 'This date cannot be after today.',
+        'classification_dropped' => 'A classification is kept only for teaching staff: it is left out for this row.',
+        'code_invalid' => 'An employee number has letters, digits and / - _ . only.',
+        'same_as_row' => 'The same as row :row of this file.',
+        'aadhaar_invalid' => 'Give the last four digits of the Aadhaar number, or the whole 12-digit number: only the last four are kept.',
+        'same_mobile_as_row' => 'The same mobile number as row :row: check it is not the same person twice.',
+        'same_email_as_row' => 'The same email as row :row: check it is not the same person twice.',
+        'same_mobile_here' => ':name on the staff already has this mobile number: check it is not the same person.',
+        'same_email_here' => ':name on the staff already has this email: check it is not the same person.',
+        'columns' => [
+            'employee_code' => 'Employee number', 'full_name' => 'Full name', 'name_local' => 'Name in the regional language', 'gender' => 'Gender',
+            'date_of_birth' => 'Date of birth', 'mobile' => 'Mobile number', 'email' => 'Email', 'staff_type' => 'Teaching or not',
+            'classification' => 'Classification', 'designation' => 'Designation', 'department' => 'Department', 'joined_on' => 'Joined on',
+            'confirmed_on' => 'Confirmed on', 'police_verified_on' => 'Police verification', 'aadhaar' => 'Aadhaar', 'address_line' => 'Address',
+            'city' => 'Town or city', 'state' => 'State', 'pin_code' => 'PIN code',
+        ],
+    ],
     // Decision 103.
     'sign_in' => [
         'contact_needed' => 'Give :name a mobile number or email first: the sign-in uses it.',

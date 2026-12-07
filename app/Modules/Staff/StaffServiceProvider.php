@@ -3,6 +3,7 @@
 namespace App\Modules\Staff;
 
 use App\Modules\Staff\Contracts\TeachingScope;
+use App\Modules\Staff\Imports\StaffImporter;
 use App\Modules\Staff\Models\Department;
 use App\Modules\Staff\Models\Designation;
 use App\Modules\Staff\Models\Staff;
@@ -19,6 +20,8 @@ use App\Platform\CustomFields\CustomFieldEntity;
 use App\Platform\CustomFields\CustomFields;
 use App\Platform\Files\FileCategories;
 use App\Platform\Files\FileCategory;
+use App\Platform\Imports\ImporterDefinition;
+use App\Platform\Imports\Importers;
 use App\Platform\Modules\ModuleServiceProvider;
 use App\Platform\Search\Search;
 use App\Platform\Search\SearchSource;
@@ -51,6 +54,8 @@ class StaffServiceProvider extends ModuleServiceProvider
         CustomFields::entity(new CustomFieldEntity('staff', Staff::class, 'staff.title', 'staff.profile.view', 'staff.profile.edit', 'staff.sensitive_field.view'));
         // What the signed-in teacher teaches, for Students and Guardians (decision 103). Staff is core: always on.
         $this->contract(TeachingScope::class, StaffTeachingScope::class, whenOff: StaffTeachingScope::class);
+        // Staff from a spreadsheet (decision 105).
+        Importers::define(new ImporterDefinition('staff', 'staff.import.title', StaffImporter::class, 'staff.profile.create'));
         Search::define(new SearchSource('staff', ['staff.profile.view', 'staff.directory.view'], StaffSearch::class, order: 30));
         AuditSubjects::register('staff', Staff::class);
         AuditSubjects::register('department', Department::class);
