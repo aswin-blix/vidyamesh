@@ -21,7 +21,7 @@ Each engine lives in its own folder under `app/Platform/<Engine>/` (one Laravel 
 | Parent service requests | 11 | Design |
 | Batch runs | 12 | Design |
 | Plans and features | 13 | Built, Phase 1b M3 part B (decision 73) |
-| Module switches | 14 | Built, Phase 1b M5 (decision 80). **Settings → Modules** behind the `modules` switch until the first optional module |
+| Module switches | 14 | Built, Phase 1b M5 (decision 80). **Settings → Modules** is on since the first part a school switches, the full Aadhaar number (decision 96) |
 
 Two switches decide whether a feature is on (Section 13): `config/features.php` says whether it is built yet (decision 52), and the organization's plan says whether it is included (decision 73). Section 14 adds a third, the school's own choice, and one place that enforces all three for a whole module (decision 80, Phase 1b M5).
 
@@ -568,9 +568,11 @@ $limit = $plan->limit('vehicles');   // null when there is none
 
 **Built (part D):** switching off and the API. `Modules::review()` gives what is on and needs the module, the blocks and the warnings; the platform blocks on the module's approvals still waiting, and a module adds its own with `switchOffCheck(Class::class)` (a `SwitchOffCheck` returning `SwitchOffFinding`s). `switchOff` is refused while anything blocks; `switchOnWithRequirements` switches on what is missing, nearest first, in one transaction. API under `/api/v1/school/modules` (`school.module.view`, `school.module.manage`, school addresses only): the list (on, available in the plan, since when, requires, works with, missing, needed by), `GET {key}/review`, `POST {key}/on` (`with_requirements`), `POST {key}/off` (`reason` required). A refusal answers 422 with `code` and the `modules` in the way, which the screen names. The answer of `Modules` is kept per tenant context, so nothing carries over between requests or jobs.
 
-**Built (part E):** **Settings → Modules** (`resources/js/pages/settings/ModulesPage.vue`): each module with its parts, on or off or not in the plan, since when, what it needs and works with; switching on offers what it needs; switching off shows the review, refuses while anything blocks and asks for a reason. It sits behind the `modules` build switch, off until the first optional module. The switch-off suite (`tests/Feature/Modules/SwitchOffSuiteTest.php`) runs over every optional module in the registry: off, none of its permissions is held, every route answers `module_off`, no engine definition is usable and its scheduled work visits no school; on, all of them are back. It was checked by hand that the suite fails when a route escapes the gate.
+**Built (part E):** **Settings → Modules** (`resources/js/pages/settings/ModulesPage.vue`): each module with its parts, on or off or not in the plan, since when, what it needs and works with; switching on offers what it needs; switching off shows the review, refuses while anything blocks and asks for a reason. It sat behind the `modules` build switch until the first part a school switches, the full Aadhaar number (decision 96), which turned it on. A core module that has parts (Students) is listed as always on, with its parts under it. The switch-off suite (`tests/Feature/Modules/SwitchOffSuiteTest.php`) runs over every optional module in the registry: off, none of its permissions is held, every route answers `module_off`, no engine definition is usable and its scheduled work visits no school; on, all of them are back. It was checked by hand that the suite fails when a route escapes the gate.
 
-**Waiting:** the browser journey for Settings → Modules, with the first optional module, when the `modules` switch is turned on.
+**Browser journey (decision 96):** `tests/e2e/full-aadhaar.spec.js`: the School Admin switches the full Aadhaar number on, keeps and shows a student's number, and switches it off for a reason, after which the number is no longer offered. The journey for an optional module (its menu item goes and its address is refused) comes with the first one.
+
+**Giving roles (decision 96):** the rule that nobody gives what they do not hold counts what the giver's own roles hold, including permissions of a module or part that is off here (`PermissionResolver::grantable()`). Otherwise a role with a permission of a module that is off could not be given by anyone.
 
 **For:** letting each school use only the modules it needs. The plan says what a school may use (Section 13); the school's own administrator then switches off what it does not want. A module that is off is off everywhere: screens, API, messages, documents, scheduled work.
 
@@ -661,8 +663,8 @@ The school's choice is a new school table, `school_feature_periods`: one row for
 
 - **Architecture tests:** every folder under `app/Modules` has a manifest; no module route exists outside `routes()`; no module calls `Event::listen` or the scheduler directly; a module uses another module's classes only if the manifest lists it, and then only its contracts and events. This last rule is the dependency check document 05 has been waiting for.
 - **One switch-off suite for all modules.** For each optional module in turn: switch it off, then check that every one of its routes is refused, none of its permissions is in `/me`, none of its definitions is in any engine list, its jobs and scheduled work do nothing, and nothing it `works_with` breaks; switch it on and check everything is back. The suite reads the registry, so a new module is covered the day it is added, with no new test.
-- **One browser journey:** the School Admin switches a module off, its menu item goes, its address is refused, and it returns when switched on.
-- Until the first optional module exists (Phase 2), the suite runs against a test-only module, as the isolation tests do with their test-only tables, and **Settings → Modules** stays behind a `modules` build switch, because an empty list is a dead page (rule 2).
+- **Browser journeys:** the School Admin switches a part on and off (the full Aadhaar number, built, decision 96); with the first optional module, a module is switched off, its menu item goes, its address is refused, and it returns when switched on.
+- Until the first optional module exists (Phase 2), the suite runs against a test-only module, as the isolation tests do with their test-only tables, and **Settings → Modules** stayed behind a `modules` build switch, because an empty list is a dead page (rule 2), until the full Aadhaar number gave it a part to switch (decision 96).
 
 ### 14.8 What changes in code that exists
 

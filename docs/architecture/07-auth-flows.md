@@ -176,7 +176,7 @@ sequenceDiagram
     A->>L: Record end in both logs
 ```
 
-During a session these are refused on the server: changing the password or 2FA, signing out devices, switching membership or school (the session stays in its one membership), approving or rejecting anything, and seeing sensitive custom fields (where an Aadhaar number is kept). A permission declared with `'impersonation' => false` in a module's `permissions.php` is not held during a session; modules that collect or refund money, export personal data or show unmasked identifiers declare theirs that way when they are built. The account page hides the person's sign-in settings during a session.
+During a session these are refused on the server: changing the password or 2FA, signing out devices, switching membership or school (the session stays in its one membership), approving or rejecting anything, seeing sensitive custom fields, and seeing a student's full Aadhaar number (decision 96). A permission declared with `'impersonation' => false` in a module's `permissions.php` is not held during a session; modules that collect or refund money, export personal data or show unmasked identifiers declare theirs that way when they are built. The account page hides the person's sign-in settings during a session.
 
 Sessions are rows in `impersonations` (a school-level table the application role can only read), written only by `app/Platform/Identity/Store/Impersonations`. School Admin and Principal (`access.impersonation.view`) see **Support sessions**: who, as whom, why, when and how it ended. The console's **Support sessions** page lists the latest 50 across all schools, with **End now** for running ones. Web only: the mobile app cannot be impersonated.
 

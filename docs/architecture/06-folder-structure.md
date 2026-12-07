@@ -74,8 +74,10 @@ app/
 │
 ├── Modules/                     One folder per business module. Built: SchoolSetup (profile, branding, legal
 │                                entities and bank accounts, academic years and structure, calendar, decisions 78-89),
-│                                Students (profile, admission and class lists, decisions 90 and 92), Guardians (guardians, links,
-│                                siblings and the family view, decision 94). Planned: Staff, Attendance, Fees, Accounting,
+│                                Students (profile, admission, class lists, medical details and documents, decisions 90-95;
+│                                plan_features.php declares its part full_aadhaar and Support/AadhaarNumber checks the
+│                                number, decision 96), Guardians (guardians, links, siblings, the family view and pickup
+│                                persons, decisions 94 and 95). Planned: Staff, Attendance, Fees, Accounting,
 │                                Communication, Academics, Homework, Examinations, Admissions, Transport,
 │                                Hostel, Library, Inventory, Payroll, FrontOffice, PrePrimary, Reports, Website
 │

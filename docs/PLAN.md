@@ -160,10 +160,10 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 
 ### M5 – Module switches _(decision 80, confirmed 05/12/2026. Built before M4 part C, so everything school setup still adds is declared the new way)_
 - [x] Module manifests and registry (core or optional, requires, works with); each optional module is a plan flag _(part A)_
-- [x] The school's own choice (`school_feature_periods`; everything optional starts off) and **Settings → Modules**, behind the `modules` switch until the first optional module _(parts A and E)_
+- [x] The school's own choice (`school_feature_periods`; everything optional starts off) and **Settings → Modules** _(parts A and E; the `modules` switch is on since the first part a school switches, the full Aadhaar number, decision 96)_
 - [x] Enforcement by ownership: permissions, routes _(part A)_, engine definitions _(part B)_, scheduled work, queued jobs, listeners, contracts between modules _(part C)_
 - [x] Switching on and off: requirements offered together, blocks and warnings, frozen data _(part D, with the API)_
-- [ ] Architecture tests, the switch-off suite over every optional module, and a browser journey _(tests and suite done in parts C and E; the browser journey comes with the first optional module, when the `modules` switch is turned on: before then the screen has nothing to show)_
+- [x] Architecture tests, the switch-off suite over every optional module, and a browser journey _(tests and suite done in parts C and E; the browser journey switches the full Aadhaar number on and off (decision 96). An optional module's own journey, with its menu item and address closing, comes with the first optional module)_
 
 **Exit criteria:** the demo script shows sign-up to a configured, branded workspace; an impersonation session appears in the audit log; a templated PDF with Hindi text prints correctly.
 
@@ -176,12 +176,12 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 ### M1 – Academic structure _(decision 85: parts A to E)_
 - [x] Academic years and terms; classes, sections (shift, medium), streams, houses, batches, rooms _(academic years and terms built in Phase 1b, decision 81; classes, streams, shifts, houses and rooms in part A, sections in part B (decision 86), batches in part D (decision 88); who is in each batch with enrollments, M2 part B (decision 92))_
 - [x] Subjects, class-subject mapping, language and elective groups _(decision 87, part C; each student's own choice with enrollments, M2 part B, decision 92)_
-- [x] School calendar: holidays and working days _(decision 89, part E: weekly offs, holidays, extra working days, events and sudden closures for the school or some classes, and the working days of the year and each term; telling parents of a closure comes with guardians, M2)_
+- [x] School calendar: holidays and working days _(decision 89, part E: weekly offs, holidays, extra working days, events and sudden closures for the school or some classes, and the working days of the year and each term; telling parents of a closure waits for an SMS or WhatsApp provider, decision 96)_
 - _Addition (decision 91, asked for 06/12/2026): one-step presets beside "Add the usual classes": the usual streams, houses and subjects, a numbered run of rooms, and the holidays of the same date every year._
 - _Addition (decision 93, asked for 06/12/2026): a ready-made CBSE plan of every class's subjects, for a school with no earlier year to copy from._
 
 ### M2 – Students and guardians _(decision 90: parts A to E)_
-- [x] Student profile with custom fields, documents, medical (encrypted) _(part A: the profile, photo and custom fields; part D1, decision 95: documents, and medical details encrypted with each showing logged)_
+- [x] Student profile with custom fields, documents, medical (encrypted) _(part A: the profile, photo and custom fields; part D1, decision 95: documents, and medical details encrypted with each showing logged; part D2, decision 96: the full Aadhaar number where the school switches it on)_
 - [x] Enrollment per academic year; admission number; per-student subject selection _(part A: admission into a section of a year, the admission number series and Settings → Number series; part B (decision 92): roll numbers, houses, each student's subject choices, batch members, moving section and the history, on Class lists and the student's page)_
 - [x] Guardians, siblings, family view, authorized pickup _(part C, decision 94: guardians for the whole organization, their links to students, matching by mobile number, brothers and sisters, the family view; part D1, decision 95: authorized pickup persons with photos)_
 - [ ] Search and filters; bulk update

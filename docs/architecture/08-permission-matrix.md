@@ -29,14 +29,14 @@ Updated 06/12/2026 to match decisions 43–47, 56, 63, 64, 72, 78–81, 85, 89 a
 
 ## 3. Sensitive permissions
 
-These are never included in a role by implication. Each is a separate permission, granted explicitly, and every use is written to the audit log. A permission is marked `'sensitive' => true` in its `permissions.php`, and the role editor shows the mark. Of the list below, `access.role.manage`, `access.impersonation.view`, `data.export.personal`, `school.bank_account.manage`, `students.sensitive_field.view`, `students.medical.view` and `students.medical.edit` exist today; `platform.organization.manage`, `platform.subscription.manage`, `platform.signup.approve` and `platform.impersonation.start` (Section 9) are also marked sensitive. Every role change and every console change is written to the audit log with old and new values; each showing of a student's medical details is logged as `student_medical.viewed` (decision 95); other sensitive permissions change records, and each change is already logged.
+These are never included in a role by implication. Each is a separate permission, granted explicitly, and every use is written to the audit log. A permission is marked `'sensitive' => true` in its `permissions.php`, and the role editor shows the mark. Of the list below, `access.role.manage`, `access.impersonation.view`, `data.export.personal`, `school.bank_account.manage`, `students.sensitive_field.view`, `students.medical.view`, `students.medical.edit` and `students.aadhaar.view_full` exist today; `platform.organization.manage`, `platform.subscription.manage`, `platform.signup.approve` and `platform.impersonation.start` (Section 9) are also marked sensitive. Every role change and every console change is written to the audit log with old and new values; each showing of a student's medical details is logged as `student_medical.viewed` (decision 95), and of a full Aadhaar number as `student.aadhaar_viewed` (decision 96); other sensitive permissions change records, and each change is already logged.
 
 | Permission | Default holders |
 |---|---|
 | `students.medical.view` / `.edit` | Nurse, Principal (decision 95; the Nurse reaches a student's page with her basic view, part E); Class Teacher sees allergies and emergency contact only (M3) |
 | `students.counselling.view` / `.edit` | Counselor only |
 | `students.discipline.view` / `.edit` | Principal, Vice Principal, Academic Coordinator |
-| `students.aadhaar.view_full` | School Admin |
+| `students.aadhaar.view_full` | School Admin: only where the school keeps the full number (the part `full_aadhaar`, decision 96); each showing logged |
 | `students.sensitive_field.view` | Principal, School Admin: students' custom fields marked sensitive (decision 90) |
 | `staff.salary.view` | HR Manager, Accountant, Principal |
 | `staff.bank.view` | HR Manager, Accountant |
