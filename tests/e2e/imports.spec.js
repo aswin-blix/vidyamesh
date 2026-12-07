@@ -53,3 +53,38 @@ test('the school admin imports three students with their fathers, sees the row t
     await page.getByRole('combobox', { name: 'Search for a student or guardian' }).fill('Sanjana Prabhu');
     await expect(page.getByText('Nothing found for “Sanjana Prabhu”.')).toBeVisible();
 });
+
+const STAFF_CSV = [
+    'Emp No,Name,Sex,Mobile No,Type,Cadre,Post,Dept,DOJ',
+    'OLD/T/41,G. Saraswathi,F,9884022001,Teaching,PRT,PRT,Pre-primary,01/06/2016',
+    'OLD/S/42,P. Velu,M,9884022002,Non-teaching,,Driver,Transport,15/06/2019',
+].join('\n');
+
+/*
+| Staff from a CSV (decision 105), taken back at the end. Employee numbers are typed, so the
+| school's series is not moved on (the staff journey expects its next number).
+*/
+test('the school admin imports two staff into their departments and takes the import back', async ({ page }) => {
+    await signInWithPassword(page, 'sri-vidya-chennai', 'priya@srividya.example');
+    await page.getByRole('complementary', { name: 'Main menu' }).getByRole('link', { name: 'Import data' }).click();
+
+    await page.getByRole('region', { name: 'Staff', exact: true }).getByRole('button', { name: 'Import a file' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.locator('input[type=file]').setInputFiles({ name: 'staff.csv', mimeType: 'text/csv', buffer: Buffer.from(STAFF_CSV) });
+    await dialog.getByRole('button', { name: 'Upload and read' }).click();
+
+    await expect(page.getByRole('combobox', { name: 'What “Post” is' })).toHaveValue('designation');
+    await page.getByRole('button', { name: 'Check every row' }).click();
+    await page.getByRole('button', { name: 'Import 2 rows' }).click();
+    await expect(page.getByText(/^2 imported on /)).toBeVisible();
+
+    await page.getByRole('complementary', { name: 'Main menu' }).getByRole('link', { name: 'Staff', exact: true }).click();
+    await page.getByRole('searchbox', { name: 'Search', exact: true }).fill('Saraswathi');
+    await expect(page.getByRole('row').nth(1)).toContainText('PRT');
+    await expect(page.getByRole('row').nth(1)).toContainText('Pre-primary');
+
+    await page.goBack();
+    await page.getByRole('button', { name: 'Take this import back' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Take this import back' }).click();
+    await expect(page.getByText(/^Taken back on /)).toBeVisible();
+});
