@@ -83,6 +83,7 @@ return [
     'staff.profile.relieve' => 'Relieve staff when they leave',
     'staff.directory.view' => 'See the staff directory: names, designations, departments, photos and mobile numbers',
     'staff.department.manage' => 'Add and change departments and designations',
+    'staff.bank.view' => 'See and change staff PAN and bank accounts (each look is logged)',
     'staff.sensitive_field.view' => 'See and change staff custom fields marked sensitive',
     'students.aadhaar.view_full' => 'See students\' full Aadhaar numbers, where the school keeps them (each look is logged)',
 ];

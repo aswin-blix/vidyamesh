@@ -23,6 +23,20 @@ return [
     'confirmed_after_joining' => 'The confirmation date cannot be before the joining date.',
     'pin_code' => 'A PIN code has 6 digits and does not start with 0.',
     'filter_unknown' => 'Choose a filter from the list.',
+    'aadhaar_last4' => 'Give the last four digits of the Aadhaar number.',
+    // Decision 101.
+    'records' => [
+        'file_invalid' => 'Upload the file again: it was not found or is not a staff document.',
+        'removed' => 'This was removed. It no longer changes.',
+        'reason_needed' => 'Say why it is removed.',
+    ],
+    'financial' => [
+        'ifsc_needed' => 'Give the IFSC of the account\'s branch.',
+        'pan_taken' => 'Another member of staff already has this PAN.',
+        'pan_invalid' => 'A PAN has five letters, four digits and a letter, such as ABCDE1234F.',
+        'account_invalid' => 'An account number has 9 to 18 digits.',
+        'ifsc_invalid' => 'An IFSC has 11 characters, such as SBIN0001234.',
+    ],
     'lists' => [
         'archived' => 'This is archived. Bring it back to change it.',
         'taken' => '“:name” is already in the list.',

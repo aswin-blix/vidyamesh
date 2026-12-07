@@ -2,6 +2,7 @@
 
 use App\Modules\Staff\Http\Controllers\StaffController;
 use App\Modules\Staff\Http\Controllers\StaffListController;
+use App\Modules\Staff\Http\Controllers\StaffRecordsController;
 use App\Modules\Staff\Models\Staff;
 use Illuminate\Support\Facades\Route;
 
@@ -28,6 +29,16 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function () {
         Route::get('/', [StaffController::class, 'index'])->can('viewAny', Staff::class)->name('index');
         Route::get('/choices', [StaffController::class, 'choices'])->can('viewAny', Staff::class)->name('choices');
         Route::post('/', [StaffController::class, 'store'])->middleware('can:staff.profile.create')->name('store');
+        // Qualifications and documents (decision 101), before `/{staff}` takes these words.
+        Route::post('/{kind}/{record}/verify', [StaffRecordsController::class, 'verify'])->whereIn('kind', ['qualifications', 'documents'])->middleware('can:staff.profile.edit')->name('records.verify');
+        Route::post('/{kind}/{record}/remove', [StaffRecordsController::class, 'remove'])->whereIn('kind', ['qualifications', 'documents'])->middleware('can:staff.profile.edit')->name('records.remove');
+        Route::get('/{staff}/records', [StaffRecordsController::class, 'index'])->middleware('can:staff.profile.view')->name('records.index');
+        Route::post('/{staff}/qualifications', [StaffRecordsController::class, 'addQualification'])->middleware('can:staff.profile.edit')->name('qualifications.store');
+        Route::post('/{staff}/documents', [StaffRecordsController::class, 'addDocument'])->middleware('can:staff.profile.edit')->name('documents.store');
+        // PAN and bank account: shown whole only on request, each showing logged; changed with the password.
+        Route::get('/{staff}/financial', [StaffRecordsController::class, 'financial'])->middleware('can:staff.bank.view')->name('financial.show');
+        Route::put('/{staff}/financial', [StaffRecordsController::class, 'saveFinancial'])->middleware('can:staff.bank.view')->name('financial.update');
+
         Route::get('/{staff}', [StaffController::class, 'show'])->can('viewAny', Staff::class)->name('show');
         Route::put('/{staff}', [StaffController::class, 'update'])->middleware('can:staff.profile.edit')->name('update');
         Route::post('/{staff}/relieve', [StaffController::class, 'relieve'])->middleware('can:staff.profile.relieve')->name('relieve');

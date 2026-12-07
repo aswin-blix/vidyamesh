@@ -7,3 +7,7 @@ export const CLASSIFICATIONS = ['ntt', 'prt', 'tgt', 'pgt', 'other'];
 export function formatMobile(mobile) {
     return mobile ? `${mobile.slice(0, 3)} ${mobile.slice(3, 8)} ${mobile.slice(8)}` : '';
 }
+
+/** Decision 101. */
+export const QUALIFICATION_KINDS = ['degree', 'teaching_eligibility', 'training'];
+export const DOCUMENT_KINDS = ['appointment_letter', 'experience_certificate', 'relieving_letter', 'id_proof', 'address_proof', 'police_verification', 'medical_fitness', 'other'];

@@ -44,6 +44,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property StaffStatus $status
  * @property ?int $photo_file_id
  * @property ?array{line?: ?string, city?: ?string, state?: ?string, pin_code?: ?string} $address
+ * @property ?CarbonImmutable $police_verified_on
+ * @property ?string $aadhaar_last4
+ * @property ?string $pan encrypted (decision 101)
+ * @property ?string $pan_last4
+ * @property ?string $pan_hash
+ * @property ?string $bank_account_no encrypted
+ * @property ?string $bank_account_last4
+ * @property ?string $bank_ifsc
+ * @property ?string $bank_name
  * @property-read ?Department $department
  * @property-read ?Designation $designation
  * @property-read ?Staff $reportsTo
@@ -58,7 +67,12 @@ class Staff extends Model implements HasCustomFieldValues, TenantOwnedModel
 
     protected $table = 'staff';
 
-    protected $guarded = ['id', 'ulid', 'organization_id', 'school_id', 'status', 'relieved_on', 'relieving_reason', 'custom_fields'];
+    /** PAN and bank details are set only through setFinancial() (decision 101). */
+    public const FINANCIAL = ['pan', 'pan_last4', 'pan_hash', 'bank_account_no', 'bank_account_last4', 'bank_ifsc', 'bank_name'];
+
+    protected $guarded = ['id', 'ulid', 'organization_id', 'school_id', 'status', 'relieved_on', 'relieving_reason', 'custom_fields', ...self::FINANCIAL];
+
+    protected $hidden = ['pan', 'pan_hash', 'bank_account_no'];
 
     protected function casts(): array
     {
@@ -71,7 +85,10 @@ class Staff extends Model implements HasCustomFieldValues, TenantOwnedModel
             'joined_on' => 'immutable_date',
             'confirmed_on' => 'immutable_date',
             'relieved_on' => 'immutable_date',
+            'police_verified_on' => 'immutable_date',
             'address' => 'array',
+            'pan' => 'encrypted',
+            'bank_account_no' => 'encrypted',
         ];
     }
 
@@ -124,7 +141,25 @@ class Staff extends Model implements HasCustomFieldValues, TenantOwnedModel
         return [
             'employee_code', 'full_name', 'name_local', 'gender', 'date_of_birth', 'mobile', 'email', 'staff_type', 'classification',
             'department_id', 'designation_id', 'reports_to_staff_id', 'joined_on', 'confirmed_on', 'relieved_on', 'relieving_reason',
-            'status', 'photo_file_id', 'address', 'custom_fields',
+            'status', 'photo_file_id', 'address', 'custom_fields', 'police_verified_on', 'aadhaar_last4', 'pan', 'bank_account_no', 'bank_ifsc', 'bank_name',
         ];
+    }
+
+    /** @return list<string> logged as changed, with the values hidden */
+    protected function auditedSensitiveFields(): array
+    {
+        return ['pan', 'bank_account_no'];
+    }
+
+    /** PAN and bank account, each with what shows it masked, and PAN's keyed hash (unique in the school). */
+    public function setFinancial(?string $pan, ?string $account, ?string $ifsc, ?string $bank): void
+    {
+        $this->pan = $pan;
+        $this->pan_last4 = $pan === null ? null : substr($pan, -4);
+        $this->pan_hash = $pan === null ? null : hash_hmac('sha256', "pan:{$pan}", (string) config('app.key'));
+        $this->bank_account_no = $account;
+        $this->bank_account_last4 = $account === null ? null : substr($account, -4);
+        $this->bank_ifsc = $account === null ? null : $ifsc;
+        $this->bank_name = $account === null ? null : $bank;
     }
 }

@@ -36,6 +36,9 @@
                     <SelectField v-model="filters.type" :label="$t('staff.type')" :options="typeOptions" @update:model-value="reload" />
                 </div>
                 <div v-if="whole" class="vm-filter">
+                    <SelectField v-model="filters.compliance" :label="$t('staff.compliance.label')" :options="complianceOptions" @update:model-value="reload" />
+                </div>
+                <div v-if="whole" class="vm-filter">
                     <SelectField v-model="filters.status" :label="$t('staff.status')" :options="statusOptions" @update:model-value="reload" />
                 </div>
             </template>
@@ -85,7 +88,7 @@ export default {
     name: 'StaffListPage',
     components: { DataTable, EmptyState, ErrorState, PageHeader, SelectField },
     data() {
-        return { choices: null, search: '', filters: { department: '', designation: '', type: '', status: 'active' }, rows: [], total: 0, page: 1, loading: false, error: null, timer: null };
+        return { choices: null, search: '', filters: { department: '', designation: '', type: '', compliance: '', status: 'active' }, rows: [], total: 0, page: 1, loading: false, error: null, timer: null };
     },
     computed: {
         whole() {
@@ -95,7 +98,7 @@ export default {
             return useSessionStore().can('staff.profile.create');
         },
         filtered() {
-            return !!this.search || !!this.filters.department || !!this.filters.designation || !!this.filters.type;
+            return !!this.search || !!this.filters.department || !!this.filters.designation || !!this.filters.type || !!this.filters.compliance;
         },
         columns() {
             return [
@@ -110,6 +113,10 @@ export default {
         },
         typeOptions() {
             return [{ value: '', label: this.$t('staff.any') }, ...['teaching', 'non_teaching'].map((t) => ({ value: t, label: this.$t(`staff.types.${t}`) }))];
+        },
+        /** Decision 101: who still needs police verification, or has a document expired or running out. */
+        complianceOptions() {
+            return [{ value: '', label: this.$t('staff.any') }, ...['police', 'documents'].map((c) => ({ value: c, label: this.$t(`staff.compliance.${c}`) }))];
         },
         statusOptions() {
             return [
@@ -144,7 +151,10 @@ export default {
             this.error = null;
             try {
                 const params = Object.fromEntries(Object.entries({ ...this.filters, search: this.search, page: this.page }).filter(([, v]) => v !== ''));
-                if (!this.whole) delete params.status;
+                if (!this.whole) {
+                    delete params.status;
+                    delete params.compliance;
+                }
                 const result = await fetchStaff(params);
                 this.rows = result.data;
                 this.total = result.meta.total;

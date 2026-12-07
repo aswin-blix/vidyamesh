@@ -10,6 +10,7 @@ use App\Modules\Staff\Http\Requests\StaffRequest;
 use App\Modules\Staff\Models\Department;
 use App\Modules\Staff\Models\Designation;
 use App\Modules\Staff\Models\Staff;
+use App\Modules\Staff\Models\StaffDocument;
 use App\Platform\Files\FileStorage;
 use App\Platform\Tenancy\Models\State;
 use Illuminate\Http\JsonResponse;
@@ -38,6 +39,10 @@ class StaffController
             ->when($request->filled('department'), fn ($q) => $q->whereIn('department_id', Department::query()->where('ulid', (string) $request->query('department'))->select('id')))
             ->when($request->filled('designation'), fn ($q) => $q->whereIn('designation_id', Designation::query()->where('ulid', (string) $request->query('designation'))->select('id')))
             ->when($request->filled('type'), fn ($q) => $q->where('staff_type', (string) $request->query('type')))
+            // Decision 101: who still needs police verification, or has a document expired or running out.
+            ->when($whole && $request->query('compliance') === 'police', fn ($q) => $q->whereNull('police_verified_on'))
+            ->when($whole && $request->query('compliance') === 'documents', fn ($q) => $q->whereIn('id', StaffDocument::query()->whereNull('removed_at')
+                ->whereNotNull('expires_on')->where('expires_on', '<=', now('Asia/Kolkata')->addDays(StaffRecordsController::EXPIRING_DAYS)->toDateString())->select('staff_id')))
             ->when($search !== '', function ($q) use ($search, $digits) {
                 $escaped = addcslashes($search, '%_\\');
                 $q->where(fn ($q) => $q->whereLike('full_name', "%{$escaped}%")->orWhereLike('name_local', "%{$escaped}%")
@@ -169,6 +174,10 @@ class StaffController
             'relieving_reason' => $s->relieving_reason,
             'status' => $s->status->value,
             'address' => $s->address === null ? null : [...$s->address, 'state_name' => $state],
+            'police_verified_on' => $s->police_verified_on?->toDateString(),
+            'aadhaar_last4' => $s->aadhaar_last4,
+            // PAN and bank account, masked, for those who may see them (decision 101).
+            'financial' => request()->user()?->can('staff.bank.view') ? StaffRecordsController::maskedFinancial($s) : null,
             'photo' => $this->photo($s, $files),
             'custom_fields' => $s->customFieldValues(),
             'reports' => Staff::query()->working()->where('reports_to_staff_id', $s->id)->orderBy('full_name')->get()

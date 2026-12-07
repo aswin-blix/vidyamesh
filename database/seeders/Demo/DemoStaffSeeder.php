@@ -6,6 +6,7 @@ use App\Modules\Staff\Enums\StaffStatus;
 use App\Modules\Staff\Models\Department;
 use App\Modules\Staff\Models\Designation;
 use App\Modules\Staff\Models\Staff;
+use App\Modules\Staff\Models\StaffQualification;
 use App\Modules\Staff\StaffServiceProvider;
 use App\Modules\Staff\Support\UsualLists;
 use App\Platform\Sequences\Sequences;
@@ -25,6 +26,12 @@ use RuntimeException;
  * Chennai's principal is Meenakshi Sundaram, the demo principal. Teachers report to the vice
  * principal, everyone else to the principal. One Chennai teacher was relieved this year.
  * The same staff every time: the names come from a fixed seed. Bharathi has none.
+ *
+ * Part B (decision 101): every teacher has a degree in their subject and B.Ed (with CTET for
+ * some), and about half a training of this year with its hours; about four in five are police
+ * verified, so a few show under "Police verification not done"; most have the last four digits
+ * of Aadhaar; the principal and the office staff have PAN and a bank account. No documents: they
+ * need files.
  */
 class DemoStaffSeeder extends Seeder
 {
@@ -149,10 +156,45 @@ class DemoStaffSeeder extends Seeder
             }
         }
 
+        $this->compliance();
+
         if ($chennai) {
             [$name, $sex] = $person('f');
             $left = $add($name, $sex, 'PRT', 'Pre-primary', true, 'prt', $vice);
             $left->forceFill(['status' => StaffStatus::Relieved, 'relieved_on' => '2026-05-31', 'relieving_reason' => 'Moved to Bengaluru with her family'])->save();
+        }
+    }
+
+    /** Qualifications, police verification, Aadhaar's last digits, and PAN and bank for some (decision 101). */
+    private function compliance(): void
+    {
+        $subjects = ['Mathematics' => 'Mathematics', 'Science' => 'Physics', 'Languages' => 'Tamil', 'Social Science' => 'History', 'Computer Science' => 'Computer Science', 'Pre-primary' => 'Child Development', 'Physical Education' => 'Physical Education', 'Administration' => 'Education'];
+        $universities = ['University of Madras', 'Madurai Kamaraj University', 'Bharathidasan University', 'Annamalai University', 'Tamil Nadu Teachers Education University'];
+        foreach (Staff::query()->with(['department', 'designation'])->orderBy('id')->get() as $i => $member) {
+            if ($member->staff_type->value === 'teaching') {
+                $subject = $subjects[$member->department->name ?? 'Administration'] ?? 'Education';
+                $post = in_array($member->classification?->value, ['pgt'], true);
+                $year = (int) $member->joined_on->format('Y') - mt_rand(2, 5);
+                StaffQualification::query()->create(['staff_id' => $member->id, 'kind' => 'degree', 'title' => ($post ? 'M.Sc ' : 'B.Sc ').$subject, 'institution' => $universities[mt_rand(0, count($universities) - 1)], 'year' => $year]);
+                StaffQualification::query()->create(['staff_id' => $member->id, 'kind' => 'teaching_eligibility', 'title' => 'B.Ed', 'institution' => $universities[4], 'year' => $year + 1]);
+                if (mt_rand(1, 3) === 1) {
+                    StaffQualification::query()->create(['staff_id' => $member->id, 'kind' => 'teaching_eligibility', 'title' => mt_rand(0, 1) === 0 ? 'CTET Paper II' : 'TNTET Paper II', 'year' => $year + 2]);
+                }
+                if (mt_rand(0, 1) === 0) {
+                    StaffQualification::query()->create(['staff_id' => $member->id, 'kind' => 'training', 'title' => ['CBSE capacity building: competency-based assessment', 'First aid and child safety', 'POCSO awareness'][mt_rand(0, 2)], 'year' => 2026, 'hours' => [6, 8, 12][mt_rand(0, 2)]]);
+                }
+            }
+            if (mt_rand(1, 5) <= 4) {
+                $member->police_verified_on = $member->joined_on->addDays(mt_rand(10, 60));
+            }
+            if (mt_rand(1, 10) <= 8) {
+                $member->aadhaar_last4 = sprintf('%04d', mt_rand(0, 9999));
+            }
+            if (in_array($member->designation?->name, ['Principal', 'Accountant', 'Office Superintendent', 'Office Assistant'], true)) {
+                $pan = chr(65 + mt_rand(0, 25)).chr(65 + mt_rand(0, 25)).chr(65 + mt_rand(0, 25)).'P'.chr(65 + mt_rand(0, 25)).sprintf('%04d', mt_rand(1000, 9999)).chr(65 + mt_rand(0, 25));
+                $member->setFinancial($pan, (string) mt_rand(10000000000, 99999999999), 'SBIN000'.sprintf('%04d', mt_rand(1000, 9999)), 'State Bank of India');
+            }
+            $member->save();
         }
     }
 }

@@ -109,6 +109,8 @@ final class SaveStaff
             'joined_on' => $data['joined_on'],
             'confirmed_on' => $data['confirmed_on'] ?? null,
             'address' => $this->address($data['address'] ?? null),
+            'police_verified_on' => $data['police_verified_on'] ?? null,
+            'aadhaar_last4' => $data['aadhaar_last4'] ?? null,
         ];
     }
 

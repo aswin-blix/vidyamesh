@@ -17,5 +17,7 @@ return [
     'staff.directory.view' => ['levels' => ['school']],
     'staff.department.manage' => ['levels' => ['school']],
     // The school's own custom fields on staff marked sensitive (decision 100, as decision 90 for students).
+    // Decision 101: PAN and bank account, for salary and TDS; seen whole on request, each look logged.
+    'staff.bank.view' => ['levels' => ['school'], 'sensitive' => true, 'impersonation' => false],
     'staff.sensitive_field.view' => ['levels' => ['school'], 'sensitive' => true, 'impersonation' => false],
 ];

@@ -55,6 +55,8 @@
                             </dl>
                         </div>
                     </section>
+                    <StaffFinancialCard v-if="member.financial" :staff-id="member.id" :staff-name="member.full_name" :initial="member.financial" :read-only="member.status === 'relieved'" />
+                    <StaffRecordsCards :staff-id="member.id" :staff-name="member.full_name" :read-only="member.status === 'relieved'" @changed="refresh" />
                     <section class="card mb-3" aria-labelledby="staff-personal">
                         <div class="card-body">
                             <h2 id="staff-personal" class="h5">{{ $t('staff.personal') }}</h2>
@@ -98,12 +100,14 @@ import AppIcon from '@/components/ui/AppIcon.vue';
 import { useSessionStore } from '@/stores/session';
 import { formatDate, todayIso } from '@/utils/format';
 import { notifySuccess } from '@/utils/notify';
+import StaffFinancialCard from '../components/StaffFinancialCard.vue';
+import StaffRecordsCards from '../components/StaffRecordsCards.vue';
 import { formatMobile } from '../staff';
 
 /** A member of staff's page (decision 100): the whole record, or the directory's part of it. */
 export default {
     name: 'StaffMemberPage',
-    components: { AppIcon, AppModal, DateField, ErrorState, LoadingState, PageHeader, TextField },
+    components: { AppIcon, AppModal, DateField, ErrorState, LoadingState, PageHeader, StaffFinancialCard, StaffRecordsCards, TextField },
     props: {
         id: { type: String, required: true },
     },
@@ -134,6 +138,7 @@ export default {
                 { label: this.$t('staff.reportingToThem'), value: m.reports.map((r) => r.name).join(', ') },
                 { label: this.$t('staff.joinedOn'), value: formatDate(m.joined_on) },
                 { label: this.$t('staff.confirmedOn'), value: m.confirmed_on ? formatDate(m.confirmed_on) : null },
+                { label: this.$t('staff.policeVerifiedOn'), value: m.police_verified_on ? formatDate(m.police_verified_on) : this.$t('staff.notYet') },
             ];
         },
         personal() {
@@ -142,6 +147,7 @@ export default {
             return [
                 { label: this.$t('staff.gender'), value: this.$t(`staff.genders.${m.gender}`) },
                 { label: this.$t('staff.dateOfBirth'), value: m.date_of_birth ? formatDate(m.date_of_birth) : null },
+                { label: this.$t('students.aadhaar'), value: m.aadhaar_last4 ? `XXXX-XXXX-${m.aadhaar_last4}` : null },
                 { label: this.$t('staff.address'), value: address },
                 ...this.customFields.filter((f) => ![null, undefined, ''].includes(m.custom_fields?.[f.key])).map((f) => ({ label: f.label, value: this.shown(f, m.custom_fields[f.key]) })),
             ];
@@ -178,6 +184,10 @@ export default {
             if (field.type === 'choice') return label(value);
             if (field.type === 'multi_choice') return value.map(label).join(', ');
             return String(value);
+        },
+        /** A police verification certificate sets the date on the record. */
+        async refresh() {
+            this.member = await fetchStaffMember(this.id);
         },
         async relieve() {
             this.busy = true;

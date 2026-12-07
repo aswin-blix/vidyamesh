@@ -5,7 +5,11 @@ namespace App\Modules\Staff;
 use App\Modules\Staff\Models\Department;
 use App\Modules\Staff\Models\Designation;
 use App\Modules\Staff\Models\Staff;
+use App\Modules\Staff\Models\StaffDocument;
+use App\Modules\Staff\Models\StaffQualification;
+use App\Modules\Staff\Policies\StaffDocumentPolicy;
 use App\Modules\Staff\Policies\StaffPolicy;
+use App\Modules\Staff\Policies\StaffQualificationPolicy;
 use App\Modules\Staff\Search\StaffSearch;
 use App\Platform\Audit\AuditSubjects;
 use App\Platform\CustomFields\CustomFieldEntity;
@@ -26,6 +30,9 @@ class StaffServiceProvider extends ModuleServiceProvider
     /** A member of staff's photo, for the record, the directory and ID cards. */
     public const PHOTO_FILES = 'staff.photo';
 
+    /** Copies of staff certificates and documents (decision 101). */
+    public const DOCUMENT_FILES = 'staff.document';
+
     /** Employee numbers: plain numbers from 001 that never reset; a school puts its letters before them. */
     public const EMPLOYEE_SERIES = 'employee';
 
@@ -33,6 +40,9 @@ class StaffServiceProvider extends ModuleServiceProvider
     {
         $this->routes(__DIR__.'/routes.php');
         Gate::policy(Staff::class, StaffPolicy::class);
+        Gate::policy(StaffQualification::class, StaffQualificationPolicy::class);
+        Gate::policy(StaffDocument::class, StaffDocumentPolicy::class);
+        FileCategories::define(new FileCategory(self::DOCUMENT_FILES, ['application/pdf' => ['pdf'], 'image/png' => ['png'], 'image/jpeg' => ['jpg', 'jpeg'], 'image/webp' => ['webp']], 5 * 1024 * 1024, 'staff.profile.edit'));
         FileCategories::define(new FileCategory(self::PHOTO_FILES, ['image/png' => ['png'], 'image/jpeg' => ['jpg', 'jpeg'], 'image/webp' => ['webp']], 2 * 1024 * 1024, 'staff.profile.edit', thumbnails: true));
         Sequences::define(new SeriesDefinition(self::EMPLOYEE_SERIES, 'staff.employee_series', new SequenceFormat('', 3)));
         CustomFields::entity(new CustomFieldEntity('staff', Staff::class, 'staff.title', 'staff.profile.view', 'staff.profile.edit', 'staff.sensitive_field.view'));
@@ -40,5 +50,7 @@ class StaffServiceProvider extends ModuleServiceProvider
         AuditSubjects::register('staff', Staff::class);
         AuditSubjects::register('department', Department::class);
         AuditSubjects::register('designation', Designation::class);
+        AuditSubjects::register('staff_qualification', StaffQualification::class);
+        AuditSubjects::register('staff_document', StaffDocument::class);
     }
 }

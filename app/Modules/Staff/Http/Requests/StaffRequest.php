@@ -15,7 +15,7 @@ use Illuminate\Validation\Rule;
 class StaffRequest extends FormRequest
 {
     /** Fields trimmed, with an empty string read as none. */
-    private const TEXT = ['employee_code', 'full_name', 'name_local', 'mobile', 'email', 'classification', 'department', 'designation', 'reports_to', 'photo', 'date_of_birth', 'confirmed_on'];
+    private const TEXT = ['employee_code', 'full_name', 'name_local', 'mobile', 'email', 'classification', 'department', 'designation', 'reports_to', 'photo', 'date_of_birth', 'confirmed_on', 'police_verified_on', 'aadhaar_last4'];
 
     /** @return array<string, mixed> */
     public function rules(): array
@@ -36,6 +36,9 @@ class StaffRequest extends FormRequest
             'joined_on' => ['required', 'date_format:Y-m-d'],
             'confirmed_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:joined_on'],
             'photo' => ['nullable', 'string', 'ulid'],
+            // Decision 101: POCSO asks for police verification; Aadhaar keeps only its last four digits.
+            'police_verified_on' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'aadhaar_last4' => ['nullable', 'digits:4'],
             'address' => ['nullable', 'array:line,city,state,pin_code'],
             'address.line' => ['nullable', 'string', 'max:300'],
             'address.city' => ['nullable', 'string', 'max:100'],
@@ -52,6 +55,7 @@ class StaffRequest extends FormRequest
             'date_of_birth.before' => __('staff.born_before_joining'),
             'confirmed_on.after_or_equal' => __('staff.confirmed_after_joining'),
             'address.pin_code.regex' => __('staff.pin_code'),
+            'aadhaar_last4.digits' => __('staff.aadhaar_last4'),
         ];
     }
 
@@ -59,6 +63,9 @@ class StaffRequest extends FormRequest
     {
         $clean = fn ($v) => is_string($v) ? (trim($v) === '' ? null : trim(preg_replace('/\s+/u', ' ', $v) ?? $v)) : $v;
         $merge = array_map($clean, $this->only(self::TEXT));
+        if (is_string($merge['aadhaar_last4'] ?? null)) {
+            $merge['aadhaar_last4'] = preg_replace('/[\s\-]/', '', $merge['aadhaar_last4']);
+        }
         if (is_array($this->input('address'))) {
             $merge['address'] = array_map($clean, $this->input('address'));
         }

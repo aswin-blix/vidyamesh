@@ -57,3 +57,41 @@ export async function archiveStaffListItem(list, id, archive = true) {
 export async function addUsualStaffList(list, keys) {
     return (await client.post(`/staff-lists/${list}/usual`, { keys })).data;
 }
+
+/*
+| Qualifications, documents, PAN and bank account (decision 101).
+*/
+
+/** `{ qualifications, documents, training_hours }`: kept ones first, then removed ones. */
+export async function fetchStaffRecords(id) {
+    return (await client.get(`/staff/${id}/records`)).data.data;
+}
+
+/** `kind`: degree, teaching_eligibility or training (with `hours`); `file` an uploaded file's ID, optional. */
+export async function addQualification(id, qualification) {
+    return (await client.post(`/staff/${id}/qualifications`, qualification)).data.data;
+}
+
+/** `file` is required; `expires_on` where the document runs out. */
+export async function addStaffDocument(id, document) {
+    return (await client.post(`/staff/${id}/documents`, document)).data.data;
+}
+
+/** `kind`: qualifications or documents. Answers the member's records. */
+export async function verifyStaffRecord(kind, recordId) {
+    return (await client.post(`/staff/${kind}/${recordId}/verify`)).data.data;
+}
+
+export async function removeStaffRecord(kind, recordId, reason) {
+    return (await client.post(`/staff/${kind}/${recordId}/remove`, { reason })).data.data;
+}
+
+/** PAN and the account number whole. Each call is logged. */
+export async function fetchStaffFinancial(id) {
+    return (await client.get(`/staff/${id}/financial`)).data.data;
+}
+
+/** With the person's `password`. Leave `bank_account_no` out to keep the saved one. Answers them masked. */
+export async function saveStaffFinancial(id, financial) {
+    return (await client.put(`/staff/${id}/financial`, financial)).data.data;
+}

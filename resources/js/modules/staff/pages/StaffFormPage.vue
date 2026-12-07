@@ -35,6 +35,9 @@
                         <div class="col-md-4">
                             <DateField v-model="form.confirmed_on" :label="$t('staff.confirmedOn')" :error="errors.confirmed_on" />
                         </div>
+                        <div class="col-md-4">
+                            <DateField v-model="form.police_verified_on" :label="$t('staff.policeVerifiedOn')" :hint="$t('staff.policeHint')" :error="errors.police_verified_on" />
+                        </div>
                     </div>
                 </div>
             </section>
@@ -61,6 +64,9 @@
                         </div>
                         <div class="col-md-6">
                             <TextField v-model="form.email" :label="$t('staff.email')" type="email" :maxlength="150" :error="errors.email" />
+                        </div>
+                        <div class="col-md-3">
+                            <TextField v-model="form.aadhaar_last4" :label="$t('students.aadhaarLast4')" :hint="$t('students.aadhaarHint')" :maxlength="4" inputmode="numeric" :error="errors.aadhaar_last4" />
                         </div>
                     </div>
                 </div>
@@ -118,7 +124,7 @@ import { todayIso } from '@/utils/format';
 import { notifySuccess } from '@/utils/notify';
 import { CLASSIFICATIONS, GENDERS, TYPES } from '../staff';
 
-const FIELDS = ['employee_code', 'full_name', 'name_local', 'gender', 'date_of_birth', 'mobile', 'email', 'staff_type', 'classification', 'joined_on', 'confirmed_on'];
+const FIELDS = ['employee_code', 'full_name', 'name_local', 'gender', 'date_of_birth', 'mobile', 'email', 'staff_type', 'classification', 'joined_on', 'confirmed_on', 'police_verified_on', 'aadhaar_last4'];
 
 /** Adding a member of staff and changing their record (decision 100). The employee number comes from the school's series unless one is typed. */
 export default {
