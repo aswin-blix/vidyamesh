@@ -275,8 +275,8 @@ A student has one row per school for their whole time there, and one enrollment 
 
 | Table | Kind | Key columns |
 |---|---|---|
-| `staff` | S | user_id, employee_code (unique per school), full_name, name_local, gender, date_of_birth, mobile, email, staff_type (teaching, non_teaching), classification (PRT, TGT, PGT, other), department_id, designation_id, reports_to_staff_id, joined_on, confirmed_on, relieved_on, status, photo_file_id, pan, aadhaar, bank details (encrypted), address, police_verified_on, custom_fields |
-| `departments`, `designations` | S | name, sort_order |
+| `staff` | S (no del.) | employee_code (series `employee`, unique per school ignoring case), full_name, name_local, gender, date_of_birth, mobile (+91), email, staff_type (teaching, non_teaching), classification (ntt, prt, tgt, pgt, other; teachers only), department_id, designation_id, reports_to_staff_id (never itself or in a loop), joined_on, confirmed_on, relieved_on and relieving_reason (together, with status relieved), status (active, relieved), photo_file_id, address (jsonb), custom_fields (jsonb). Relieved, never deleted; a relieved record does not change (decision 100). Part B adds pan, aadhaar, bank details (encrypted) and police_verified_on; part D user_id |
+| `departments`, `designations` | S (no del.) | name (unique per school among those not archived, ignoring case), archived_at. Archived, never deleted; a member of staff keeps an archived one (decision 100) |
 | `staff_qualifications` | S | staff_id, kind (degree, teaching_eligibility, training), title, institution, year, file_id |
 | `staff_documents` | S | staff_id, document_type_id, file_id, expires_on |
 | `leave_types` | S | name, code, is_paid, yearly_quota (basic in 3a; policy rules in Phase 8) |

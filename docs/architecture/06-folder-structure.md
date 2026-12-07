@@ -80,7 +80,8 @@ app/
 │                                plan_features.php declares its part full_aadhaar and Support/AadhaarNumber checks the
 │                                number, decision 96; Support/StudentList filters the list and its export, decision 97; Approvals/CorrectionHandler
 │                                applies an approved correction, decision 98; Search/StudentSearch, decision 99), Guardians (guardians, links, siblings, the family view and pickup
-│                                persons, decisions 94 and 95). Planned: Staff, Attendance, Fees, Accounting,
+│                                persons, decisions 94 and 95), Staff (the staff record, departments and designations,
+│                                decision 100; Support/UsualLists). Planned: Attendance, Fees, Accounting,
 │                                Communication, Academics, Homework, Examinations, Admissions, Transport,
 │                                Hostel, Library, Inventory, Payroll, FrontOffice, PrePrimary, Reports, Website
 │
@@ -193,6 +194,8 @@ resources/js/
 │   ├── students/                pages/StudentsPage, StudentPage, StudentFormPage, ClassListsPage, SectionListPage, BatchListPage,
 │                                components/StudentPhoto, EnrollmentCard, MedicalCard, DocumentsCard, students.js (the profile's
 │                                choices) (built, decisions 90, 92, 95)
+│   ├── staff/                   pages/StaffListPage, StaffMemberPage, StaffFormPage, StaffListsPage (departments and
+│   │                            designations), staff.js (choices, mobile format) (decision 100)
 │   ├── guardians/               pages/GuardiansPage, GuardianPage (the family view), components/StudentFamilyCards (guardians,
 │                                pickup persons and siblings on the student's page), GuardianFields, LinkFields, guardians.js
 │                                (the choices) (built, decisions 94, 95)

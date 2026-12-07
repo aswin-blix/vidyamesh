@@ -3,7 +3,7 @@
 _Last updated: 07/12/2026_
 
 ## Current phase
-**Phase 2 – School Setup & People**, M1 (academic structure) is built and M2 (students and guardians) has begun. The product owner asked to start Phase 2 before reviewing Phase 1b (decision 85), so Phase 1b's review is still to come and Phase 2 is built on top of its branches. M1 was built in parts A to E (decision 85) and waits for review. M2 is built in parts (decision 90): **A** (students: profile, admission into a section, admission numbers, photo, custom fields, built), **B** (roll numbers, houses, subjects and batches of each student, built), **C** (guardians, siblings and the family view, built), **D1** (pickup persons, medical details, documents, built), **D2** (the full Aadhaar number, built; closure messages wait for an SMS or WhatsApp provider, decision 96), **E1** (the list's filters, export and the basic view, built), **E2** (bulk update, corrections through approval, built, decision 98) and **E3** (search across the school, built, decision 99) (decision 97). M2 is built.
+**Phase 2 – School Setup & People**, M1 (academic structure) and M2 (students and guardians) are built, and M3 (staff) has begun. The product owner asked to start Phase 2 before reviewing Phase 1b (decision 85), so Phase 1b's review is still to come and Phase 2 is built on top of its branches. M1 was built in parts A to E (decision 85) and waits for review. M2 is built in parts (decision 90): **A** (students: profile, admission into a section, admission numbers, photo, custom fields, built), **B** (roll numbers, houses, subjects and batches of each student, built), **C** (guardians, siblings and the family view, built), **D1** (pickup persons, medical details, documents, built), **D2** (the full Aadhaar number, built; closure messages wait for an SMS or WhatsApp provider, decision 96), **E1** (the list's filters, export and the basic view, built), **E2** (bulk update, corrections through approval, built, decision 98) and **E3** (search across the school, built, decision 99) (decision 97). M2 is built.
 
 ### Where to pick up (07/12/2026)
 - Six branches, each taken from the one before. Review and merge them to `main` in this order:
@@ -12,7 +12,7 @@ _Last updated: 07/12/2026_
   3. `feat/setup-wizard` (M4 part D)
   4. `feat/import-export` (M4 part F)
   5. `feat/academic-structure` (Phase 2 M1, built: parts A to E)
-  6. `feat/students` (Phase 2 M2, parts A to E3 built; also the one-step presets of decision 91 and the CBSE plan of decision 93)
+  6. `feat/students` (Phase 2 M2, parts A to E3 built, and Phase 2 M3 part A; also the one-step presets of decision 91 and the CBSE plan of decision 93)
   A change asked for in a Phase 1b review is made on its branch and carried forward into the later ones.
 - **Phase 1b exit criteria**, checked 06/12/2026:
   - **Sign-up to a configured, branded workspace:** sign-up, approval, profile, branding, legal entities, academic year and the setup wizard each have a browser journey. No single demo script runs them end to end. The product owner walks it at review.
@@ -22,9 +22,22 @@ _Last updated: 07/12/2026_
 - **Running it locally:** [docs/LOCAL_SETUP.md](LOCAL_SETUP.md), written 06/12/2026. A development database seeded before Phase 1b needs `php artisan migrate`, `php artisan access:sync` and `php artisan db:seed` to get academic years, classes and the calendar.
 - **Nothing is pushed.** All work is committed locally on the six branches above.
 - **Next:**
-  1. The product owner reviews Phase 1b and Phase 2 M1 against the plan, M2 parts A to E3, the presets of decision 91 and the CBSE plan of decision 93.
+  1. The product owner reviews Phase 1b and Phase 2 M1 against the plan, M2 parts A to E3, M3 part A, the presets of decision 91 and the CBSE plan of decision 93.
   2. Make any changes the reviews ask for, on the branch they concern, and carry them forward. The change to giving roles found in D2 (decision 96) belongs to the module switches; it is on `feat/students` and can be carried back to `feat/module-switches` if that branch is merged first.
-  3. Phase 2 M3 (staff): staff master, departments and designations, class teachers and subject allocation (which also gives class teachers their own section's students), staff logins and roles. Settings → Approval workflows (the screen) can come with it or with the first fee workflow.
+  3. Phase 2 M3 part B: qualifications, teaching eligibility, police verification, documents with expiry, and PAN, Aadhaar and bank details. Then C (allocation and the teachers' own students) and D (staff logins).
+
+### Phase 2 M3 part A – staff records (decision 100)
+- **M3 is built in parts:** A here; B qualifications and documents; C class teachers and subject teachers, and with them teachers' own students; D staff logins.
+- **Staff** (new, in the menu): working staff by name, with photo, employee number, designation, department, mobile number (tap to call) and teaching or not; filters by department, designation, type and status (working, relieved). **Add staff** takes the next employee number (001 onward; the prefix is set on Settings → Number series) unless one is typed.
+- **A member's page:** work (type, classification such as TGT or PGT, designation, department, reports to, who reports to them, joining and confirmation dates) and personal details (gender, date of birth, address, the school's own fields). **Change details** and **Relieve** (last working day and reason): a relieved record stays, no longer changes, and is listed under relieved staff.
+- **Settings → Departments and designations:** add, rename, archive and bring back; **Add the usual departments / designations** ticks from 15 and 26 common ones. Someone with an archived one keeps it.
+- **The directory:** the Receptionist, Gate Security, Librarian, Transport Manager and Store Manager see working staff's names, designations, departments, mobile numbers and photos, nothing else. Search (Ctrl+K) finds staff too.
+- **Who may:** see: Principal, Vice Principal, School Admin, Academic Coordinator, Exam Controller, Accountant, HR Manager; add and relieve: Principal, School Admin, HR Manager; change: those and the Vice Principal. Teachers see their own record with logins (part D).
+- **Not yet:** export of the staff list; qualifications, documents, PAN, Aadhaar and bank details (part B).
+- **Demo data:** usual departments and designations; 34 working staff at Chennai (Meenakshi Sundaram is the Principal; one PRT relieved in May) and 24 at Madurai.
+- **Tests:** Pest 488 passed (4 new, with the demo data check; four tests listing a role's permissions, the search test and the "no permissions" test updated; a console test that read audit entries without ordering them, and so failed now and then, now orders them). Larastan and Pint are clean. ESLint is clean. Translations: 2,236 keys in en, ta and hi. Initial JavaScript: 198.6 KB gzip. Playwright: 42 passed (1 new: Priya finds the Principal, adds a maths teacher as employee 036, moves her to science, relieves her for a reason, and adds and archives a Robotics department). The phone menu journey now checks a link near the top, since the longer menu scrolls.
+- **Composer:** `composer test` now allows 15 minutes; the suite passed Composer's default of 5.
+- **Development database:** `php artisan migrate` and `php artisan access:sync`; `php artisan db:seed` on a fresh database for the demo staff.
 
 ### Phase 2 M2 part E3 – search across the school (decision 99)
 - **Search** in the top bar, or Ctrl+K (⌘K) on any screen: type part of a name, an admission number or part of a mobile number. Students and guardians are found in groups; arrow keys move, Enter opens the page, Esc closes.
