@@ -51,6 +51,16 @@ final class AmountInWords
         return $text;
     }
 
+    /** A whole number in words, such as a year in a date in words: "Two Thousand Fifteen". */
+    public static function number(int $n, string $language = 'en'): string
+    {
+        if (! in_array($language, self::LANGUAGES, true)) {
+            throw new InvalidArgumentException("Numbers in words are not available in [{$language}].");
+        }
+
+        return $language === 'hi' ? self::hindi($n) : ($n === 0 ? 'Zero' : self::english($n));
+    }
+
     private static function english(int $n): string
     {
         return self::indian($n, fn (int $small) => self::englishSmall($small), ['Hundred', 'Thousand', 'Lakh', 'Crore']);

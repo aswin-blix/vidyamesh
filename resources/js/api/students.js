@@ -158,3 +158,44 @@ export async function studentLeaves(id, { status, effectiveOn, reason }) {
 export async function readmitStudent(id, { section, effectiveOn, reason }) {
     return (await client.post(`/students/${id}/readmit`, { section, effective_on: effectiveOn, reason })).data.data;
 }
+
+/*
+| Transfer certificates (decision 107).
+*/
+
+/** The TC register: `status` register (issued and cancelled, the default), pending, refused or all; `search`, `page`. */
+export async function fetchTcRegister(params = {}) {
+    return (await client.get('/students/transfer-certificates', { params })).data;
+}
+
+/** A student's TCs, newest first, with `meta.may_ask` and, for one who has left, `meta.last_attended_on`. */
+export async function fetchStudentTcs(studentId) {
+    return (await client.get(`/students/${studentId}/transfer-certificates`)).data;
+}
+
+/** Asks for a TC; the Principal approves it. Answers as fetchStudentTcs. */
+export async function askForTc(studentId, form) {
+    const blank = (v) => (v === '' ? null : v);
+    return (await client.post(`/students/${studentId}/transfer-certificates`, {
+        language: form.language,
+        last_attended_on: blank(form.lastAttendedOn),
+        applied_on: form.appliedOn,
+        reason: form.reason,
+        going_to: blank(form.goingTo),
+        conduct: form.conduct,
+        promotion: form.promotion,
+        working_days: blank(form.workingDays),
+        days_present: blank(form.daysPresent),
+        remarks: blank(form.remarks),
+    })).data;
+}
+
+/** Asks the Principal to cancel an issued TC, for a reason. */
+export async function askToCancelTc(id, reason) {
+    return (await client.post(`/students/transfer-certificates/${id}/cancel`, { reason })).data.data;
+}
+
+/** Where an issued TC's PDF opens (the session cookie carries the sign-in). */
+export function tcPdfUrl(documentId) {
+    return `/api/v1/documents/${documentId}/pdf`;
+}

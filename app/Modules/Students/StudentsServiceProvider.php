@@ -3,20 +3,27 @@
 namespace App\Modules\Students;
 
 use App\Modules\Students\Approvals\CorrectionHandler;
+use App\Modules\Students\Approvals\TcCancellationHandler;
+use App\Modules\Students\Approvals\TransferCertificateHandler;
 use App\Modules\Students\Imports\StudentImporter;
 use App\Modules\Students\Models\Student;
 use App\Modules\Students\Models\StudentDocument;
 use App\Modules\Students\Models\StudentEnrollment;
 use App\Modules\Students\Models\StudentMedical;
+use App\Modules\Students\Models\TransferCertificate;
 use App\Modules\Students\Policies\StudentDocumentPolicy;
 use App\Modules\Students\Policies\StudentPolicy;
 use App\Modules\Students\Search\StudentSearch;
+use App\Modules\Students\Support\TransferCertificateData;
 use App\Platform\Approvals\Approvals;
 use App\Platform\Approvals\StepDefinition;
 use App\Platform\Approvals\WorkflowDefinition;
 use App\Platform\Audit\AuditSubjects;
 use App\Platform\CustomFields\CustomFieldEntity;
 use App\Platform\CustomFields\CustomFields;
+use App\Platform\Documents\DocumentType;
+use App\Platform\Documents\DocumentTypes;
+use App\Platform\Documents\Paper;
 use App\Platform\Files\FileCategories;
 use App\Platform\Files\FileCategory;
 use App\Platform\Imports\ImporterDefinition;
@@ -44,6 +51,18 @@ class StudentsServiceProvider extends ModuleServiceProvider
     /** Corrections to name, date of birth and category, which the Principal approves (decision 98). */
     public const CORRECTION_WORKFLOW = 'students.correction';
 
+    /** Transfer certificates (decision 107): asked for by the office, issued once the Principal approves. */
+    public const TC_WORKFLOW = 'students.transfer_certificate';
+
+    /** Cancelling an issued TC, which the Principal approves too (document 08, Section 4). */
+    public const TC_CANCEL_WORKFLOW = 'students.tc_cancellation';
+
+    /** The TC as a document: its templates in English, Tamil and Hindi, and the PDFs kept. */
+    public const TC_DOCUMENT = 'students.transfer_certificate';
+
+    /** TC numbers: TC/0001 onwards, never reset; a school continues its own in Number series. */
+    public const TC_SERIES = 'tc';
+
     /** Admission numbers: plain numbers from 0001 that never reset. */
     public const ADMISSION_SERIES = 'admission';
 
@@ -64,5 +83,12 @@ class StudentsServiceProvider extends ModuleServiceProvider
         Importers::define(new ImporterDefinition('students', 'students.import.title', StudentImporter::class, 'students.profile.create'));
         Search::define(new SearchSource('students', ['students.profile.view', 'students.basic.view'], StudentSearch::class, order: 10));
         Approvals::define(new WorkflowDefinition(self::CORRECTION_WORKFLOW, 'students.correction.workflow', CorrectionHandler::class, [new StepDefinition('principal')]));
+        // Transfer certificates (decision 107).
+        Sequences::define(new SeriesDefinition(self::TC_SERIES, 'students.tc_series', new SequenceFormat('TC/', 4)));
+        DocumentTypes::define(new DocumentType(self::TC_DOCUMENT, 'students.tc.document', TransferCertificateData::fields(), resource_path('documents/transfer_certificate'),
+            'students.tc.view', 'students.leaving.manage', keepFile: true, paper: new Paper('A4', 'portrait', 12), cancelledByModule: true));
+        Approvals::define(new WorkflowDefinition(self::TC_WORKFLOW, 'students.tc.workflow', TransferCertificateHandler::class, [new StepDefinition('principal')]));
+        Approvals::define(new WorkflowDefinition(self::TC_CANCEL_WORKFLOW, 'students.tc.cancel_workflow', TcCancellationHandler::class, [new StepDefinition('principal')]));
+        AuditSubjects::register('transfer_certificate', TransferCertificate::class);
     }
 }

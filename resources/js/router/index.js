@@ -69,6 +69,13 @@ const appRoutes = [
         meta: { title: 'classLists.batchTitle', parent: 'class-lists', permission: 'students.profile.view' },
     },
     {
+        // The TC register (decision 107): before `students/:id`.
+        path: 'students/transfer-certificates',
+        name: 'transfer-certificates',
+        component: () => import('@/modules/students/pages/TransferCertificatesPage.vue'),
+        meta: { title: 'nav.transferCertificates', parent: 'home', nav: { icon: 'file', order: 12 }, permission: 'students.tc.view' },
+    },
+    {
         // Guardians (decision 94): the school's guardians and each one's family view.
         path: 'guardians',
         name: 'guardians',

@@ -5,6 +5,7 @@ use App\Modules\Students\Http\Controllers\EnrollmentController;
 use App\Modules\Students\Http\Controllers\StudentController;
 use App\Modules\Students\Http\Controllers\StudentRecordsController;
 use App\Modules\Students\Http\Controllers\StudentStatusController;
+use App\Modules\Students\Http\Controllers\TransferCertificateController;
 use App\Modules\Students\Models\Student;
 use Illuminate\Support\Facades\Route;
 
@@ -48,6 +49,11 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->prefix('students')->nam
     Route::get('/export', [StudentController::class, 'export'])->middleware(['can:students.profile.view', 'can:data.export.personal'])->name('export');
     Route::post('/bulk-update', [StudentController::class, 'bulkUpdate'])->middleware('can:students.profile.edit')->name('bulk-update');
     Route::post('/', [StudentController::class, 'store'])->middleware('can:students.profile.create')->name('store');
+    // Transfer certificates (decision 107): the register, a student's TCs, asking for one and for its cancellation.
+    Route::get('/transfer-certificates', [TransferCertificateController::class, 'index'])->middleware('can:students.tc.view')->name('tc.index');
+    Route::post('/transfer-certificates/{certificate}/cancel', [TransferCertificateController::class, 'cancel'])->middleware('can:students.leaving.manage')->name('tc.cancel');
+    Route::get('/{student}/transfer-certificates', [TransferCertificateController::class, 'forStudent'])->middleware('can:students.tc.view')->name('tc.student');
+    Route::post('/{student}/transfer-certificates', [TransferCertificateController::class, 'store'])->middleware('can:students.leaving.manage')->name('tc.store');
     // Withdrawal, strike-off and re-admission (decision 106).
     Route::post('/{student}/leave', [StudentStatusController::class, 'leave'])->middleware('can:students.leaving.manage')->name('leave');
     Route::post('/{student}/readmit', [StudentStatusController::class, 'readmit'])->middleware('can:students.leaving.manage')->name('readmit');

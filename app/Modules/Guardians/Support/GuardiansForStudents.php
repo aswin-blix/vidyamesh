@@ -5,6 +5,7 @@ namespace App\Modules\Guardians\Support;
 use App\Modules\Guardians\Actions\LinkGuardian;
 use App\Modules\Guardians\Actions\SaveGuardian;
 use App\Modules\Guardians\Contracts\StudentGuardians;
+use App\Modules\Guardians\Enums\Relation;
 use App\Modules\Guardians\Models\Guardian;
 use App\Modules\Guardians\Models\GuardianLink;
 use App\Modules\Students\Models\Student;
@@ -32,6 +33,15 @@ final class GuardiansForStudents implements StudentGuardians
             ->first(fn (Guardian $g) => self::sameName($g->full_name, $guardian['full_name']));
         $found ??= $this->save->create([...$guardian, 'language' => 'en']);
         $this->links->link($student, $found, ['relation' => $relation, 'is_fee_payer' => $relation === 'father', 'lives_with' => true, 'can_pickup' => true]);
+    }
+
+    public function parentNames(Student $student): array
+    {
+        $links = GuardianLink::query()->active()->with('guardian')->where('student_id', $student->id)->get()
+            ->sortByDesc(fn (GuardianLink $link) => $link->is_primary_contact);
+        $name = fn (array $relations) => $links->first(fn (GuardianLink $link) => in_array($link->relation, $relations, true))?->guardian->full_name;
+
+        return ['father' => $name([Relation::Father]), 'mother' => $name([Relation::Mother]), 'guardian' => $name([Relation::Guardian, Relation::Other])];
     }
 
     public function endAll(Student $student, string $reason, int $userId): void

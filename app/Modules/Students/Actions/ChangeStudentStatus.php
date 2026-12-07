@@ -21,7 +21,7 @@ use Illuminate\Validation\ValidationException;
  */
 final class ChangeStudentStatus
 {
-    /** Withdrawn by the parents, or struck off the rolls (for long absence, say). */
+    /** Withdrawn by the parents, struck off the rolls (for long absence, say), or transferred with a TC (decision 107). */
     public function leave(Student $student, StudentStatus $to, string $on, string $reason, int $userId, ?int $approvalId = null): StudentEnrollment
     {
         if (! in_array($to, [StudentStatus::Withdrawn, StudentStatus::StruckOff, StudentStatus::Transferred], true)) {
@@ -45,6 +45,24 @@ final class ChangeStudentStatus
             $this->record($student, $to, $date, $reason, $userId, $approvalId);
 
             return $enrollment;
+        });
+    }
+
+    /**
+     * A TC issued to a student who has already left (withdrawn, struck off, or transferred with a
+     * TC since cancelled, decision 107): the enrollment they left keeps its last day and is marked
+     * transferred out; the student becomes transferred from the day the TC is issued.
+     */
+    public function transferAfterLeaving(Student $student, StudentEnrollment $left, CarbonImmutable $on, string $reason, int $userId, int $approvalId): void
+    {
+        if (! in_array($student->status, [StudentStatus::Withdrawn, StudentStatus::StruckOff, StudentStatus::Transferred], true) || $left->left_on === null) {
+            throw ValidationException::withMessages(['status' => __('students.leaving.not_left', ['name' => $student->full_name])]);
+        }
+        DB::transaction(function () use ($student, $left, $on, $reason, $userId, $approvalId) {
+            $left->forceFill(['status' => EnrollmentStatus::TransferredOut])->save();
+            if ($student->status !== StudentStatus::Transferred) {
+                $this->record($student, StudentStatus::Transferred, $on, $reason, $userId, $approvalId);
+            }
         });
     }
 

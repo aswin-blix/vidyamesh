@@ -1,0 +1,50 @@
+<div class="head">
+    {{ school.logo|image(70) }}
+    <div class="school">
+        <h1>{{ school.name }}</h1>
+        {% if school.name_local %}<p class="local">{{ school.name_local }}</p>{% endif %}
+        <p>{{ school.address }}{% if school.city %}, {{ school.city }}{% endif %}{% if school.pin_code %} – {{ school.pin_code }}{% endif %}</p>
+        <p>{% if school.board %}{{ school.board }}{% endif %}{% if school.affiliation_no %} · Affiliation No. {{ school.affiliation_no }}{% endif %}{% if school.udise_code %} · UDISE {{ school.udise_code }}{% endif %}</p>
+    </div>
+</div>
+
+<h2>TRANSFER CERTIFICATE</h2>
+<div class="numbers">
+    <span>TC No. {{ document.number }}</span>
+    <span>Admission No. {{ student.admission_no }}</span>
+</div>
+
+<table class="facts">
+    <tr><td class="n">1</td><td class="label">Name of the student</td><td>{{ student.full_name }}{% if student.name_local %} ({{ student.name_local }}){% endif %}</td></tr>
+    <tr><td class="n">2</td><td class="label">Father's name</td><td>{{ student.father_name|default('—') }}</td></tr>
+    <tr><td class="n">3</td><td class="label">Mother's name</td><td>{{ student.mother_name|default('—') }}</td></tr>
+    {% if student.guardian_name %}<tr><td class="n"></td><td class="label">Guardian's name</td><td>{{ student.guardian_name }}</td></tr>{% endif %}
+    <tr><td class="n">4</td><td class="label">Gender</td><td>{{ student.gender }}</td></tr>
+    <tr><td class="n">5</td><td class="label">Nationality and religion</td><td>{{ student.nationality }}{% if student.religion %}, {{ student.religion }}{% endif %}</td></tr>
+    <tr><td class="n">6</td><td class="label">Category and community</td><td>{{ student.category|default('—') }}{% if student.community %}, {{ student.community }}{% endif %}</td></tr>
+    <tr><td class="n">7</td><td class="label">Date of birth, in figures and in words</td><td>{{ student.date_of_birth|date }}<br>{{ student.date_of_birth_words }}</td></tr>
+    <tr><td class="n">8</td><td class="label">Date of admission and class admitted into</td><td>{{ student.admission_date|date }}, {{ student.admitted_class }}</td></tr>
+    <tr><td class="n">9</td><td class="label">Class last studied in</td><td>{{ tc.last_class }} {{ tc.section }}{% if tc.medium %} ({{ tc.medium }} medium){% endif %}</td></tr>
+    <tr><td class="n">10</td><td class="label">Subjects studied</td><td>{{ tc.subjects|join(', ')|default('—') }}</td></tr>
+    <tr><td class="n">11</td><td class="label">Whether qualified for promotion to a higher class</td><td>{{ tc.promotion }}</td></tr>
+    <tr><td class="n">12</td><td class="label">Working days and days present</td><td>{% if tc.working_days %}{{ tc.days_present|default('—') }} of {{ tc.working_days }}{% else %}—{% endif %}</td></tr>
+    <tr><td class="n">13</td><td class="label">Last day attended</td><td>{{ tc.last_attended_on|date }}</td></tr>
+    <tr><td class="n">14</td><td class="label">Date of application for the certificate</td><td>{{ tc.applied_on|date }}</td></tr>
+    <tr><td class="n">15</td><td class="label">Date of issue of the certificate</td><td>{{ document.date|date }}</td></tr>
+    <tr><td class="n">16</td><td class="label">Reason for leaving</td><td>{{ tc.reason }}</td></tr>
+    <tr><td class="n">17</td><td class="label">School or place going to</td><td>{{ tc.going_to|default('—') }}</td></tr>
+    <tr><td class="n">18</td><td class="label">Conduct and character</td><td>{{ tc.conduct }}</td></tr>
+    <tr><td class="n">19</td><td class="label">State student ID (EMIS), PEN, APAAR ID</td><td>{{ student.emis|default('—') }} · {{ student.pen|default('—') }} · {{ student.apaar_id|default('—') }}</td></tr>
+    <tr><td class="n">20</td><td class="label">Remarks</td><td>{{ tc.remarks|default('—') }}</td></tr>
+</table>
+
+<div class="signs">
+    <div>Class teacher</div>
+    <div>Checked by</div>
+    <div class="stamp">{{ school.signature|image(110) }}Principal</div>
+</div>
+
+<div class="foot">
+    {{ document.verification_url|qr(72) }}
+    <div>Check this certificate at {{ document.verification_url }}<br>Code <span class="code">{{ document.verification_code }}</span></div>
+</div>

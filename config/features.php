@@ -20,10 +20,9 @@ return [
     // Settings → Custom fields. On since students registered the first entity (decision 90).
     'custom_fields' => (bool) env('FEATURE_CUSTOM_FIELDS', true),
 
-    // Settings → Document templates. Arrives with the first module that issues documents
-    // (fee receipts, Phase 3); until then there is no document to lay out. The engine and the
-    // public verification page work without it.
-    'documents' => (bool) env('FEATURE_DOCUMENTS', false),
+    // Settings → Document templates. On since the transfer certificate, the first document a
+    // module issues (decision 107). The engine and the public verification page work without it.
+    'documents' => (bool) env('FEATURE_DOCUMENTS', true),
 
     // Settings → Modules, where a school switches its modules, and parts of modules, on and off
     // (decision 80). On since the first part a school switches: the full Aadhaar number (decision 96).

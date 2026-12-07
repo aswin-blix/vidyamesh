@@ -1,0 +1,50 @@
+<div class="head">
+    {{ school.logo|image(70) }}
+    <div class="school">
+        <h1>{{ school.name }}</h1>
+        {% if school.name_local %}<p class="local">{{ school.name_local }}</p>{% endif %}
+        <p>{{ school.address }}{% if school.city %}, {{ school.city }}{% endif %}{% if school.pin_code %} – {{ school.pin_code }}{% endif %}</p>
+        <p>{% if school.board %}{{ school.board }}{% endif %}{% if school.affiliation_no %} · संबद्धता सं. {{ school.affiliation_no }}{% endif %}{% if school.udise_code %} · यू-डाइस {{ school.udise_code }}{% endif %}</p>
+    </div>
+</div>
+
+<h2>स्थानांतरण प्रमाण-पत्र</h2>
+<div class="numbers">
+    <span>प्रमाण-पत्र सं. {{ document.number }}</span>
+    <span>प्रवेश सं. {{ student.admission_no }}</span>
+</div>
+
+<table class="facts">
+    <tr><td class="n">1</td><td class="label">विद्यार्थी का नाम</td><td>{{ student.full_name }}{% if student.name_local %} ({{ student.name_local }}){% endif %}</td></tr>
+    <tr><td class="n">2</td><td class="label">पिता का नाम</td><td>{{ student.father_name|default('—') }}</td></tr>
+    <tr><td class="n">3</td><td class="label">माता का नाम</td><td>{{ student.mother_name|default('—') }}</td></tr>
+    {% if student.guardian_name %}<tr><td class="n"></td><td class="label">अभिभावक का नाम</td><td>{{ student.guardian_name }}</td></tr>{% endif %}
+    <tr><td class="n">4</td><td class="label">लिंग</td><td>{{ student.gender }}</td></tr>
+    <tr><td class="n">5</td><td class="label">राष्ट्रीयता और धर्म</td><td>{{ student.nationality }}{% if student.religion %}, {{ student.religion }}{% endif %}</td></tr>
+    <tr><td class="n">6</td><td class="label">वर्ग और जाति</td><td>{{ student.category|default('—') }}{% if student.community %}, {{ student.community }}{% endif %}</td></tr>
+    <tr><td class="n">7</td><td class="label">जन्म तिथि, अंकों और शब्दों में</td><td>{{ student.date_of_birth|date }}<br>{{ student.date_of_birth_words }}</td></tr>
+    <tr><td class="n">8</td><td class="label">प्रवेश की तिथि और कक्षा</td><td>{{ student.admission_date|date }}, {{ student.admitted_class }}</td></tr>
+    <tr><td class="n">9</td><td class="label">अंतिम कक्षा जिसमें पढ़ा</td><td>{{ tc.last_class }} {{ tc.section }}{% if tc.medium %} ({{ tc.medium }} माध्यम){% endif %}</td></tr>
+    <tr><td class="n">10</td><td class="label">पढ़े गए विषय</td><td>{{ tc.subjects|join(', ')|default('—') }}</td></tr>
+    <tr><td class="n">11</td><td class="label">क्या अगली कक्षा में उन्नति के योग्य</td><td>{{ tc.promotion }}</td></tr>
+    <tr><td class="n">12</td><td class="label">कार्य दिवस और उपस्थिति</td><td>{% if tc.working_days %}{{ tc.working_days }} में से {{ tc.days_present|default('—') }}{% else %}—{% endif %}</td></tr>
+    <tr><td class="n">13</td><td class="label">विद्यालय में उपस्थिति का अंतिम दिन</td><td>{{ tc.last_attended_on|date }}</td></tr>
+    <tr><td class="n">14</td><td class="label">प्रमाण-पत्र के आवेदन की तिथि</td><td>{{ tc.applied_on|date }}</td></tr>
+    <tr><td class="n">15</td><td class="label">प्रमाण-पत्र जारी करने की तिथि</td><td>{{ document.date|date }}</td></tr>
+    <tr><td class="n">16</td><td class="label">विद्यालय छोड़ने का कारण</td><td>{{ tc.reason }}</td></tr>
+    <tr><td class="n">17</td><td class="label">जिस विद्यालय या स्थान पर जा रहे हैं</td><td>{{ tc.going_to|default('—') }}</td></tr>
+    <tr><td class="n">18</td><td class="label">आचरण और चरित्र</td><td>{{ tc.conduct }}</td></tr>
+    <tr><td class="n">19</td><td class="label">राज्य विद्यार्थी आईडी (EMIS), PEN, APAAR आईडी</td><td>{{ student.emis|default('—') }} · {{ student.pen|default('—') }} · {{ student.apaar_id|default('—') }}</td></tr>
+    <tr><td class="n">20</td><td class="label">टिप्पणी</td><td>{{ tc.remarks|default('—') }}</td></tr>
+</table>
+
+<div class="signs">
+    <div>कक्षा अध्यापक</div>
+    <div>जाँचकर्ता</div>
+    <div class="stamp">{{ school.signature|image(110) }}प्रधानाचार्य</div>
+</div>
+
+<div class="foot">
+    {{ document.verification_url|qr(72) }}
+    <div>इस प्रमाण-पत्र की जाँच करें: {{ document.verification_url }}<br>कोड <span class="code">{{ document.verification_code }}</span></div>
+</div>

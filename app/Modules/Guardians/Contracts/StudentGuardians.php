@@ -26,6 +26,14 @@ interface StudentGuardians
      */
     public function link(Student $student, array $guardian, string $relation): void;
 
+    /**
+     * The names of the student's father, mother and other guardian, as certificates print them
+     * (a TC, decision 107): the current links, the primary contact first where two share a relation.
+     *
+     * @return array{father: ?string, mother: ?string, guardian: ?string}
+     */
+    public function parentNames(Student $student): array;
+
     /** Ends every current link of the student, for a reason. The guardians stay. */
     public function endAll(Student $student, string $reason, int $userId): void;
 }

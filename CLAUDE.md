@@ -93,7 +93,7 @@ Tests run on the PostgreSQL database `vidyamesh_test`, never SQLite, with the re
 - `school` holds the profile and the branding pictures' file IDs: `{{ school.board }}`, `{{ school.logo|image }}`, `{{ school.stamp|image }}` (decision 78).
 - Issue inside the school's context, with the user set: `app(Documents::class)->generate($key, $subjectModel, $data, $number, $holderName, $language)`. Take the number from `Sequences::next()` in the same transaction. Never write `generated_documents` or the PDF yourself.
 - Templates are Twig in a sandbox: `{{ field }}`, `{% if %}`, `{% for %}`, `{% set %}`, and the filters `inr`, `words`, `date`, `mask_aadhaar`, `qr`, `image`. Print Aadhaar only through `mask_aadhaar`. Put `{{ document.verification_url|qr }}` on anything someone may need to check.
-- A wrong document is cancelled with a reason (`Documents::cancel`), never changed. The PDF is served through `/api/v1/documents/{id}/pdf` after the type's view permission.
+- A wrong document is cancelled with a reason (`Documents::cancel`), never changed. A type whose cancellation is approved first sets `cancelledByModule: true` and cancels through its own workflow (the TC, decision 107). The PDF is served through `/api/v1/documents/{id}/pdf` after the type's view permission.
 - Tests use the real Gotenberg (`docker compose up -d --wait`); bind `Tests\Support\RecordingGotenberg` to read the page that was drawn, and `PdfFonts::read()` to check which letters each embedded font drew.
 - Turn on the `documents` flag with the first module that defines a document type, and add a browser journey for issuing it.
 

@@ -7,6 +7,7 @@
 return [
     'title' => 'Students',
     'admission_series' => 'Admission numbers',
+    'tc_series' => 'Transfer certificate numbers',
     'admission_no_taken' => 'Admission number :number is already given to another student.',
     'admission_no_full' => 'No free admission number was found. Check the series on Settings → Number series.',
     'year_closed' => 'Academic year :year is closed. Students are admitted into a year that is not closed.',
@@ -38,6 +39,46 @@ return [
         'not_left' => ':name is studying here: there is nothing to re-admit.',
         'date_in_year' => 'Give a date within :year.',
         'back_after_leaving' => 'Give a date after they left, :date.',
+    ],
+    // Decision 107: transfer certificates.
+    'tc' => [
+        'document' => 'Transfer certificate',
+        'workflow' => 'Transfer certificate',
+        'cancel_workflow' => 'Cancelling a transfer certificate',
+        'request_title' => 'Transfer certificate for :name (:number)',
+        'cancel_title' => 'Cancel TC :number of :name',
+        'last_day_needed' => 'Give the last day the student attended.',
+        'applied_outside' => 'Give a date from the admission, :from, to today.',
+        'already_waiting' => 'A transfer certificate for :name is already waiting for approval.',
+        'already_issued' => ':name already has transfer certificate :number. Cancel it first to issue a corrected one.',
+        'not_possible' => 'A transfer certificate is issued to a student studying here or who has left: :name is neither.',
+        'not_issued' => 'Only an issued transfer certificate can be cancelled.',
+        'filter_unknown' => 'Choose which transfer certificates to show.',
+        'languages' => ['en' => 'English', 'ta' => 'Tamil', 'hi' => 'Hindi'],
+        // What a template may print, for Settings → Document templates.
+        'fields' => [
+            'student' => [
+                'full_name' => 'Name of the student', 'name_local' => 'Name in the regional script', 'admission_no' => 'Admission number',
+                'admission_date' => 'Date of admission', 'admitted_class' => 'Class admitted into', 'date_of_birth' => 'Date of birth',
+                'date_of_birth_words' => 'Date of birth in words', 'gender' => 'Gender', 'father_name' => 'Father\'s name', 'mother_name' => 'Mother\'s name',
+                'guardian_name' => 'Guardian\'s name', 'nationality' => 'Nationality', 'religion' => 'Religion', 'category' => 'Category',
+                'community' => 'Community or caste', 'mother_tongue' => 'Mother tongue', 'emis' => 'State student ID (EMIS)', 'pen' => 'PEN', 'apaar_id' => 'APAAR ID',
+            ],
+            'tc' => [
+                'last_class' => 'Class last studied in', 'last_class_level' => 'Class last studied in, as a number', 'section' => 'Section',
+                'medium' => 'Medium of instruction', 'subjects' => 'Subjects studied (a list)', 'last_attended_on' => 'Last day attended',
+                'applied_on' => 'Date of application', 'reason' => 'Reason for leaving', 'going_to' => 'School or place going to', 'conduct' => 'Conduct and character',
+                'promotion' => 'Qualified for promotion', 'working_days' => 'Working days', 'days_present' => 'Days present', 'remarks' => 'Remarks',
+            ],
+        ],
+        // The words printed on a TC in English; lang/ta and lang/hi have the same in Tamil and Hindi.
+        'words' => [
+            'gender' => ['male' => 'Male', 'female' => 'Female', 'transgender' => 'Transgender'],
+            'religion' => ['hindu' => 'Hindu', 'muslim' => 'Muslim', 'christian' => 'Christian', 'sikh' => 'Sikh', 'buddhist' => 'Buddhist', 'jain' => 'Jain', 'parsi' => 'Parsi', 'other' => 'Other'],
+            'category' => ['general' => 'General', 'obc' => 'OBC', 'sc' => 'SC', 'st' => 'ST', 'ews' => 'EWS'],
+            'promotion' => ['yes' => 'Yes', 'no' => 'No', 'results_awaited' => 'Results awaited'],
+            'medium' => ['en' => 'English', 'ta' => 'Tamil', 'hi' => 'Hindi', 'te' => 'Telugu', 'kn' => 'Kannada', 'ml' => 'Malayalam', 'mr' => 'Marathi', 'bn' => 'Bengali', 'gu' => 'Gujarati', 'pa' => 'Punjabi', 'or' => 'Odia', 'ur' => 'Urdu'],
+        ],
     ],
     // Decision 104: students with their parents, from a spreadsheet.
     'import' => [

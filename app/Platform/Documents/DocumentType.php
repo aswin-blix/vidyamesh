@@ -14,6 +14,7 @@ final readonly class DocumentType
     /**
      * @param  list<DataField>  $fields
      * @param  bool  $keepFile  legal records (receipts, TCs, report cards) are stored as PDFs; others are drawn again when opened
+     * @param  bool  $cancelledByModule  cancelled only through its module (a TC's cancellation is approved first), never from the document itself
      */
     public function __construct(
         public string $key,
@@ -24,6 +25,7 @@ final readonly class DocumentType
         public string $issuePermission,
         public bool $keepFile = true,
         public Paper $paper = new Paper,
+        public bool $cancelledByModule = false,
     ) {}
 
     /** @return array<string, mixed> the samples as the template sees them, nested by path */

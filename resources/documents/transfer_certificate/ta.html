@@ -1,0 +1,50 @@
+<div class="head">
+    {{ school.logo|image(70) }}
+    <div class="school">
+        <h1>{{ school.name }}</h1>
+        {% if school.name_local %}<p class="local">{{ school.name_local }}</p>{% endif %}
+        <p>{{ school.address }}{% if school.city %}, {{ school.city }}{% endif %}{% if school.pin_code %} – {{ school.pin_code }}{% endif %}</p>
+        <p>{% if school.board %}{{ school.board }}{% endif %}{% if school.affiliation_no %} · இணைப்பு எண் {{ school.affiliation_no }}{% endif %}{% if school.udise_code %} · UDISE {{ school.udise_code }}{% endif %}</p>
+    </div>
+</div>
+
+<h2>மாற்றுச் சான்றிதழ்</h2>
+<div class="numbers">
+    <span>சான்றிதழ் எண் {{ document.number }}</span>
+    <span>சேர்க்கை எண் {{ student.admission_no }}</span>
+</div>
+
+<table class="facts">
+    <tr><td class="n">1</td><td class="label">மாணவரின் பெயர்</td><td>{% if student.name_local %}{{ student.name_local }} ({{ student.full_name }}){% else %}{{ student.full_name }}{% endif %}</td></tr>
+    <tr><td class="n">2</td><td class="label">தந்தையின் பெயர்</td><td>{{ student.father_name|default('—') }}</td></tr>
+    <tr><td class="n">3</td><td class="label">தாயின் பெயர்</td><td>{{ student.mother_name|default('—') }}</td></tr>
+    {% if student.guardian_name %}<tr><td class="n"></td><td class="label">பாதுகாவலரின் பெயர்</td><td>{{ student.guardian_name }}</td></tr>{% endif %}
+    <tr><td class="n">4</td><td class="label">பாலினம்</td><td>{{ student.gender }}</td></tr>
+    <tr><td class="n">5</td><td class="label">நாட்டினம் மற்றும் சமயம்</td><td>{{ student.nationality }}{% if student.religion %}, {{ student.religion }}{% endif %}</td></tr>
+    <tr><td class="n">6</td><td class="label">வகுப்புப் பிரிவு மற்றும் சாதி</td><td>{{ student.category|default('—') }}{% if student.community %}, {{ student.community }}{% endif %}</td></tr>
+    <tr><td class="n">7</td><td class="label">பிறந்த தேதி (எண்ணிலும் எழுத்திலும்)</td><td>{{ student.date_of_birth|date }}<br>{{ student.date_of_birth_words }}</td></tr>
+    <tr><td class="n">8</td><td class="label">பள்ளியில் சேர்ந்த தேதி மற்றும் வகுப்பு</td><td>{{ student.admission_date|date }}, {{ student.admitted_class }}</td></tr>
+    <tr><td class="n">9</td><td class="label">கடைசியாகப் பயின்ற வகுப்பு</td><td>{{ tc.last_class }} {{ tc.section }}{% if tc.medium %} ({{ tc.medium }} வழி){% endif %}</td></tr>
+    <tr><td class="n">10</td><td class="label">பயின்ற பாடங்கள்</td><td>{{ tc.subjects|join(', ')|default('—') }}</td></tr>
+    <tr><td class="n">11</td><td class="label">மேல் வகுப்புக்குத் தகுதி பெற்றவரா</td><td>{{ tc.promotion }}</td></tr>
+    <tr><td class="n">12</td><td class="label">வேலை நாட்களும் வருகை நாட்களும்</td><td>{% if tc.working_days %}{{ tc.working_days }} நாட்களில் {{ tc.days_present|default('—') }}{% else %}—{% endif %}</td></tr>
+    <tr><td class="n">13</td><td class="label">பள்ளிக்குக் கடைசியாக வந்த நாள்</td><td>{{ tc.last_attended_on|date }}</td></tr>
+    <tr><td class="n">14</td><td class="label">சான்றிதழுக்கு விண்ணப்பித்த தேதி</td><td>{{ tc.applied_on|date }}</td></tr>
+    <tr><td class="n">15</td><td class="label">சான்றிதழ் வழங்கிய தேதி</td><td>{{ document.date|date }}</td></tr>
+    <tr><td class="n">16</td><td class="label">பள்ளியை விட்டு விலகும் காரணம்</td><td>{{ tc.reason }}</td></tr>
+    <tr><td class="n">17</td><td class="label">செல்லும் பள்ளி அல்லது இடம்</td><td>{{ tc.going_to|default('—') }}</td></tr>
+    <tr><td class="n">18</td><td class="label">நடத்தையும் ஒழுக்கமும்</td><td>{{ tc.conduct }}</td></tr>
+    <tr><td class="n">19</td><td class="label">மாநில மாணவர் அடையாள எண் (EMIS), PEN, APAAR</td><td>{{ student.emis|default('—') }} · {{ student.pen|default('—') }} · {{ student.apaar_id|default('—') }}</td></tr>
+    <tr><td class="n">20</td><td class="label">குறிப்பு</td><td>{{ tc.remarks|default('—') }}</td></tr>
+</table>
+
+<div class="signs">
+    <div>வகுப்பாசிரியர்</div>
+    <div>சரிபார்த்தவர்</div>
+    <div class="stamp">{{ school.signature|image(110) }}தலைமையாசிரியர்</div>
+</div>
+
+<div class="foot">
+    {{ document.verification_url|qr(72) }}
+    <div>இந்தச் சான்றிதழைச் சரிபார்க்க: {{ document.verification_url }}<br>குறியீடு <span class="code">{{ document.verification_code }}</span></div>
+</div>

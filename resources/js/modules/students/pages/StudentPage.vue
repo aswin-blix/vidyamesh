@@ -52,6 +52,7 @@
                     <StudentFamilyCards v-if="canSeeGuardians" :student="student" />
                     <MedicalCard v-if="canSeeMedical" :student-id="student.id" :student-name="student.full_name" />
                     <LeavingCard v-if="!student.basic && !student.own" :student="student" @changed="(s) => (student = s)" />
+                    <TcCard v-if="canSeeTcs && !student.basic && !student.own" :student="student" />
                     <DocumentsCard v-if="!student.basic && !student.own" :student-id="student.id" :student-name="student.full_name" />
 
                     <section class="card mb-3" aria-labelledby="student-years">
@@ -141,6 +142,7 @@ import StudentFamilyCards from '@/modules/guardians/components/StudentFamilyCard
 import DocumentsCard from '../components/DocumentsCard.vue';
 import EnrollmentCard from '../components/EnrollmentCard.vue';
 import LeavingCard from '../components/LeavingCard.vue';
+import TcCard from '../components/TcCard.vue';
 import MedicalCard from '../components/MedicalCard.vue';
 import { useSessionStore } from '@/stores/session';
 import { formatDate } from '@/utils/format';
@@ -150,7 +152,7 @@ import { FLAGS } from '../students';
 /** A student's page: the profile, this year's roll number, house, subjects and batches (decision 92), guardians and brothers and sisters (decision 94), medical details and documents (decision 95), the full Aadhaar number where the school keeps it (decision 96), and the class and section of every year (decision 90). */
 export default {
     name: 'StudentPage',
-    components: { AppIcon, DocumentsCard, EnrollmentCard, ErrorState, LeavingCard, LoadingState, MedicalCard, PageHeader, StudentFamilyCards },
+    components: { AppIcon, DocumentsCard, EnrollmentCard, ErrorState, LeavingCard, LoadingState, MedicalCard, PageHeader, StudentFamilyCards, TcCard },
     props: {
         id: { type: String, required: true },
     },
@@ -171,6 +173,9 @@ export default {
         },
         canSeeMedical() {
             return useSessionStore().can('students.medical.view');
+        },
+        canSeeTcs() {
+            return useSessionStore().can('students.tc.view');
         },
         subtitle() {
             const now = this.student.enrollments[0];
