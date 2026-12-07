@@ -44,6 +44,24 @@ final class PasswordResets
         $this->notifier->sendWelcome($user, $workspace, self::address($host, '/reset-password?welcome=1&token='.$token), $hours);
     }
 
+    /**
+     * Invite a member of staff a school gave a sign-in (decision 103): a link to choose a first
+     * password, valid as long as a welcome's, or the school's sign-in page if they have one.
+     */
+    public function sendInvitation(User $user, string $host, string $school): void
+    {
+        if ($user->hasPassword()) {
+            $this->notifier->sendInvitation($user, $school, self::address($host, '/sign-in'), null);
+
+            return;
+        }
+
+        $hours = (int) config('identity.password.welcome_hours');
+        $token = $this->tickets->issue(self::TICKET, ['user_id' => $user->id], $hours * 3600);
+
+        $this->notifier->sendInvitation($user, $school, self::address($host, '/reset-password?welcome=1&token='.$token), $hours);
+    }
+
     private static function address(string $host, string $path): string
     {
         return request()->getScheme().'://'.$host.(in_array(request()->getPort(), [80, 443], true) ? '' : ':'.request()->getPort()).$path;

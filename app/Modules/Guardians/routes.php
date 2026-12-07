@@ -12,7 +12,8 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['tenant', 'auth:sanctum', 'member'])->prefix('guardians')->name('guardians.')->group(function () {
     Route::get('/', [GuardianController::class, 'index'])->middleware('can:guardians.profile.view')->name('index');
     Route::get('/matches', [GuardianController::class, 'matches'])->middleware('can:guardians.profile.create')->name('matches');
-    Route::get('/students/{student}', [StudentGuardianController::class, 'show'])->middleware('can:guardians.profile.view')->name('students.show');
+    // The controller also lets a class teacher see their own sections' guardians (decision 103).
+    Route::get('/students/{student}', [StudentGuardianController::class, 'show'])->name('students.show');
     Route::post('/students/{student}', [StudentGuardianController::class, 'store'])->middleware('can:guardians.profile.create')->name('students.store');
     Route::put('/links/{link}', [StudentGuardianController::class, 'updateLink'])->middleware('can:guardians.profile.edit')->name('links.update');
     Route::post('/links/{link}/end', [StudentGuardianController::class, 'endLink'])->middleware('can:guardians.link.end')->name('links.end');

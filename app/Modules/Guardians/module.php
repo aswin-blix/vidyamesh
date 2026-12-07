@@ -10,5 +10,6 @@ return [
     'key' => 'guardians',
     'kind' => 'core',
     'requires' => [],
-    'works_with' => [],
+    // What a class teacher or subject teacher teaches narrows what they see (decision 103).
+    'works_with' => ['staff'],
 ];

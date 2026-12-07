@@ -4,6 +4,7 @@ namespace App\Modules\Students\Support;
 
 use App\Modules\SchoolSetup\Models\AcademicYear;
 use App\Modules\SchoolSetup\Models\House;
+use App\Modules\Students\Models\BatchStudent;
 use App\Modules\Students\Models\StudentEnrollment;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
@@ -29,7 +30,7 @@ final class StudentList
      * @param  array<string, mixed>  $filters  year (resolved by the caller), class, section, search and the detail filters
      * @return Builder<StudentEnrollment>
      */
-    public static function query(AcademicYear $year, array $filters, bool $wholeProfile): Builder
+    public static function query(AcademicYear $year, array $filters, bool $wholeProfile, ?TaughtStudents $taught = null): Builder
     {
         $given = array_filter(array_intersect_key($filters, array_flip(self::DETAIL_FILTERS)), fn ($v) => $v !== null && $v !== '');
         if (! $wholeProfile && $given !== []) {
@@ -38,6 +39,8 @@ final class StudentList
         self::check($given);
 
         $search = trim((string) ($filters['search'] ?? ''));
+        $taughtSections = $taught === null ? [] : $taught->sections;
+        $taughtBatches = $taught === null ? [] : $taught->batches;
         $only = $given['only'] ?? null;
         $missing = $given['missing'] ?? null;
 
@@ -46,6 +49,9 @@ final class StudentList
             ->join('sections', 'sections.id', '=', 'student_enrollments.section_id')
             ->join('school_classes', 'school_classes.id', '=', 'student_enrollments.school_class_id')
             ->where('student_enrollments.academic_year_id', $year->id)
+            // A teacher's own students (decision 103): their sections and their batches' members.
+            ->when($taught !== null, fn ($q) => $q->where(fn ($q) => $q->whereIn('student_enrollments.section_id', $taughtSections)
+                ->orWhereIn('student_enrollments.id', BatchStudent::query()->whereIn('batch_id', $taughtBatches)->select('student_enrollment_id'))))
             ->when(($filters['class'] ?? '') !== '', fn ($q) => $q->where('school_classes.ulid', (string) $filters['class']))
             ->when(($filters['section'] ?? '') !== '', fn ($q) => $q->where('sections.ulid', (string) $filters['section']))
             ->when($search !== '', function ($q) use ($search, $wholeProfile) {

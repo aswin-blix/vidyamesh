@@ -143,8 +143,9 @@ export default {
         };
     },
     computed: {
+        /** The whole profile: of every student, or of those a teacher teaches (decision 103). */
         whole() {
-            return useSessionStore().can('students.profile.view');
+            return useSessionStore().can(['students.profile.view', 'students.own.view']);
         },
         canEdit() {
             return useSessionStore().can('students.profile.edit');

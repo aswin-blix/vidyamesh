@@ -2,15 +2,19 @@
 
 namespace App\Modules\Staff\Http\Controllers;
 
+use App\Modules\SchoolSetup\Models\AcademicYear;
 use App\Modules\Staff\Actions\RelieveStaff;
 use App\Modules\Staff\Actions\SaveStaff;
+use App\Modules\Staff\Contracts\TeachingScope;
 use App\Modules\Staff\Enums\StaffStatus;
+use App\Modules\Staff\Enums\StaffType;
 use App\Modules\Staff\Http\Requests\RelieveStaffRequest;
 use App\Modules\Staff\Http\Requests\StaffRequest;
 use App\Modules\Staff\Models\Department;
 use App\Modules\Staff\Models\Designation;
 use App\Modules\Staff\Models\Staff;
 use App\Modules\Staff\Models\StaffDocument;
+use App\Modules\Staff\Support\Workload;
 use App\Platform\Files\FileStorage;
 use App\Platform\Tenancy\Models\State;
 use Illuminate\Http\JsonResponse;
@@ -90,6 +94,24 @@ class StaffController
         }
 
         return response()->json(['data' => $this->record($found, $files)]);
+    }
+
+    /**
+     * The signed-in person's own staff record (decision 103), with this year's teaching: what
+     * every member of staff may see of themselves. No PAN or bank details.
+     */
+    public function mine(TeachingScope $scope, FileStorage $files): JsonResponse
+    {
+        $id = $scope->staffId() ?? abort(404);
+        $staff = Staff::query()->findOrFail($id);
+        $year = AcademicYear::query()->where('is_current', true)->first();
+        $record = $this->record($staff, $files);
+        unset($record['financial'], $record['custom_fields']);
+
+        return response()->json(['data' => [
+            ...$record,
+            'teaching' => $year === null || $staff->staff_type !== StaffType::Teaching ? null : (Workload::rows($year, $staff)[0] ?? null),
+        ]]);
     }
 
     public function update(StaffRequest $request, string $staff, SaveStaff $save, FileStorage $files): JsonResponse

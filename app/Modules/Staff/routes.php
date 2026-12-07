@@ -4,6 +4,7 @@ use App\Modules\Staff\Http\Controllers\AllocationController;
 use App\Modules\Staff\Http\Controllers\StaffController;
 use App\Modules\Staff\Http\Controllers\StaffListController;
 use App\Modules\Staff\Http\Controllers\StaffRecordsController;
+use App\Modules\Staff\Http\Controllers\StaffSignInController;
 use App\Modules\Staff\Models\Staff;
 use Illuminate\Support\Facades\Route;
 
@@ -41,6 +42,15 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function () {
         Route::get('/', [StaffController::class, 'index'])->can('viewAny', Staff::class)->name('index');
         Route::get('/choices', [StaffController::class, 'choices'])->can('viewAny', Staff::class)->name('choices');
         Route::post('/', [StaffController::class, 'store'])->middleware('can:staff.profile.create')->name('store');
+        // The signed-in person's own record (decision 103): every member of staff, no permission.
+        Route::get('/mine', [StaffController::class, 'mine'])->name('mine');
+        // Their sign-in (decision 103).
+        Route::get('/{staff}/sign-in', [StaffSignInController::class, 'show'])->middleware('can:staff.profile.view')->name('sign-in.show');
+        Route::middleware('can:access.role.manage')->group(function () {
+            Route::post('/{staff}/sign-in', [StaffSignInController::class, 'give'])->name('sign-in.give');
+            Route::post('/{staff}/sign-in/invite', [StaffSignInController::class, 'resend'])->name('sign-in.invite');
+            Route::post('/{staff}/sign-in/end', [StaffSignInController::class, 'end'])->name('sign-in.end');
+        });
         // Qualifications and documents (decision 101), before `/{staff}` takes these words.
         Route::post('/{kind}/{record}/verify', [StaffRecordsController::class, 'verify'])->whereIn('kind', ['qualifications', 'documents'])->middleware('can:staff.profile.edit')->name('records.verify');
         Route::post('/{kind}/{record}/remove', [StaffRecordsController::class, 'remove'])->whereIn('kind', ['qualifications', 'documents'])->middleware('can:staff.profile.edit')->name('records.remove');

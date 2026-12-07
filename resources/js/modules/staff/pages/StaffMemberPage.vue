@@ -77,6 +77,7 @@
                             </dl>
                         </div>
                     </section>
+                    <StaffSignInCard :staff-id="member.id" :staff-name="member.full_name" :read-only="member.status === 'relieved'" />
                     <StaffFinancialCard v-if="member.financial" :staff-id="member.id" :staff-name="member.full_name" :initial="member.financial" :read-only="member.status === 'relieved'" />
                     <StaffRecordsCards :staff-id="member.id" :staff-name="member.full_name" :read-only="member.status === 'relieved'" @changed="refresh" />
                     <section class="card mb-3" aria-labelledby="staff-personal">
@@ -124,12 +125,13 @@ import { formatDate, todayIso } from '@/utils/format';
 import { notifySuccess } from '@/utils/notify';
 import StaffFinancialCard from '../components/StaffFinancialCard.vue';
 import StaffRecordsCards from '../components/StaffRecordsCards.vue';
+import StaffSignInCard from '../components/StaffSignInCard.vue';
 import { formatMobile } from '../staff';
 
 /** A member of staff's page (decision 100): the whole record, or the directory's part of it. */
 export default {
     name: 'StaffMemberPage',
-    components: { AppIcon, AppModal, DateField, ErrorState, LoadingState, PageHeader, StaffFinancialCard, StaffRecordsCards, TextField },
+    components: { AppIcon, AppModal, DateField, ErrorState, LoadingState, PageHeader, StaffFinancialCard, StaffRecordsCards, StaffSignInCard, TextField },
     props: {
         id: { type: String, required: true },
     },

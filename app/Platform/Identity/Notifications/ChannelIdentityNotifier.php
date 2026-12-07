@@ -57,6 +57,17 @@ final class ChannelIdentityNotifier implements IdentityNotifier
         $this->text((string) $user->mobile, __('auth.sms.welcome', ['workspace' => $workspace, 'url' => $url]), $user->locale);
     }
 
+    public function sendInvitation(User $user, string $school, string $url, ?int $validHours): void
+    {
+        if ($user->email !== null) {
+            Mail::to($user->email)->send(new InvitationMail($user->name, $school, $url, $validHours));
+
+            return;
+        }
+
+        $this->text((string) $user->mobile, __('auth.sms.invitation', ['school' => $school, 'url' => $url]), $user->locale);
+    }
+
     private function text(string $mobile, string $body, string $language = 'en'): void
     {
         $result = $this->drivers->for(Channel::Sms)->send(new OutgoingMessage((string) Str::ulid(), Channel::Sms, $mobile, null, $body, $language));

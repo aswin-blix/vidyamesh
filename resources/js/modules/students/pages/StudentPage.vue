@@ -48,10 +48,10 @@
                     </section>
                 </div>
                 <div class="col-lg-8">
-                    <EnrollmentCard v-if="!student.basic && student.enrollments.length" :enrollment-id="student.enrollments[0].id" :student-name="student.full_name" @moved="load" />
+                    <EnrollmentCard v-if="!student.basic && !student.own && student.enrollments.length" :enrollment-id="student.enrollments[0].id" :student-name="student.full_name" @moved="load" />
                     <StudentFamilyCards v-if="canSeeGuardians" :student="student" />
                     <MedicalCard v-if="canSeeMedical" :student-id="student.id" :student-name="student.full_name" />
-                    <DocumentsCard v-if="!student.basic" :student-id="student.id" :student-name="student.full_name" />
+                    <DocumentsCard v-if="!student.basic && !student.own" :student-id="student.id" :student-name="student.full_name" />
 
                     <section class="card mb-3" aria-labelledby="student-years">
                         <div class="card-body">
@@ -159,8 +159,10 @@ export default {
         canEdit() {
             return useSessionStore().can('students.profile.edit');
         },
+        /** Those who see guardians, and a class teacher for her own section's students (decision 103). */
         canSeeGuardians() {
-            return useSessionStore().can('guardians.profile.view');
+            const session = useSessionStore();
+            return session.can('guardians.profile.view') || (session.can('guardians.own.view') && !!this.student?.own_class);
         },
         canSeeFullAadhaar() {
             return useSessionStore().can('students.aadhaar.view_full');

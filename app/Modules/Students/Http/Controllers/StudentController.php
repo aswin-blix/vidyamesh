@@ -5,6 +5,7 @@ namespace App\Modules\Students\Http\Controllers;
 use App\Modules\SchoolSetup\Models\AcademicYear;
 use App\Modules\SchoolSetup\Models\House;
 use App\Modules\SchoolSetup\Models\Section;
+use App\Modules\Staff\Contracts\TeachingScope;
 use App\Modules\Students\Actions\BulkUpdateStudents;
 use App\Modules\Students\Actions\RequestCorrection;
 use App\Modules\Students\Actions\SaveStudent;
@@ -16,6 +17,7 @@ use App\Modules\Students\Models\StudentCorrection;
 use App\Modules\Students\Models\StudentEnrollment;
 use App\Modules\Students\StudentsServiceProvider;
 use App\Modules\Students\Support\StudentList;
+use App\Modules\Students\Support\TaughtStudents;
 use App\Platform\CustomFields\CustomFields;
 use App\Platform\CustomFields\Enums\FieldType;
 use App\Platform\CustomFields\Models\CustomFieldDefinition;
@@ -48,7 +50,7 @@ class StudentController
         }
 
         $whole = $this->wholeProfile($request);
-        $page = StudentList::query($year, $request->query(), $whole)
+        $page = StudentList::query($year, $request->query(), $whole || $this->ownOnly($request), $this->ownOnly($request) ? TaughtStudents::ofSignedIn() : null)
             ->with(['student', 'section.schoolClass', 'section.stream'])
             ->paginate(min(max($request->integer('per_page', 50), 10), 100));
 
@@ -59,7 +61,7 @@ class StudentController
                 'name' => $e->student->full_name,
                 'name_local' => $e->student->name_local,
                 'gender' => $e->student->gender->value,
-                'date_of_birth' => $whole ? $e->student->date_of_birth->toDateString() : null,
+                'date_of_birth' => $whole || $this->ownOnly($request) ? $e->student->date_of_birth->toDateString() : null,
                 'section' => $e->placement(),
                 'roll_no' => $e->roll_no,
                 'status' => $e->student->status->value,
@@ -167,9 +169,12 @@ class StudentController
     }
 
     /** What the list's filters and the admission form choose from: the years with their sections, and the states. */
-    public function choices(): JsonResponse
+    public function choices(Request $request): JsonResponse
     {
-        $sections = Section::query()->active()->with(['schoolClass', 'stream'])->get()->groupBy('academic_year_id');
+        // A teacher's own view lists only the sections they teach in (decision 103).
+        $taught = $this->ownOnly($request) ? TaughtStudents::ofSignedIn()->sections : null;
+        $sections = Section::query()->active()->with(['schoolClass', 'stream'])
+            ->when($taught !== null, fn ($q) => $q->whereIn('id', $taught ?? []))->get()->groupBy('academic_year_id');
 
         return response()->json(['data' => [
             'years' => AcademicYear::query()->orderByDesc('starts_on')->get()->map(fn (AcademicYear $y) => [
@@ -200,8 +205,19 @@ class StudentController
     public function show(Request $request, string $student, FileStorage $files): JsonResponse
     {
         $found = $this->find($student);
+        if ($this->wholeProfile($request)) {
+            return response()->json(['data' => $this->student($found, $files)]);
+        }
+        // A teacher sees the profile of the students they teach, and no one else's (decision 103).
+        if ($this->ownOnly($request)) {
+            abort_unless(TaughtStudents::ofSignedIn()->includes($found), 404);
+            // Whether she is this student's class teacher, who also sees the guardians.
+            $ownClass = StudentEnrollment::query()->where('student_id', $found->id)->whereIn('section_id', app(TeachingScope::class)->classTeacherSections())->exists();
 
-        return response()->json(['data' => $this->wholeProfile($request) ? $this->student($found, $files) : $this->basic($found, $files)]);
+            return response()->json(['data' => [...$this->student($found, $files), 'own' => true, 'own_class' => $ownClass]]);
+        }
+
+        return response()->json(['data' => $this->basic($found, $files)]);
     }
 
     public function update(StudentRequest $request, string $student, SaveStudent $save, FileStorage $files): JsonResponse
@@ -218,6 +234,14 @@ class StudentController
         return $request->filled('year')
             ? ($years->firstWhere('ulid', (string) $request->query('year')) ?? abort(404))
             : ($years->firstWhere('is_current', true) ?? $years->first());
+    }
+
+    /** Whether this person sees only the students they teach (decision 103). */
+    private function ownOnly(Request $request): bool
+    {
+        $user = $request->user();
+
+        return $user !== null && ! $user->can('students.profile.view') && $user->can('students.own.view');
     }
 
     /** Whether this person sees the whole profile, or only the basic view (decision 97). */

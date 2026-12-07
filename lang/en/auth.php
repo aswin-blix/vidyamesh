@@ -26,6 +26,7 @@ return [
         'reset' => 'Reset your Vidyamesh password: :url (valid for :minutes minutes).',
         'locked' => 'Your Vidyamesh sign-in is locked for :minutes minutes after too many wrong attempts.',
         'welcome' => 'Your Vidyamesh workspace :workspace is ready: :url',
+        'invitation' => ':school has given you a Vidyamesh sign-in: :url',
         'signup_otp' => ':code is your code to confirm this number for your Vidyamesh sign-up. It is valid for :minutes minutes.',
     ],
     'mail' => [
@@ -40,6 +41,8 @@ return [
         'welcome_line' => 'Your workspace for :workspace is ready.',
         'welcome_set_password' => 'Use this link to choose your password. It is valid for :hours hours and works once.',
         'welcome_sign_in' => 'Sign in here with your existing Vidyamesh password:',
+        'invitation_subject' => 'Your sign-in at :school',
+        'invitation_line' => ':school has given you a Vidyamesh sign-in as a member of its staff.',
     ],
     // Support sessions (decision 76).
     'impersonation' => [

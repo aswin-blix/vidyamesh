@@ -14,9 +14,9 @@ use Illuminate\Validation\ValidationException;
  */
 final class RelieveStaff
 {
-    public function __construct(private readonly SaveAllocations $allocations) {}
+    public function __construct(private readonly SaveAllocations $allocations, private readonly StaffSignIns $signIns) {}
 
-    /** What they were teaching in years not closed is ended with them (decision 102). */
+    /** What they were teaching in years not closed is ended with them (decision 102), and their sign-in (decision 103). */
     public function handle(Staff $staff, string $on, string $reason, int $userId): Staff
     {
         if ($staff->status === StaffStatus::Relieved) {
@@ -29,6 +29,8 @@ final class RelieveStaff
         DB::transaction(function () use ($staff, $date, $reason, $userId) {
             $staff->forceFill(['status' => StaffStatus::Relieved, 'relieved_on' => $date->toDateString(), 'relieving_reason' => $reason])->save();
             $this->allocations->endFor($staff, $userId);
+            // Their sign-in ends with them (decision 103).
+            $this->signIns->end($staff, $reason);
         });
 
         return $staff;

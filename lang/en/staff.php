@@ -24,6 +24,14 @@ return [
     'pin_code' => 'A PIN code has 6 digits and does not start with 0.',
     'filter_unknown' => 'Choose a filter from the list.',
     'aadhaar_last4' => 'Give the last four digits of the Aadhaar number.',
+    // Decision 103.
+    'sign_in' => [
+        'contact_needed' => 'Give :name a mobile number or email first: the sign-in uses it.',
+        'roles_needed' => 'Choose at least one role of this school.',
+        'two_people' => 'The mobile number of :name is one person\'s and the email another\'s. Correct one of them.',
+        'linked_elsewhere' => 'This person already signs in here as another member of staff.',
+        'none' => ':name has no sign-in here.',
+    ],
     // Decision 102.
     'allocation' => [
         'subject_not_taught' => 'Choose subjects on the list of :section.',

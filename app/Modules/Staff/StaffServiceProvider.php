@@ -2,6 +2,7 @@
 
 namespace App\Modules\Staff;
 
+use App\Modules\Staff\Contracts\TeachingScope;
 use App\Modules\Staff\Models\Department;
 use App\Modules\Staff\Models\Designation;
 use App\Modules\Staff\Models\Staff;
@@ -12,6 +13,7 @@ use App\Modules\Staff\Policies\StaffDocumentPolicy;
 use App\Modules\Staff\Policies\StaffPolicy;
 use App\Modules\Staff\Policies\StaffQualificationPolicy;
 use App\Modules\Staff\Search\StaffSearch;
+use App\Modules\Staff\Support\StaffTeachingScope;
 use App\Platform\Audit\AuditSubjects;
 use App\Platform\CustomFields\CustomFieldEntity;
 use App\Platform\CustomFields\CustomFields;
@@ -47,6 +49,8 @@ class StaffServiceProvider extends ModuleServiceProvider
         FileCategories::define(new FileCategory(self::PHOTO_FILES, ['image/png' => ['png'], 'image/jpeg' => ['jpg', 'jpeg'], 'image/webp' => ['webp']], 2 * 1024 * 1024, 'staff.profile.edit', thumbnails: true));
         Sequences::define(new SeriesDefinition(self::EMPLOYEE_SERIES, 'staff.employee_series', new SequenceFormat('', 3)));
         CustomFields::entity(new CustomFieldEntity('staff', Staff::class, 'staff.title', 'staff.profile.view', 'staff.profile.edit', 'staff.sensitive_field.view'));
+        // What the signed-in teacher teaches, for Students and Guardians (decision 103). Staff is core: always on.
+        $this->contract(TeachingScope::class, StaffTeachingScope::class, whenOff: StaffTeachingScope::class);
         Search::define(new SearchSource('staff', ['staff.profile.view', 'staff.directory.view'], StaffSearch::class, order: 30));
         AuditSubjects::register('staff', Staff::class);
         AuditSubjects::register('department', Department::class);

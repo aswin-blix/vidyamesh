@@ -125,3 +125,30 @@ export async function copyTeaching(from, to) {
 export async function fetchWorkload(year = null, staff = null) {
     return (await client.get('/teaching/workload', { params: { ...(year ? { year } : {}), ...(staff ? { staff } : {}) } })).data.data;
 }
+
+/*
+| Staff sign-ins and the person's own record (decision 103).
+*/
+
+/** `{ status: none|active|ended, login, has_password, roles, choices, can_manage, contact }`. */
+export async function fetchStaffSignIn(id) {
+    return (await client.get(`/staff/${id}/sign-in`)).data.data;
+}
+
+/** Gives a sign-in with these roles (public IDs) and sends the invitation. */
+export async function giveStaffSignIn(id, roles) {
+    return (await client.post(`/staff/${id}/sign-in`, { roles })).data.data;
+}
+
+export async function resendStaffInvitation(id) {
+    return (await client.post(`/staff/${id}/sign-in/invite`)).data.data;
+}
+
+export async function endStaffSignIn(id, reason) {
+    return (await client.post(`/staff/${id}/sign-in/end`, { reason })).data.data;
+}
+
+/** The signed-in person's own staff record with this year's teaching; 404 if they have none. */
+export async function fetchMyStaffRecord() {
+    return (await client.get('/staff/mine')).data.data;
+}

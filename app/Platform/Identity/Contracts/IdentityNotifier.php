@@ -22,4 +22,10 @@ interface IdentityNotifier
      * first password; without, it is the sign-in page.
      */
     public function sendWelcome(User $user, string $workspace, string $url, ?int $validHours): void;
+
+    /**
+     * A school gave this person a sign-in as a member of its staff (decision 103). With
+     * $validHours, $url sets a first password; without, it is the school's sign-in page.
+     */
+    public function sendInvitation(User $user, string $school, string $url, ?int $validHours): void;
 }

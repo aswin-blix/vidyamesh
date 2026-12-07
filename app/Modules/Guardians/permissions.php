@@ -13,4 +13,6 @@ return [
     'guardians.profile.create' => ['levels' => ['school']],
     'guardians.profile.edit' => ['levels' => ['school']],
     'guardians.link.end' => ['levels' => ['school']],
+    // Decision 103: the guardians of the class teacher's own sections (document 08, "V sec").
+    'guardians.own.view' => ['levels' => ['school']],
 ];

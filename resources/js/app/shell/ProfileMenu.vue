@@ -12,6 +12,9 @@
         <RouterLink :to="{ name: 'account' }" class="dropdown-item d-flex align-items-center gap-2">
             <AppIcon name="user" /> {{ $t('nav.account') }}
         </RouterLink>
+        <RouterLink v-if="activeType === 'staff'" :to="{ name: 'my-record' }" class="dropdown-item d-flex align-items-center gap-2">
+            <AppIcon name="file" /> {{ $t('staff.mine.title') }}
+        </RouterLink>
         <h2 class="dropdown-header">{{ $t('common.language') }}</h2>
         <button
             v-for="locale in locales"
@@ -49,6 +52,10 @@ export default {
         return { busy: false, locales: SUPPORTED_LOCALES };
     },
     computed: {
+        /** A member of staff has their own record (decision 103). */
+        activeType() {
+            return useSessionStore().activeMembership?.type ?? null;
+        },
         initials() {
             return this.me.name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
         },

@@ -7,6 +7,7 @@ use App\Platform\Access\Models\RoleAssignment;
 use App\Platform\Access\RoleTemplates;
 use App\Platform\Identity\Enums\MembershipStatus;
 use App\Platform\Identity\Enums\MemberType;
+use App\Platform\Identity\Exceptions\StaffSignInRefused;
 use App\Platform\Identity\Models\Membership;
 use App\Platform\Identity\Models\User;
 use App\Platform\Tenancy\Enums\ScopeLevel;
@@ -121,6 +122,50 @@ final class UserDirectory
         }
 
         return $membership;
+    }
+
+    /**
+     * A sign-in for a member of a school's staff (decision 103): the person with this mobile
+     * number or email (one person for all their schools and roles), or a new one, and their staff
+     * membership of the school, linked to the staff record. A membership they had before (ended,
+     * or not yet linked) is used again.
+     *
+     * @throws StaffSignInRefused when the number and the email are two people's, or the person's staff membership is another record's
+     */
+    public function staffMembership(int $schoolId, string $name, ?string $mobile, ?string $email, int $staffId): Membership
+    {
+        $school = School::on('platform')->findOrFail($schoolId);
+        $byMobile = $mobile === null ? null : $this->findByLogin($mobile);
+        $byEmail = $email === null ? null : $this->findByLogin($email);
+        if ($byMobile !== null && $byEmail !== null && $byMobile->id !== $byEmail->id) {
+            throw new StaffSignInRefused(StaffSignInRefused::TWO_PEOPLE);
+        }
+        $user = $byMobile ?? $byEmail ?? $this->create($name, $mobile, $email);
+
+        $membership = Membership::on('platform')->where('user_id', $user->id)->where('school_id', $school->id)
+            ->where('member_type', MemberType::Staff->value)->orderByDesc('id')->first();
+        if ($membership === null) {
+            return $this->grant($user, MemberType::Staff, school: $school, memberId: $staffId);
+        }
+        if ($membership->member_id !== null && $membership->member_id !== $staffId) {
+            throw new StaffSignInRefused(StaffSignInRefused::LINKED_ELSEWHERE);
+        }
+        $membership->forceFill(['member_id' => $staffId, 'status' => MembershipStatus::Active])->save();
+
+        return $membership;
+    }
+
+    /** The staff membership linked to a staff record of the school, active or ended. */
+    public function staffMembershipFor(int $schoolId, int $staffId): ?Membership
+    {
+        return Membership::on('platform')->with('user')->where('school_id', $schoolId)
+            ->where('member_type', MemberType::Staff->value)->where('member_id', $staffId)->orderByDesc('id')->first();
+    }
+
+    /** Ends a membership: the person no longer enters through it; their roles are kept for the record. */
+    public function endMembership(Membership $membership): void
+    {
+        $membership->forceFill(['status' => MembershipStatus::Ended])->save();
     }
 
     /**

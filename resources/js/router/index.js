@@ -2,7 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router';
 import { useSessionStore } from '@/stores/session';
 
 /** The Students list and a student's page: the whole profile, or the basic view (decision 97). */
-const STUDENT_VIEWS = ['students.profile.view', 'students.basic.view'];
+const STUDENT_VIEWS = ['students.profile.view', 'students.basic.view', 'students.own.view'];
 
 /** The Staff list and a member's page: the whole record, or the directory (decision 100). */
 const STAFF_VIEWS = ['staff.profile.view', 'staff.directory.view'];
@@ -108,6 +108,13 @@ const appRoutes = [
         component: () => import('@/modules/staff/pages/StaffFormPage.vue'),
         props: true,
         meta: { title: 'staff.edit', parent: 'staff-member', permission: 'staff.profile.edit' },
+    },
+    {
+        // The signed-in person's own staff record (decision 103), from the profile menu.
+        path: 'my-record',
+        name: 'my-record',
+        component: () => import('@/modules/staff/pages/MyStaffRecordPage.vue'),
+        meta: { title: 'staff.mine.title', parent: 'home' },
     },
     {
         // Class teachers and subjects (decision 102).

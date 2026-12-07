@@ -15,6 +15,7 @@ use App\Modules\Staff\Models\StaffQualification;
 use App\Modules\Staff\Models\TeachingAllocation;
 use App\Modules\Staff\StaffServiceProvider;
 use App\Modules\Staff\Support\UsualLists;
+use App\Platform\Identity\Store\UserDirectory;
 use App\Platform\Sequences\Sequences;
 use App\Platform\Tenancy\Models\Organization;
 use App\Platform\Tenancy\Models\School;
@@ -43,6 +44,11 @@ use RuntimeException;
  * and pre-primary teachers for the youngest), and its subjects a teacher of the matching
  * department; each language batch has a language teacher, the other batches someone. Chennai's
  * Class 6 B is left for trying it by hand.
+ *
+ * Part D (decision 103): at Chennai the demo people who work there have their staff records and
+ * their sign-ins linked: Meenakshi Sundaram (Principal), Karthik Subramanian (Accountant), Mary
+ * Joseph (Nurse) and Divya Krishnan, a Languages teacher and class teacher, who sees only the
+ * students she teaches.
  */
 class DemoStaffSeeder extends Seeder
 {
@@ -167,6 +173,9 @@ class DemoStaffSeeder extends Seeder
             }
         }
 
+        if ($chennai) {
+            $this->demoPeople();
+        }
         $this->compliance();
         $this->teaching($chennai);
 
@@ -260,6 +269,27 @@ class DemoStaffSeeder extends Seeder
         foreach (Batch::query()->with('subject')->where('academic_year_id', $year->id)->whereNull('archived_at')->get() as $batch) {
             $teacher = $next($batch->subject === null ? '' : $departmentOf($batch->subject->name));
             TeachingAllocation::query()->create(['academic_year_id' => $year->id, 'kind' => 'batch', 'batch_id' => $batch->id, 'staff_id' => $teacher->id]);
+        }
+    }
+
+    /** The demo people who work at Chennai get the staff record of their post, linked to their sign-in (decision 103). */
+    private function demoPeople(): void
+    {
+        $people = [
+            ['Principal', 'Meenakshi Sundaram', 'female', '9840066666', 'meenakshi@srividya.example'],
+            ['Accountant', 'Karthik Subramanian', 'male', '9840012345', 'karthik@srividya.example'],
+            ['Nurse', 'Mary Joseph', 'female', '9840088888', 'mary@srividya.example'],
+            ['TGT', 'Divya Krishnan', 'female', '9840011111', 'divya@srividya.example'],
+        ];
+        $context = app(Tenancy::class)->require();
+        foreach ($people as [$designation, $name, $gender, $mobile, $email]) {
+            $member = Staff::query()->with(['designation', 'department'])->orderBy('id')->get()
+                ->first(fn (Staff $s) => $s->designation?->name === $designation && ($designation !== 'TGT' || $s->department?->name === 'Languages'));
+            if ($member === null) {
+                continue;
+            }
+            $member->forceFill(['full_name' => $name, 'gender' => $gender, 'mobile' => "+91{$mobile}", 'email' => $email])->save();
+            app(UserDirectory::class)->staffMembership((int) $context->schoolId, $name, "+91{$mobile}", $email, $member->id);
         }
     }
 }
