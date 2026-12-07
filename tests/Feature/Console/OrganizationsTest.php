@@ -141,7 +141,7 @@ it('adds a school\'s own domain, verifies it from DNS, and makes it the main add
     $meena->delete('/api/v1/platform/domains/school.srividya.in')->assertNoContent();
     $this->browser('school.srividya.in')->get('/api/v1/workspace')->assertNotFound();
 
-    expect(AuditLog::on('owner')->where('subject_type', 'domain')->pluck('event')->all())
+    expect(AuditLog::on('owner')->where('subject_type', 'domain')->orderBy('id')->pluck('event')->all())
         ->toBe(['domain.added', 'domain.verified', 'domain.made_primary', 'domain.added', 'domain.verified', 'domain.removed']);
 });
 

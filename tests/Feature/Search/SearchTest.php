@@ -32,10 +32,10 @@ it('finds students and guardians by name, admission number and mobile number', f
     $priya = $this->signIn(self::HOST_CHENNAI, 'priya@srividya.example');
     searchSetup($priya);
 
-    expect($priya->get('/api/v1/me')->json('data.search'))->toBe(['students', 'guardians']);
+    expect($priya->get('/api/v1/me')->json('data.search'))->toBe(['students', 'guardians', 'staff']);
     // The screen takes what to show from the sign-in answer too.
     $this->browser(self::HOST_CHENNAI)->post('/api/v1/auth/login', ['login' => 'priya@srividya.example', 'password' => self::PASSWORD])
-        ->assertOk()->assertJsonPath('data.search', ['students', 'guardians']);
+        ->assertOk()->assertJsonPath('data.search', ['students', 'guardians', 'staff']);
 
     // Names that start with the word come first; the father is found by his name too.
     $found = $priya->get('/api/v1/search?q=kav')->assertOk()->json('data');

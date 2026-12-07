@@ -14,12 +14,12 @@ it('tells the screen what the person may do in this school', function () {
     $this->signIn(self::HOST_CHENNAI, 'priya@srividya.example')
         ->get('/api/v1/me')
         ->assertOk()
-        ->assertJsonPath('data.permissions', ['access.impersonation.view', 'access.role.manage', 'access.role.view', 'approvals.workflow.edit', 'approvals.workflow.view', 'audit.log.view', 'custom_fields.field.manage', 'custom_fields.field.view', 'data.export.personal', 'documents.template.edit', 'documents.template.view', 'guardians.link.end', 'guardians.profile.create', 'guardians.profile.edit', 'guardians.profile.view', 'imports.batch.run', 'messaging.log.view', 'messaging.template.edit', 'messaging.template.view', 'messaging.wallet.view', 'school.academic_year.manage', 'school.academic_year.view', 'school.calendar.cancel', 'school.calendar.manage', 'school.calendar.view', 'school.module.manage', 'school.module.view', 'school.profile.edit', 'school.profile.view', 'school.structure.archive', 'school.structure.manage', 'school.structure.view', 'sequences.series.edit', 'sequences.series.view', 'students.basic.view', 'students.enrollment.edit', 'students.profile.create', 'students.profile.edit', 'students.profile.view', 'students.sensitive_field.view'])
+        ->assertJsonPath('data.permissions', ['access.impersonation.view', 'access.role.manage', 'access.role.view', 'approvals.workflow.edit', 'approvals.workflow.view', 'audit.log.view', 'custom_fields.field.manage', 'custom_fields.field.view', 'data.export.personal', 'documents.template.edit', 'documents.template.view', 'guardians.link.end', 'guardians.profile.create', 'guardians.profile.edit', 'guardians.profile.view', 'imports.batch.run', 'messaging.log.view', 'messaging.template.edit', 'messaging.template.view', 'messaging.wallet.view', 'school.academic_year.manage', 'school.academic_year.view', 'school.calendar.cancel', 'school.calendar.manage', 'school.calendar.view', 'school.module.manage', 'school.module.view', 'school.profile.edit', 'school.profile.view', 'school.structure.archive', 'school.structure.manage', 'school.structure.view', 'sequences.series.edit', 'sequences.series.view', 'staff.department.manage', 'staff.directory.view', 'staff.profile.create', 'staff.profile.edit', 'staff.profile.relieve', 'staff.profile.view', 'staff.sensitive_field.view', 'students.basic.view', 'students.enrollment.edit', 'students.profile.create', 'students.profile.edit', 'students.profile.view', 'students.sensitive_field.view'])
         ->assertJsonPath('data.two_factor_required', false);
 });
 
 it('gives no permissions to a member whose roles grant none', function () {
-    $this->giveRoles($this->priya, $this->chennai, ['store_manager']);
+    $this->giveRoles($this->priya, $this->chennai, ['hostel_warden']);
 
     $browser = $this->signIn(self::HOST_CHENNAI, 'priya@srividya.example');
 

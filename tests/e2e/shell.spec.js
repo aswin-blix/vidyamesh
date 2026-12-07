@@ -41,7 +41,8 @@ test('the menu becomes a drawer on a phone, and Escape closes it', async ({ page
 
     const open = page.getByRole('button', { name: 'Open the menu' });
     await open.click();
-    await expect(page.getByRole('complementary', { name: 'Main menu' }).getByRole('link', { name: 'Roles and access' })).toBeInViewport();
+    // A link near the top: the drawer scrolls once the menu is longer than the screen.
+    await expect(page.getByRole('complementary', { name: 'Main menu' }).getByRole('link', { name: 'Students', exact: true })).toBeInViewport();
 
     await page.keyboard.press('Escape');
     await expect(open).toHaveAttribute('aria-expanded', 'false');

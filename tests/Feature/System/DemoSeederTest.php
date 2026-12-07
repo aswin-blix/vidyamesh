@@ -14,6 +14,7 @@ use App\Modules\SchoolSetup\Models\Section;
 use App\Modules\SchoolSetup\Models\Shift;
 use App\Modules\SchoolSetup\Models\Stream;
 use App\Modules\SchoolSetup\Models\Subject;
+use App\Modules\Staff\Models\Staff;
 use App\Modules\Students\Models\BatchStudent;
 use App\Modules\Students\Models\Student;
 use App\Modules\Students\Models\StudentEnrollment;
@@ -22,6 +23,7 @@ use Carbon\CarbonImmutable;
 use Database\Seeders\Demo\DemoGuardiansSeeder;
 use Database\Seeders\Demo\DemoIdentitySeeder;
 use Database\Seeders\Demo\DemoSchoolSetupSeeder;
+use Database\Seeders\Demo\DemoStaffSeeder;
 use Database\Seeders\Demo\DemoStudentsSeeder;
 
 it('loads demo people who can sign in at their own schools, and can be run twice', function () {
@@ -32,7 +34,7 @@ it('loads demo people who can sign in at their own schools, and can be run twice
         ->post('/api/v1/auth/login', ['login' => '9876543210', 'password' => DemoIdentitySeeder::PASSWORD])
         ->assertOk()
         ->assertJsonCount(2, 'data.memberships')
-        ->assertJsonPath('data.permissions', ['access.impersonation.view', 'access.role.manage', 'access.role.view', 'approvals.workflow.edit', 'approvals.workflow.view', 'audit.log.view', 'custom_fields.field.manage', 'custom_fields.field.view', 'data.export.personal', 'documents.template.edit', 'documents.template.view', 'guardians.link.end', 'guardians.profile.create', 'guardians.profile.edit', 'guardians.profile.view', 'imports.batch.run', 'messaging.log.view', 'messaging.template.edit', 'messaging.template.view', 'messaging.wallet.view', 'school.academic_year.manage', 'school.academic_year.view', 'school.calendar.cancel', 'school.calendar.manage', 'school.calendar.view', 'school.module.manage', 'school.module.view', 'school.profile.edit', 'school.profile.view', 'school.structure.archive', 'school.structure.manage', 'school.structure.view', 'sequences.series.edit', 'sequences.series.view', 'students.basic.view', 'students.enrollment.edit', 'students.profile.create', 'students.profile.edit', 'students.profile.view', 'students.sensitive_field.view']);
+        ->assertJsonPath('data.permissions', ['access.impersonation.view', 'access.role.manage', 'access.role.view', 'approvals.workflow.edit', 'approvals.workflow.view', 'audit.log.view', 'custom_fields.field.manage', 'custom_fields.field.view', 'data.export.personal', 'documents.template.edit', 'documents.template.view', 'guardians.link.end', 'guardians.profile.create', 'guardians.profile.edit', 'guardians.profile.view', 'imports.batch.run', 'messaging.log.view', 'messaging.template.edit', 'messaging.template.view', 'messaging.wallet.view', 'school.academic_year.manage', 'school.academic_year.view', 'school.calendar.cancel', 'school.calendar.manage', 'school.calendar.view', 'school.module.manage', 'school.module.view', 'school.profile.edit', 'school.profile.view', 'school.structure.archive', 'school.structure.manage', 'school.structure.view', 'sequences.series.edit', 'sequences.series.view', 'staff.department.manage', 'staff.directory.view', 'staff.profile.create', 'staff.profile.edit', 'staff.profile.relieve', 'staff.profile.view', 'staff.sensitive_field.view', 'students.basic.view', 'students.enrollment.edit', 'students.profile.create', 'students.profile.edit', 'students.profile.view', 'students.sensitive_field.view']);
 
     $this->browser('sri-vidya-chennai.vidyamesh.localhost')
         ->post('/api/v1/auth/login', ['login' => 'arun@bharathi.example', 'password' => DemoIdentitySeeder::PASSWORD])
@@ -147,4 +149,20 @@ it('gives every demo student a father and a mother, some brothers and sisters, o
     expect($fathers->filter(fn ($l) => $l->count() > 1)->count())->toBeGreaterThan(20)
         ->and($fathers->filter(fn ($l) => $l->pluck('school_id')->unique()->count() === 2))->toHaveCount(1)
         ->and(Guardian::on('platform')->count())->toBeLessThan(2 * 604);
+});
+
+it('gives Sri Vidya its staff with departments and designations, and can be run twice', function () {
+    $this->seed(DemoIdentitySeeder::class);
+    $this->seed(DemoStaffSeeder::class);
+    $this->seed(DemoStaffSeeder::class);
+
+    $staff = Staff::on('platform')->with('designation')->orderBy('school_id')->orderBy('id')->get()->groupBy('school_id')->values();
+    expect($staff->map->count()->all())->toBe([35, 24])
+        ->and($staff[0]->first()->full_name)->toBe('Meenakshi Sundaram')
+        ->and($staff[0]->first()->designation->name)->toBe('Principal')
+        ->and($staff[0]->first()->employee_code)->toBe('001')
+        ->and($staff[0]->where('status.value', 'relieved')->count())->toBe(1)
+        ->and($staff[1]->first()->full_name)->toBe('R. Chandrasekaran')
+        // Teachers report to the vice principal; nobody reports to themselves.
+        ->and($staff->flatten()->filter(fn (Staff $s) => $s->reports_to_staff_id === $s->id))->toHaveCount(0);
 });
