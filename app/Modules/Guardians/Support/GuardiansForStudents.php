@@ -37,11 +37,31 @@ final class GuardiansForStudents implements StudentGuardians
 
     public function parentNames(Student $student): array
     {
-        $links = GuardianLink::query()->active()->with('guardian')->where('student_id', $student->id)->get()
-            ->sortByDesc(fn (GuardianLink $link) => $link->is_primary_contact);
-        $name = fn (array $relations) => $links->first(fn (GuardianLink $link) => in_array($link->relation, $relations, true))?->guardian->full_name;
+        $parents = $this->parentsOf([$student->id])[$student->id] ?? ['father' => null, 'mother' => null, 'guardian' => null];
 
-        return ['father' => $name([Relation::Father]), 'mother' => $name([Relation::Mother]), 'guardian' => $name([Relation::Guardian, Relation::Other])];
+        return ['father' => $parents['father'], 'mother' => $parents['mother'], 'guardian' => $parents['guardian']];
+    }
+
+    public function parentsOf(array $studentIds): array
+    {
+        $parents = [];
+
+        foreach (array_chunk($studentIds, 1000) as $chunk) {
+            $byStudent = GuardianLink::query()->active()->with('guardian')->whereIn('student_id', $chunk)->get()->groupBy('student_id');
+            foreach ($byStudent as $studentId => $links) {
+                $links = $links->sortByDesc(fn (GuardianLink $link) => $link->is_primary_contact);
+                $first = fn (array $relations) => $links->first(fn (GuardianLink $link) => in_array($link->relation, $relations, true))?->guardian;
+                $father = $first([Relation::Father]);
+                $mother = $first([Relation::Mother]);
+                $guardian = $first([Relation::Guardian, Relation::Other]);
+                $parents[(int) $studentId] = [
+                    'father' => $father?->full_name, 'mother' => $mother?->full_name, 'guardian' => $guardian?->full_name,
+                    'occupation' => ($father ?? $mother ?? $guardian)?->occupation,
+                ];
+            }
+        }
+
+        return $parents;
     }
 
     public function endAll(Student $student, string $reason, int $userId): void

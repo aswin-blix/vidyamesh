@@ -1,0 +1,31 @@
+/* The default Admission and Withdrawal Register (decision 109). A school changes it in Settings → Document templates. */
+body { font-size: 7.5pt; line-height: 1.25; color: #111; }
+.head { display: flex; align-items: center; gap: 4mm; border-bottom: 1pt solid #111; padding-bottom: 2mm; margin-bottom: 2mm; }
+.head .school { flex: 1; text-align: center; }
+.head h1 { font-size: 13pt; margin: 0; }
+.head p { margin: 0.6mm 0 0; font-size: 8pt; }
+h2 { text-align: center; font-size: 11pt; letter-spacing: 0.8pt; margin: 1.5mm 0 0.5mm; }
+.period { text-align: center; font-size: 8pt; margin-bottom: 2mm; }
+table.register { width: 100%; border-collapse: collapse; table-layout: fixed; }
+table.register th, table.register td { border: 0.5pt solid #555; padding: 0.8mm 1mm; vertical-align: top; overflow-wrap: anywhere; }
+table.register th { background: #eee; font-weight: bold; text-align: left; font-size: 7pt; }
+table.register thead { display: table-header-group; }
+table.register tr { page-break-inside: avoid; }
+.n { width: 6%; }
+.name { width: 10%; }
+.parent { width: 9%; }
+.address { width: 8%; }
+.dob { width: 7%; }
+.facts { width: 8%; }
+.admitted { width: 9%; }
+.emis { width: 7%; }
+.left { width: 8%; }
+.reason { width: 8%; }
+.tc { width: 6%; }
+.remarks { width: 10%; }
+.sign { width: 4%; }
+.small { display: block; color: #444; }
+ul.notes { margin: 0; padding-left: 3mm; }
+ul.notes li { margin: 0 0 0.6mm; }
+.empty { text-align: center; padding: 6mm; }
+.foot { margin-top: 2mm; font-size: 7.5pt; color: #444; }

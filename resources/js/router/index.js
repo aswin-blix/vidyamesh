@@ -76,6 +76,13 @@ const appRoutes = [
         meta: { title: 'nav.transferCertificates', parent: 'home', nav: { icon: 'file', order: 12 }, permission: 'students.tc.view' },
     },
     {
+        // The Admission and Withdrawal Register and the TC register on paper (decision 109).
+        path: 'students/registers',
+        name: 'registers',
+        component: () => import('@/modules/students/pages/RegistersPage.vue'),
+        meta: { title: 'nav.registers', parent: 'home', nav: { icon: 'download', order: 12.1 }, permission: 'students.registers.print' },
+    },
+    {
         // The year-end rollover and each section's promotion (decision 108).
         path: 'students/promotion',
         name: 'promotion',

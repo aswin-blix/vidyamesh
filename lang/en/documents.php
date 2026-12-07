@@ -5,6 +5,7 @@ return [
     'already_cancelled' => 'This document is already cancelled.',
     'template_too_large' => 'The template is too large. Keep it under 200 KB.',
     'template_error' => 'The template has a mistake on line :line: :message',
+    'printout_too_long' => 'That would print :rows rows; one printing takes up to :max. Print a shorter period at a time.',
     'no_default' => 'There is no default template in this language to go back to.',
 
     'built_in' => [

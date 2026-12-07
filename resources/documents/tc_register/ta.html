@@ -1,0 +1,49 @@
+<div class="head">
+    {{ school.logo|image(48) }}
+    <div class="school">
+        <h1>{{ school.name }}</h1>
+        <p>{{ school.address }}{% if school.city %}, {{ school.city }}{% endif %}{% if school.pin_code %} – {{ school.pin_code }}{% endif %}{% if school.udise_code %} · UDISE {{ school.udise_code }}{% endif %}{% if school.affiliation_no %} · இணைப்பு எண் {{ school.affiliation_no }}{% endif %}</p>
+    </div>
+</div>
+
+<h2>மாற்றுச் சான்றிதழ் பதிவேடு</h2>
+<p class="period">{{ register.from|date }} முதல் {{ register.to|date }} வரை வழங்கப்பட்டவை · {{ register.count }} சான்றிதழ்கள் · அச்சிட்ட நாள் {{ document.date|date }}</p>
+
+<table class="register">
+    <thead>
+        <tr>
+            <th style="width: 6%">சான்றிதழ் எண்</th>
+            <th style="width: 7%">வழங்கிய நாள்</th>
+            <th style="width: 6%">சேர்க்கை எண்</th>
+            <th style="width: 11%">மாணவரின் பெயர்</th>
+            <th style="width: 10%">தந்தை அல்லது பாதுகாவலரின் பெயர்</th>
+            <th style="width: 7%">விலகிய வகுப்பு</th>
+            <th style="width: 7%">கடைசியாக வந்த நாள்</th>
+            <th style="width: 7%">விண்ணப்பித்த நாள்</th>
+            <th style="width: 12%">விலகியதற்கான காரணம்</th>
+            <th style="width: 10%">செல்லும் பள்ளி அல்லது இடம்</th>
+            <th style="width: 9%">நிலை</th>
+            <th style="width: 8%">பெற்றுக்கொண்டவர்</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for tc in tcs %}
+        <tr{% if tc.cancelled_on %} class="cancelled"{% endif %}>
+            <td>{{ tc.tc_no }}</td>
+            <td>{{ tc.issued_on|date }}</td>
+            <td>{{ tc.admission_no }}</td>
+            <td>{{ tc.full_name }}</td>
+            <td>{{ tc.father_name|default('—') }}</td>
+            <td>{{ tc.class }}</td>
+            <td>{{ tc.last_attended_on|date }}</td>
+            <td>{{ tc.applied_on|date }}</td>
+            <td>{{ tc.reason }}</td>
+            <td>{{ tc.going_to|default('—') }}</td>
+            <td>{{ tc.status }}{% if tc.cancelled_on %}<span class="small">{{ tc.cancelled_on|date }}: {{ tc.cancel_reason }}</span>{% endif %}</td>
+            <td></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="12" class="empty">இக்காலத்தில் எந்த மாற்றுச் சான்றிதழும் வழங்கப்படவில்லை.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>

@@ -201,6 +201,23 @@ export function tcPdfUrl(documentId) {
 }
 
 /*
+| The registers on paper (decision 109).
+*/
+
+/**
+ * The Admission and Withdrawal Register of the students admitted from `from` to `to`, in
+ * `language` (en, ta or hi), as a PDF. Answers the whole response, for its file name.
+ */
+export async function printAdmissionRegister({ from, to, language }) {
+    return client.get('/students/registers/admissions', { params: { from, to, language }, responseType: 'blob', timeout: 120000 });
+}
+
+/** The TC register of the TCs issued from `from` to `to`, as a PDF. */
+export async function printTcRegister({ from, to, language }) {
+    return client.get('/students/registers/transfer-certificates', { params: { from, to, language }, responseType: 'blob', timeout: 120000 });
+}
+
+/*
 | Promotion into the next year and the rollover (decision 108).
 */
 

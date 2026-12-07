@@ -77,6 +77,7 @@ return [
     'students.leaving.manage' => 'Withdraw students, strike them off, re-admit them, and ask for transfer certificates and their cancellation',
     'students.tc.view' => 'See the TC register and transfer certificates',
     'students.promotion.manage' => 'Promote students to the next year and take a promotion back',
+    'students.registers.print' => 'Print the Admission and Withdrawal Register and the TC register',
     'students.own.view' => 'See the students they teach: their class teacher sections, the sections they teach a subject in, and their batches',
     'guardians.own.view' => 'See the guardians of the sections they are class teacher of',
     'students.medical.view' => 'See students\' medical details (each look is logged)',

@@ -198,4 +198,29 @@ return [
         'reason_needed' => 'Say why the document is removed (at most 300 characters).',
         'removed' => 'This document was removed, so it no longer changes.',
     ],
+    // Decision 109: the Admission and Withdrawal Register and the TC register on paper.
+    'registers' => [
+        'admission_document' => 'Admission and Withdrawal Register',
+        'tc_document' => 'TC register',
+        // What a register template may print, for Settings → Document templates.
+        'fields' => [
+            'register' => ['from' => 'Printed from (date)', 'to' => 'Printed to (date)', 'count' => 'How many lines'],
+            'entries' => 'The students admitted in the period, by admission number (a list)',
+            'tcs' => 'The TCs issued in the period, by number (a list)',
+        ],
+        // The words printed on a register in English; lang/ta and lang/hi have the same in Tamil and Hindi.
+        'words' => [
+            'standing' => ['active' => 'Studying', 'withdrawn' => 'Withdrawn', 'struck_off' => 'Struck off the rolls', 'transferred' => 'Transferred with a TC', 'alumni' => 'Passed out', 'cancelled' => 'Admission cancelled'],
+            'steps' => [
+                'withdrawn' => 'Withdrawn', 'struck_off' => 'Struck off the rolls', 'transferred' => 'Transferred with a TC', 'tc_after_leaving' => 'TC issued after leaving',
+                'readmitted' => 'Re-admitted', 'passed_out' => 'Passed out', 'passing_out_undone' => 'Passing out taken back',
+            ],
+            'fields' => [
+                'admission_no' => 'Admission number', 'admission_date' => 'Date of admission', 'admitted_class_id' => 'Class admitted into', 'full_name' => 'Name',
+                'name_local' => 'Name in the regional script', 'date_of_birth' => 'Date of birth', 'gender' => 'Gender', 'religion' => 'Religion', 'category' => 'Category',
+                'community' => 'Community', 'mother_tongue' => 'Mother tongue', 'nationality' => 'Nationality', 'previous_school' => 'Previous school',
+            ],
+            'tc_status' => ['issued' => 'Issued', 'cancelled' => 'Cancelled'],
+        ],
+    ],
 ];

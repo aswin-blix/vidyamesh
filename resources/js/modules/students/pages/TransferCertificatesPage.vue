@@ -1,6 +1,10 @@
 <template>
     <div>
-        <PageHeader :title="$t('students.tc.registerTitle')" :subtitle="$t('students.tc.registerIntro')" />
+        <PageHeader :title="$t('students.tc.registerTitle')" :subtitle="$t('students.tc.registerIntro')">
+            <template #actions>
+                <router-link v-can="'students.registers.print'" :to="{ name: 'registers' }" class="btn btn-outline-primary">{{ $t('students.tc.printRegister') }}</router-link>
+            </template>
+        </PageHeader>
 
         <DataTable
             :columns="columns"

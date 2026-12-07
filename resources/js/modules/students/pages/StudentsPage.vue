@@ -108,24 +108,12 @@ import TextField from '@/components/form/TextField.vue';
 import AppModal from '@/components/layout/AppModal.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import { useSessionStore } from '@/stores/session';
-import { saveDownload } from '@/utils/download';
+import { blobMessage, saveDownload } from '@/utils/download';
 import { formatDate } from '@/utils/format';
 import { notifyError, notifySuccess } from '@/utils/notify';
 import { CATEGORIES, GENDERS, RELIGIONS } from '../students';
 
 const NO_FILTERS = { gender: '', category: '', house: '', only: '', missing: '' };
-
-/** An error answered to a file request comes as a Blob; read its message. */
-async function blobMessage(error) {
-    const data = error?.response?.data;
-    if (!(data instanceof Blob)) return null;
-    try {
-        const body = JSON.parse(await data.text());
-        return Object.values(body.errors ?? {})[0]?.[0] ?? body.message ?? null;
-    } catch {
-        return null;
-    }
-}
 
 /**
  * Students: one academic year's students by class, section and name (decision 90), the current

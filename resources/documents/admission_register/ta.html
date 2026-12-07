@@ -1,0 +1,64 @@
+<div class="head">
+    {{ school.logo|image(48) }}
+    <div class="school">
+        <h1>{{ school.name }}</h1>
+        <p>{{ school.address }}{% if school.city %}, {{ school.city }}{% endif %}{% if school.pin_code %} – {{ school.pin_code }}{% endif %}{% if school.udise_code %} · UDISE {{ school.udise_code }}{% endif %}{% if school.affiliation_no %} · இணைப்பு எண் {{ school.affiliation_no }}{% endif %}</p>
+    </div>
+</div>
+
+<h2>சேர்க்கை மற்றும் விலகல் பதிவேடு</h2>
+<p class="period">{{ register.from|date }} முதல் {{ register.to|date }} வரை சேர்க்கப்பட்ட மாணவர்கள் · {{ register.count }} பதிவுகள் · அச்சிட்ட நாள் {{ document.date|date }}</p>
+
+<table class="register">
+    <thead>
+        <tr>
+            <th class="n">சேர்க்கை எண், நாள்</th>
+            <th class="name">மாணவரின் பெயர்</th>
+            <th class="parent">பெற்றோர் அல்லது பாதுகாவலர், தொழில்</th>
+            <th class="address">முகவரி</th>
+            <th class="dob">பிறந்த தேதி</th>
+            <th class="facts">நாட்டினம், சமயம், வகுப்புப் பிரிவு, சாதி, தாய்மொழி</th>
+            <th class="admitted">சேர்க்கப்பட்ட வகுப்பு; முந்தைய பள்ளி, அதன் மாற்றுச் சான்றிதழ்</th>
+            <th class="emis">EMIS</th>
+            <th class="left">விலகிய நாள், வகுப்பு</th>
+            <th class="reason">விலகியதற்கான காரணம்</th>
+            <th class="tc">மா.சா. எண், நாள்</th>
+            <th class="remarks">குறிப்புகள், திருத்தங்கள்</th>
+            <th class="sign">தலைமை ஆசிரியர் ஒப்பம்</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for entry in entries %}
+        <tr>
+            <td>{{ entry.admission_no }}<span class="small">{{ entry.admission_date|date }}</span></td>
+            <td>{{ entry.full_name }}{% if entry.name_local %}<span class="small">{{ entry.name_local }}</span>{% endif %}<span class="small">{{ entry.gender }}</span></td>
+            <td>
+                {% if entry.father_name %}தந்தை: {{ entry.father_name }}<br>{% endif %}
+                {% if entry.mother_name %}தாய்: {{ entry.mother_name }}<br>{% endif %}
+                {% if entry.guardian_name %}பாதுகாவலர்: {{ entry.guardian_name }}<br>{% endif %}
+                {% if entry.occupation %}<span class="small">{{ entry.occupation }}</span>{% endif %}
+            </td>
+            <td>{{ entry.address|default('—') }}</td>
+            <td>{{ entry.date_of_birth|date }}<span class="small">{{ entry.date_of_birth_words }}</span></td>
+            <td>{{ entry.nationality }}{% if entry.religion %}, {{ entry.religion }}{% endif %}<span class="small">{{ entry.category|default('—') }}{% if entry.community %}, {{ entry.community }}{% endif %}</span>{% if entry.mother_tongue %}<span class="small">{{ entry.mother_tongue }}</span>{% endif %}</td>
+            <td>{{ entry.admitted_class }}{% if entry.previous_school %}<span class="small">{{ entry.previous_school }}</span>{% endif %}{% if entry.previous_tc %}<span class="small">மா.சா. {{ entry.previous_tc }}</span>{% endif %}</td>
+            <td>{{ entry.emis|default('—') }}</td>
+            <td>{% if entry.left_on %}{{ entry.left_on|date }}<span class="small">{{ entry.left_class }}</span><span class="small">{{ entry.standing }}</span>{% else %}{{ entry.standing }}{% endif %}</td>
+            <td>{{ entry.left_reason|default('') }}</td>
+            <td>{% if entry.tc_no %}{{ entry.tc_no }}<span class="small">{{ entry.tc_issued_on|date }}</span>{% endif %}</td>
+            <td>
+                <ul class="notes">
+                    {% if entry.history|length > 1 %}{% for step in entry.history %}<li>{{ step.on|date }}: {{ step.step }}{% if step.class %} ({{ step.class }}){% endif %}. {{ step.reason }}</li>{% endfor %}{% endif %}
+                    {% for tc in entry.cancelled_tcs %}<li>மாற்றுச் சான்றிதழ் {{ tc.number }} ({{ tc.issued_on|date }}) ரத்து: {{ tc.reason }}</li>{% endfor %}
+                    {% for a in entry.amendments %}<li>{{ a.on|date }}: {{ a.field }} “{{ a.from|default('—') }}” என்பதிலிருந்து “{{ a.to|default('—') }}” எனத் திருத்தப்பட்டது{% if a.reason %}. {{ a.reason }}{% endif %}</li>{% endfor %}
+                </ul>
+            </td>
+            <td></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="13" class="empty">இக்காலத்தில் எந்த மாணவரும் சேர்க்கப்படவில்லை.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<p class="foot">பதிவுகள் பள்ளியின் ஆவணங்களிலிருந்து எடுக்கப்பட்டவை. ஒரு பதிவின் ஒவ்வொரு பிந்தைய மாற்றமும் அதன் நாள், முந்தைய மற்றும் புதிய மதிப்புடன் குறிப்புகளில் காட்டப்பட்டுள்ளது.</p>

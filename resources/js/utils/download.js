@@ -16,3 +16,18 @@ export function saveDownload(response, fallback) {
     link.remove();
     URL.revokeObjectURL(url);
 }
+
+/**
+ * The message of an error the server sent while a file was asked for: the body is then a Blob
+ * holding JSON, which errorMessage() cannot read. Null if it is not such an error.
+ */
+export async function blobMessage(error) {
+    const data = error?.response?.data;
+    if (!(data instanceof Blob)) return null;
+    try {
+        const body = JSON.parse(await data.text());
+        return Object.values(body.errors ?? {})[0]?.[0] ?? body.message ?? null;
+    } catch {
+        return null;
+    }
+}

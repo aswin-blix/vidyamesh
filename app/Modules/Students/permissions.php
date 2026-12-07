@@ -30,6 +30,9 @@ return [
     // Decision 108: promoting, keeping back and passing out a section's students at the year's end,
     // and taking a promotion back (row "Academic years, terms, rollover": C and E).
     'students.promotion.manage' => ['levels' => ['school']],
+    // Decision 109: printing the Admission and Withdrawal Register and the TC register, every
+    // student's details on paper; never on someone's behalf in a support session.
+    'students.registers.print' => ['levels' => ['school'], 'impersonation' => false],
     // Decision 95: medical details, for the Nurse and the Principal; each showing is logged.
     'students.medical.view' => ['levels' => ['school'], 'sensitive' => true, 'impersonation' => false],
     'students.medical.edit' => ['levels' => ['school'], 'sensitive' => true, 'impersonation' => false],

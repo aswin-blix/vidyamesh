@@ -3,6 +3,7 @@
 use App\Modules\Students\Http\Controllers\ClassListController;
 use App\Modules\Students\Http\Controllers\EnrollmentController;
 use App\Modules\Students\Http\Controllers\PromotionController;
+use App\Modules\Students\Http\Controllers\RegisterController;
 use App\Modules\Students\Http\Controllers\StudentController;
 use App\Modules\Students\Http\Controllers\StudentRecordsController;
 use App\Modules\Students\Http\Controllers\StudentStatusController;
@@ -58,6 +59,9 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->prefix('students')->nam
     Route::get('/export', [StudentController::class, 'export'])->middleware(['can:students.profile.view', 'can:data.export.personal'])->name('export');
     Route::post('/bulk-update', [StudentController::class, 'bulkUpdate'])->middleware('can:students.profile.edit')->name('bulk-update');
     Route::post('/', [StudentController::class, 'store'])->middleware('can:students.profile.create')->name('store');
+    // The Admission and Withdrawal Register and the TC register, printed for a period (decision 109).
+    Route::get('/registers/admissions', [RegisterController::class, 'admissions'])->middleware('can:students.registers.print')->name('registers.admissions');
+    Route::get('/registers/transfer-certificates', [RegisterController::class, 'transferCertificates'])->middleware('can:students.registers.print')->name('registers.tcs');
     // Transfer certificates (decision 107): the register, a student's TCs, asking for one and for its cancellation.
     Route::get('/transfer-certificates', [TransferCertificateController::class, 'index'])->middleware('can:students.tc.view')->name('tc.index');
     Route::post('/transfer-certificates/{certificate}/cancel', [TransferCertificateController::class, 'cancel'])->middleware('can:students.leaving.manage')->name('tc.cancel');

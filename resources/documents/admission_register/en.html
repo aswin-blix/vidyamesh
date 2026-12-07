@@ -1,0 +1,64 @@
+<div class="head">
+    {{ school.logo|image(48) }}
+    <div class="school">
+        <h1>{{ school.name }}</h1>
+        <p>{{ school.address }}{% if school.city %}, {{ school.city }}{% endif %}{% if school.pin_code %} – {{ school.pin_code }}{% endif %}{% if school.udise_code %} · UDISE {{ school.udise_code }}{% endif %}{% if school.affiliation_no %} · Affiliation No. {{ school.affiliation_no }}{% endif %}</p>
+    </div>
+</div>
+
+<h2>ADMISSION AND WITHDRAWAL REGISTER</h2>
+<p class="period">Students admitted from {{ register.from|date }} to {{ register.to|date }} · {{ register.count }} {% if register.count == 1 %}entry{% else %}entries{% endif %} · Printed on {{ document.date|date }}</p>
+
+<table class="register">
+    <thead>
+        <tr>
+            <th class="n">Adm. No. and date</th>
+            <th class="name">Name of the student</th>
+            <th class="parent">Parent or guardian, occupation</th>
+            <th class="address">Address</th>
+            <th class="dob">Date of birth</th>
+            <th class="facts">Nationality, religion, category, community, mother tongue</th>
+            <th class="admitted">Class admitted into; previous school and its TC</th>
+            <th class="emis">EMIS</th>
+            <th class="left">Date of leaving and class</th>
+            <th class="reason">Reason for leaving</th>
+            <th class="tc">TC No. and date</th>
+            <th class="remarks">Remarks and amendments</th>
+            <th class="sign">Head's initials</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for entry in entries %}
+        <tr>
+            <td>{{ entry.admission_no }}<span class="small">{{ entry.admission_date|date }}</span></td>
+            <td>{{ entry.full_name }}{% if entry.name_local %}<span class="small">{{ entry.name_local }}</span>{% endif %}<span class="small">{{ entry.gender }}</span></td>
+            <td>
+                {% if entry.father_name %}F: {{ entry.father_name }}<br>{% endif %}
+                {% if entry.mother_name %}M: {{ entry.mother_name }}<br>{% endif %}
+                {% if entry.guardian_name %}G: {{ entry.guardian_name }}<br>{% endif %}
+                {% if entry.occupation %}<span class="small">{{ entry.occupation }}</span>{% endif %}
+            </td>
+            <td>{{ entry.address|default('—') }}</td>
+            <td>{{ entry.date_of_birth|date }}<span class="small">{{ entry.date_of_birth_words }}</span></td>
+            <td>{{ entry.nationality }}{% if entry.religion %}, {{ entry.religion }}{% endif %}<span class="small">{{ entry.category|default('—') }}{% if entry.community %}, {{ entry.community }}{% endif %}</span>{% if entry.mother_tongue %}<span class="small">{{ entry.mother_tongue }}</span>{% endif %}</td>
+            <td>{{ entry.admitted_class }}{% if entry.previous_school %}<span class="small">{{ entry.previous_school }}</span>{% endif %}{% if entry.previous_tc %}<span class="small">TC {{ entry.previous_tc }}</span>{% endif %}</td>
+            <td>{{ entry.emis|default('—') }}</td>
+            <td>{% if entry.left_on %}{{ entry.left_on|date }}<span class="small">{{ entry.left_class }}</span><span class="small">{{ entry.standing }}</span>{% else %}{{ entry.standing }}{% endif %}</td>
+            <td>{{ entry.left_reason|default('') }}</td>
+            <td>{% if entry.tc_no %}{{ entry.tc_no }}<span class="small">{{ entry.tc_issued_on|date }}</span>{% endif %}</td>
+            <td>
+                <ul class="notes">
+                    {% if entry.history|length > 1 %}{% for step in entry.history %}<li>{{ step.on|date }}: {{ step.step }}{% if step.class %} ({{ step.class }}){% endif %}. {{ step.reason }}</li>{% endfor %}{% endif %}
+                    {% for tc in entry.cancelled_tcs %}<li>TC {{ tc.number }} of {{ tc.issued_on|date }} cancelled: {{ tc.reason }}</li>{% endfor %}
+                    {% for a in entry.amendments %}<li>{{ a.on|date }}: {{ a.field }} amended from “{{ a.from|default('—') }}” to “{{ a.to|default('—') }}”{% if a.reason %}. {{ a.reason }}{% endif %}</li>{% endfor %}
+                </ul>
+            </td>
+            <td></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="13" class="empty">No student was admitted in this period.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<p class="foot">Entries are taken from the school's records. Each later change to an entry is listed under Remarks and amendments, with its date and the value before and after.</p>

@@ -2,6 +2,7 @@
 
 namespace App\Platform\Documents;
 
+use App\Platform\Audit\AuditLogger;
 use App\Platform\Documents\Models\DocumentTemplate;
 use App\Platform\Documents\Models\GeneratedDocument;
 use App\Platform\Documents\Rendering\Gotenberg;
@@ -38,6 +39,7 @@ class Documents
         private readonly TemplateRenderer $renderer,
         private readonly Gotenberg $gotenberg,
         private readonly FileStorage $files,
+        private readonly AuditLogger $audit,
     ) {}
 
     /** The school's active template for a type and language; null means the default is used. */
@@ -54,6 +56,9 @@ class Documents
     public function generate(string $typeKey, Model $subject, array $data, string $documentNo, string $holderName, string $language = 'en'): GeneratedDocument
     {
         $type = DocumentTypes::get($typeKey);
+        if ($type->printout) {
+            throw new LogicException("Document type [{$type->key}] is a printout: print it, it is not issued.");
+        }
         $userId = $this->tenancy->require()->userId ?? throw new LogicException('A document is issued by someone: run this with a user in the context.');
         [$template, $html, $css, $paper] = $this->templateFor($type, $language);
         $school = $this->school();
@@ -92,6 +97,44 @@ class Documents
 
             return $document;
         });
+    }
+
+    /**
+     * Refuse a printout longer than the most rows one may have, before its data is gathered.
+     *
+     * @throws ValidationException
+     */
+    public function assertPrintable(int $rows): void
+    {
+        $max = (int) config('documents.printout_max_rows');
+        if ($rows > $max) {
+            throw ValidationException::withMessages(['to' => __('documents.printout_too_long', ['rows' => number_format($rows), 'max' => number_format($max)])]);
+        }
+    }
+
+    /**
+     * Print a printout (a register, decision 109) from the school's template: drawn now, with
+     * today's date, and nothing kept. Each printing is audited, with what it covered.
+     *
+     * @param  array<string, mixed>  $data  the values the type's data contract lists, nested by path
+     * @param  array<string, mixed>  $filter  what was printed (dates, numbers), for the audit log
+     */
+    public function print(string $typeKey, array $data, string $language, int $rows, array $filter = []): string
+    {
+        $type = DocumentTypes::get($typeKey);
+        if (! $type->printout) {
+            throw new LogicException("Document type [{$type->key}] is issued, not printed.");
+        }
+        $this->assertPrintable($rows);
+        [, $html, $css, $paper] = $this->templateFor($type, $language);
+        $variables = [...$data, 'school' => $this->schoolVariables($this->school()), 'document' => $this->printoutVariables(CarbonImmutable::now('UTC'))];
+        $pdf = $this->gotenberg->pdf($this->renderer->render($html, $variables), $css, $paper, $language);
+
+        $this->audit->record('document.printed', null, null, [
+            'type' => $type->key, 'language' => $language, 'rows' => $rows, 'filter' => $filter === [] ? null : json_encode($filter),
+        ], label: __($type->label));
+
+        return $pdf;
     }
 
     /** The document's PDF: the one kept when it was issued, or drawn again from the same template and data. */
@@ -194,7 +237,9 @@ class Documents
         return [
             ...$type->sampleData(),
             'school' => $this->schoolVariables($school),
-            'document' => $this->documentVariables($school, 'SAMPLE/0001', CarbonImmutable::now('UTC'), str_repeat('0', 16)),
+            'document' => $type->printout
+                ? $this->printoutVariables(CarbonImmutable::now('UTC'))
+                : $this->documentVariables($school, 'SAMPLE/0001', CarbonImmutable::now('UTC'), str_repeat('0', 16)),
         ];
     }
 
@@ -305,6 +350,12 @@ class Documents
             'verification_code' => $code,
             'verification_url' => $this->verificationUrl($school, $code),
         ];
+    }
+
+    /** @return array<string, string> a printout has only the day it was printed */
+    private function printoutVariables(CarbonImmutable $printedAt): array
+    {
+        return ['date' => $printedAt->setTimezone('Asia/Kolkata')->toDateString()];
     }
 
     private function newCode(): string

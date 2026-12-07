@@ -1,0 +1,49 @@
+<div class="head">
+    {{ school.logo|image(48) }}
+    <div class="school">
+        <h1>{{ school.name }}</h1>
+        <p>{{ school.address }}{% if school.city %}, {{ school.city }}{% endif %}{% if school.pin_code %} – {{ school.pin_code }}{% endif %}{% if school.udise_code %} · UDISE {{ school.udise_code }}{% endif %}{% if school.affiliation_no %} · संबद्धता संख्या {{ school.affiliation_no }}{% endif %}</p>
+    </div>
+</div>
+
+<h2>स्थानांतरण प्रमाण-पत्र रजिस्टर</h2>
+<p class="period">{{ register.from|date }} से {{ register.to|date }} तक जारी · {{ register.count }} प्रमाण-पत्र · मुद्रण तिथि {{ document.date|date }}</p>
+
+<table class="register">
+    <thead>
+        <tr>
+            <th style="width: 6%">प्रमाण-पत्र संख्या</th>
+            <th style="width: 7%">जारी करने की तिथि</th>
+            <th style="width: 6%">प्रवेश संख्या</th>
+            <th style="width: 11%">विद्यार्थी का नाम</th>
+            <th style="width: 10%">पिता या अभिभावक का नाम</th>
+            <th style="width: 7%">छोड़ी गई कक्षा</th>
+            <th style="width: 7%">उपस्थिति का अंतिम दिन</th>
+            <th style="width: 7%">आवेदन की तिथि</th>
+            <th style="width: 12%">विद्यालय छोड़ने का कारण</th>
+            <th style="width: 10%">जाने वाला विद्यालय या स्थान</th>
+            <th style="width: 9%">स्थिति</th>
+            <th style="width: 8%">प्राप्तकर्ता</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for tc in tcs %}
+        <tr{% if tc.cancelled_on %} class="cancelled"{% endif %}>
+            <td>{{ tc.tc_no }}</td>
+            <td>{{ tc.issued_on|date }}</td>
+            <td>{{ tc.admission_no }}</td>
+            <td>{{ tc.full_name }}</td>
+            <td>{{ tc.father_name|default('—') }}</td>
+            <td>{{ tc.class }}</td>
+            <td>{{ tc.last_attended_on|date }}</td>
+            <td>{{ tc.applied_on|date }}</td>
+            <td>{{ tc.reason }}</td>
+            <td>{{ tc.going_to|default('—') }}</td>
+            <td>{{ tc.status }}{% if tc.cancelled_on %}<span class="small">{{ tc.cancelled_on|date }}: {{ tc.cancel_reason }}</span>{% endif %}</td>
+            <td></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="12" class="empty">इस अवधि में कोई स्थानांतरण प्रमाण-पत्र जारी नहीं किया गया।</td></tr>
+        {% endfor %}
+    </tbody>
+</table>

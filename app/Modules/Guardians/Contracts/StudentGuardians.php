@@ -34,6 +34,15 @@ interface StudentGuardians
      */
     public function parentNames(Student $student): array;
 
+    /**
+     * The same for many students at once, with the occupation of the first parent named, as a
+     * register prints them (decision 109). Students without guardians are left out.
+     *
+     * @param  list<int>  $studentIds
+     * @return array<int, array{father: ?string, mother: ?string, guardian: ?string, occupation: ?string}> by student ID
+     */
+    public function parentsOf(array $studentIds): array;
+
     /** Ends every current link of the student, for a reason. The guardians stay. */
     public function endAll(Student $student, string $reason, int $userId): void;
 }

@@ -1,0 +1,49 @@
+<div class="head">
+    {{ school.logo|image(48) }}
+    <div class="school">
+        <h1>{{ school.name }}</h1>
+        <p>{{ school.address }}{% if school.city %}, {{ school.city }}{% endif %}{% if school.pin_code %} – {{ school.pin_code }}{% endif %}{% if school.udise_code %} · UDISE {{ school.udise_code }}{% endif %}{% if school.affiliation_no %} · Affiliation No. {{ school.affiliation_no }}{% endif %}</p>
+    </div>
+</div>
+
+<h2>REGISTER OF TRANSFER CERTIFICATES</h2>
+<p class="period">Issued from {{ register.from|date }} to {{ register.to|date }} · {{ register.count }} {% if register.count == 1 %}certificate{% else %}certificates{% endif %} · Printed on {{ document.date|date }}</p>
+
+<table class="register">
+    <thead>
+        <tr>
+            <th style="width: 6%">TC No.</th>
+            <th style="width: 7%">Date of issue</th>
+            <th style="width: 6%">Adm. No.</th>
+            <th style="width: 11%">Name of the student</th>
+            <th style="width: 10%">Father's or guardian's name</th>
+            <th style="width: 7%">Class left</th>
+            <th style="width: 7%">Last day attended</th>
+            <th style="width: 7%">Date of application</th>
+            <th style="width: 12%">Reason for leaving</th>
+            <th style="width: 10%">School or place going to</th>
+            <th style="width: 9%">Status</th>
+            <th style="width: 8%">Received by</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for tc in tcs %}
+        <tr{% if tc.cancelled_on %} class="cancelled"{% endif %}>
+            <td>{{ tc.tc_no }}</td>
+            <td>{{ tc.issued_on|date }}</td>
+            <td>{{ tc.admission_no }}</td>
+            <td>{{ tc.full_name }}</td>
+            <td>{{ tc.father_name|default('—') }}</td>
+            <td>{{ tc.class }}</td>
+            <td>{{ tc.last_attended_on|date }}</td>
+            <td>{{ tc.applied_on|date }}</td>
+            <td>{{ tc.reason }}</td>
+            <td>{{ tc.going_to|default('—') }}</td>
+            <td>{{ tc.status }}{% if tc.cancelled_on %}<span class="small">{{ tc.cancelled_on|date }}: {{ tc.cancel_reason }}</span>{% endif %}</td>
+            <td></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="12" class="empty">No transfer certificate was issued in this period.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>

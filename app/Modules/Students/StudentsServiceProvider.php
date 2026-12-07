@@ -15,6 +15,8 @@ use App\Modules\Students\Models\TransferCertificate;
 use App\Modules\Students\Policies\StudentDocumentPolicy;
 use App\Modules\Students\Policies\StudentPolicy;
 use App\Modules\Students\Search\StudentSearch;
+use App\Modules\Students\Support\AdmissionRegisterData;
+use App\Modules\Students\Support\TcRegisterData;
 use App\Modules\Students\Support\TransferCertificateData;
 use App\Platform\Approvals\Approvals;
 use App\Platform\Approvals\StepDefinition;
@@ -64,6 +66,12 @@ class StudentsServiceProvider extends ModuleServiceProvider
     /** TC numbers: TC/0001 onwards, never reset; a school continues its own in Number series. */
     public const TC_SERIES = 'tc';
 
+    /** The Admission and Withdrawal Register, printed for a period from the school's template (decision 109). */
+    public const ADMISSION_REGISTER = 'students.admission_register';
+
+    /** The TC register on paper (decision 109). */
+    public const TC_REGISTER = 'students.tc_register';
+
     /** Admission numbers: plain numbers from 0001 that never reset. */
     public const ADMISSION_SERIES = 'admission';
 
@@ -91,6 +99,11 @@ class StudentsServiceProvider extends ModuleServiceProvider
         Approvals::define(new WorkflowDefinition(self::TC_WORKFLOW, 'students.tc.workflow', TransferCertificateHandler::class, [new StepDefinition('principal')]));
         Approvals::define(new WorkflowDefinition(self::TC_CANCEL_WORKFLOW, 'students.tc.cancel_workflow', TcCancellationHandler::class, [new StepDefinition('principal')]));
         AuditSubjects::register('transfer_certificate', TransferCertificate::class);
+        // The registers on paper (decision 109): printouts, never numbered or kept.
+        DocumentTypes::define(new DocumentType(self::ADMISSION_REGISTER, 'students.registers.admission_document', AdmissionRegisterData::fields(), resource_path('documents/admission_register'),
+            'students.registers.print', 'students.registers.print', keepFile: false, paper: new Paper('A4', 'landscape', 8), printout: true));
+        DocumentTypes::define(new DocumentType(self::TC_REGISTER, 'students.registers.tc_document', TcRegisterData::fields(), resource_path('documents/tc_register'),
+            'students.registers.print', 'students.registers.print', keepFile: false, paper: new Paper('A4', 'landscape', 10), printout: true));
         // Promotion into the next year (decision 108).
         AuditSubjects::register('promotion_batch', PromotionBatch::class);
     }
