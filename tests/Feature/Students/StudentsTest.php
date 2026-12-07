@@ -148,16 +148,16 @@ it('changes a student\'s details and photo, logging only what changed, custom fi
 
     $id = $priya->post('/api/v1/students', kavya($ids['Class 6 A'], ['custom_fields' => ['emis_bus' => true, 'caste_certificate_no' => 'TN/CHN/2021/55123']]))->assertCreated()->json('data.id');
     $photo = studentPhoto($priya);
-    $form = kavya($ids['Class 6 A'], ['full_name' => 'Kavya M.', 'blood_group' => 'O+', 'photo' => $photo, 'custom_fields' => ['emis_bus' => false]]);
+    $form = kavya($ids['Class 6 A'], ['name_local' => 'காவ்யா முருகன்', 'blood_group' => 'O+', 'photo' => $photo, 'custom_fields' => ['emis_bus' => false]]);
     unset($form['section']);
     $saved = $priya->put("/api/v1/students/{$id}", $form)->assertOk()
-        ->assertJsonPath('data.full_name', 'Kavya M.')
+        ->assertJsonPath('data.name_local', 'காவ்யா முருகன்')
         ->assertJsonPath('data.photo.id', $photo)
         ->assertJsonPath('data.custom_fields', ['emis_bus' => false, 'caste_certificate_no' => 'TN/CHN/2021/55123']);
     expect($saved->json('data.photo.url'))->toBeString();
 
     $log = DB::connection('owner')->table('audit_logs')->where('event', 'student.updated')->sole();
-    expect(json_decode($log->new_values, true))->toBe(['full_name' => 'Kavya M.', 'blood_group' => 'O+', 'photo_file_id' => DB::connection('owner')->table('files')->where('ulid', $photo)->value('id'), 'custom_fields.emis_bus' => false]);
+    expect(json_decode($log->new_values, true))->toBe(['name_local' => 'காவ்யா முருகன்', 'blood_group' => 'O+', 'photo_file_id' => DB::connection('owner')->table('files')->where('ulid', $photo)->value('id'), 'custom_fields.emis_bus' => false]);
 
     // Someone else's upload, or a branding picture, is not a student's photo.
     $priya->put("/api/v1/students/{$id}", [...$form, 'photo' => '01JDZZZZZZZZZZZZZZZZZZZZZZ'])

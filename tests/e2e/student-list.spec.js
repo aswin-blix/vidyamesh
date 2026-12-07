@@ -18,7 +18,8 @@ test('the school admin filters Class 3 A to its girls, and exports them as CSV',
     const count = (await rows.count()) - 1;
     expect(count).toBeGreaterThan(0);
     for (let i = 1; i <= count; i += 1) {
-        await expect(rows.nth(i).getByRole('cell').nth(4)).toHaveText('Girl');
+        // The first cell is the row's tick box (decision 98), so find the gender by its text.
+        await expect(rows.nth(i).getByRole('cell', { name: 'Girl', exact: true })).toHaveCount(1);
     }
 
     await page.getByRole('button', { name: 'Export' }).click();

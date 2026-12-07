@@ -17,7 +17,7 @@ it('keeps every unfinished feature off by default, and finished ones on', functi
     expect(require base_path('config/features.php'))
         ->notifications->toBeTrue()
         ->search->toBeFalse()
-        ->approvals->toBeFalse()
+        ->approvals->toBeTrue()
         ->custom_fields->toBeTrue()
         ->modules->toBeTrue()
         ->academic_year->toBeFalse();

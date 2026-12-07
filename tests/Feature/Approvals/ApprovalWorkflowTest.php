@@ -233,11 +233,11 @@ it('records nothing when the module cannot finish the approved action', function
 it('lets a school change who approves; requests already waiting keep their steps', function () {
     [, $waiting] = askRefund($this->priya, $this->chennai, '4650.00');
     $priya = $this->signIn(self::HOST_CHENNAI, 'priya@srividya.example');
-    $workflows = $priya->get('/api/v1/approval-workflows')->assertOk();
-    $workflows->assertJsonPath('data.0.key', 'test.refund')
-        ->assertJsonPath('data.0.min_amount', '500.00')
-        ->assertJsonPath('data.0.steps.0.role.name', 'Accountant')
-        ->assertJsonPath('data.0.steps.1.min_amount', '10000.00');
+    // Modules' own workflows (student corrections, decision 98) are listed too.
+    $refund = collect($priya->get('/api/v1/approval-workflows')->assertOk()->json('data'))->firstWhere('key', 'test.refund');
+    expect($refund['min_amount'])->toBe('500.00')
+        ->and($refund['steps'][0]['role']['name'])->toBe('Accountant')
+        ->and($refund['steps'][1]['min_amount'])->toBe('10000.00');
 
     $principal = Role::on('owner')->where('school_id', $this->chennai->id)->where('template_key', 'principal')->value('ulid');
     $priya->put('/api/v1/approval-workflows/test.refund', [
