@@ -41,7 +41,7 @@ These are never included in a role by implication. Each is a separate permission
 | `staff.salary.view` | HR Manager, Accountant, Principal |
 | `staff.bank.view` | HR Manager, Accountant |
 | `safety.concern.view` | The designated child-protection officer only |
-| `data.export.personal` | School Admin, Principal (every export logged with row count) |
+| `data.export.personal` | School Admin, Principal (every export logged with row count and filter). The Students list's export needs it with `students.profile.view` (decision 97) |
 | `fees.allocation.override` | Accountant |
 | `access.role.manage` | School Admin, Principal; Group Admin (organization); Super Admin (platform) |
 | `access.impersonation.view` | School Admin, Principal: the school's own list of support sessions (decision 76) |
@@ -263,6 +263,7 @@ The areas built so far and the keys they registered. "Row" is the matrix row the
 | `school.calendar.manage` | school | Calendar and holidays | Principal, Vice Principal, School Admin, Academic Coordinator: add and change entries and the weekly offs; the coordinator's is school-wide until class groups (Phase 2 M3) (decision 89) |
 | `school.calendar.cancel` | school | Calendar and holidays | Principal, Vice Principal, School Admin: the matrix's D; an entry is called off, never deleted (decision 89) |
 | `students.profile.view` | school | Students (profile) | Principal, Vice Principal, School Admin, Exam Controller, Accountant, Counselor: the roles whose cell is "V all". Roles limited to a class group, section or subjects get it with staff allocation (Phase 2 M3); roles that see part of a profile with their own modules or part E (decision 90) |
+| `students.basic.view` | school | Students (profile), "V (basic)" and its parts | Cashier, Receptionist, Admission Counselor, Librarian, Nurse, Gate Security, and every role with `students.profile.view`: the list and a student's page with name, photo, admission number, gender, class, section and roll number only (decision 97) |
 | `students.profile.create` | school | Students (profile); Enrollment, section transfer | Principal, School Admin: admitting also enrols the student in a section of a year (decision 90) |
 | `students.profile.edit` | school | Students (profile) | Principal, Vice Principal, School Admin; includes the photo. Name, date of birth and category are corrected directly until corrections through approval (part E) (decision 90) |
 | `students.enrollment.edit` | school | Enrollment, section transfer (E) | Principal, Vice Principal, School Admin: roll numbers, houses, subject choices, batch members and moving to another section of the class; seeing them is `students.profile.view`. The Academic Coordinator's, for their class group, comes with class groups (M3) (decision 92) |

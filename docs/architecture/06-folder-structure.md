@@ -76,7 +76,7 @@ app/
 │                                entities and bank accounts, academic years and structure, calendar, decisions 78-89),
 │                                Students (profile, admission, class lists, medical details and documents, decisions 90-95;
 │                                plan_features.php declares its part full_aadhaar and Support/AadhaarNumber checks the
-│                                number, decision 96), Guardians (guardians, links, siblings, the family view and pickup
+│                                number, decision 96; Support/StudentList filters the list and its export, decision 97), Guardians (guardians, links, siblings, the family view and pickup
 │                                persons, decisions 94 and 95). Planned: Staff, Attendance, Fees, Accounting,
 │                                Communication, Academics, Homework, Examinations, Admissions, Transport,
 │                                Hostel, Library, Inventory, Payroll, FrontOffice, PrePrimary, Reports, Website
@@ -200,7 +200,8 @@ resources/js/
 ├── stores/                      Pinia: session (me, permissions, features), ui
 ├── i18n/locales/                en.js, ta.js, hi.js (same keys; checked by npm run i18n:check)
 ├── styles/                      SCSS: tokens, Bootstrap overrides, self-hosted fonts (decision 49)
-└── utils/                       format (INR, dates), notify, confirm, focusTrap, realtime (Reverb client)
+└── utils/                       format (INR, dates), notify, confirm, focusTrap, realtime (Reverb client), download
+                                 (saves a file the server sent, decision 97)
 ```
 
 ### Web app rules

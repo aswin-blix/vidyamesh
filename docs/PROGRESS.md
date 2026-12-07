@@ -3,7 +3,7 @@
 _Last updated: 07/12/2026_
 
 ## Current phase
-**Phase 2 – School Setup & People**, M1 (academic structure) is built and M2 (students and guardians) has begun. The product owner asked to start Phase 2 before reviewing Phase 1b (decision 85), so Phase 1b's review is still to come and Phase 2 is built on top of its branches. M1 was built in parts A to E (decision 85) and waits for review. M2 is built in parts (decision 90): **A** (students: profile, admission into a section, admission numbers, photo, custom fields, built), **B** (roll numbers, houses, subjects and batches of each student, built), **C** (guardians, siblings and the family view, built), **D1** (pickup persons, medical details, documents, built), **D2** (the full Aadhaar number, built; closure messages wait for an SMS or WhatsApp provider, decision 96), E (search, bulk update, export, corrections through approval).
+**Phase 2 – School Setup & People**, M1 (academic structure) is built and M2 (students and guardians) has begun. The product owner asked to start Phase 2 before reviewing Phase 1b (decision 85), so Phase 1b's review is still to come and Phase 2 is built on top of its branches. M1 was built in parts A to E (decision 85) and waits for review. M2 is built in parts (decision 90): **A** (students: profile, admission into a section, admission numbers, photo, custom fields, built), **B** (roll numbers, houses, subjects and batches of each student, built), **C** (guardians, siblings and the family view, built), **D1** (pickup persons, medical details, documents, built), **D2** (the full Aadhaar number, built; closure messages wait for an SMS or WhatsApp provider, decision 96), **E1** (the list's filters, export and the basic view, built), E2 (bulk update, corrections through approval) and E3 (global search) (decision 97).
 
 ### Where to pick up (07/12/2026)
 - Six branches, each taken from the one before. Review and merge them to `main` in this order:
@@ -12,7 +12,7 @@ _Last updated: 07/12/2026_
   3. `feat/setup-wizard` (M4 part D)
   4. `feat/import-export` (M4 part F)
   5. `feat/academic-structure` (Phase 2 M1, built: parts A to E)
-  6. `feat/students` (Phase 2 M2, parts A to D2 built; also the one-step presets of decision 91 and the CBSE plan of decision 93)
+  6. `feat/students` (Phase 2 M2, parts A to E1 built; also the one-step presets of decision 91 and the CBSE plan of decision 93)
   A change asked for in a Phase 1b review is made on its branch and carried forward into the later ones.
 - **Phase 1b exit criteria**, checked 06/12/2026:
   - **Sign-up to a configured, branded workspace:** sign-up, approval, profile, branding, legal entities, academic year and the setup wizard each have a browser journey. No single demo script runs them end to end. The product owner walks it at review.
@@ -22,9 +22,19 @@ _Last updated: 07/12/2026_
 - **Running it locally:** [docs/LOCAL_SETUP.md](LOCAL_SETUP.md), written 06/12/2026. A development database seeded before Phase 1b needs `php artisan migrate`, `php artisan access:sync` and `php artisan db:seed` to get academic years, classes and the calendar.
 - **Nothing is pushed.** All work is committed locally on the six branches above.
 - **Next:**
-  1. The product owner reviews Phase 1b and Phase 2 M1 against the plan, M2 parts A to D2, the presets of decision 91 and the CBSE plan of decision 93.
+  1. The product owner reviews Phase 1b and Phase 2 M1 against the plan, M2 parts A to E1, the presets of decision 91 and the CBSE plan of decision 93.
   2. Make any changes the reviews ask for, on the branch they concern, and carry them forward. The change to giving roles found in D2 (decision 96) belongs to the module switches; it is on `feat/students` and can be carried back to `feat/module-switches` if that branch is merged first.
-  3. M2 part E: search and filters, bulk update, export, the partial views of students (such as the Nurse's), and corrections to name, date of birth and category through approval.
+  3. M2 part E2: bulk update, and corrections to name, date of birth and category through approval (the first approval workflow, which turns on the approvals inbox). Then E3: global search.
+
+### Phase 2 M2 part E1 – filters, export and the basic view (decision 97)
+- **Part E is split in three:** E1 here; E2 bulk update and corrections through approval; E3 global search (Ctrl+K) across students and guardians.
+- **Filters** on Students, for those who see the whole profile: gender, category, house, **Show only** (admitted under RTE, with a disability, admitted this year) and **Missing** (Aadhaar, APAAR ID, PEN, state student ID, photo, blood group). **Clear filters** puts them back. The search also finds an exact APAAR ID, PEN or EMIS number.
+- **Export:** downloads the list as filtered, in Excel or CSV: the profile's fields, house and roll number, and the school's custom fields (sensitive ones only for those who may see them). Aadhaar is masked; the full number never leaves. For the Principal and the School Admin (who may take personal data out); logged with its filter; up to 1,000 students at a time.
+- **The basic view** (name, photo, admission number, class, section, roll number): for the Cashier, Receptionist, Admission Counselor, Librarian, Nurse and Gate Security. They find students by name, class or admission number, without date of birth, other details, documents or export. The Nurse also sees medical details; the Cashier and Receptionist also see guardians. Roles that see the whole profile hold it too, so the School Admin can still give these roles.
+- **Differs from document 08:** the Vice Principal does not export yet: exporting personal data is the Principal's and School Admin's.
+- **Demo data:** a Nurse at Chennai, Mary Joseph (`mary@srividya.example`).
+- **Tests:** Pest 479 passed (3 new; six tests that list a role's permissions updated, and one that needed a role with no permissions now uses the Store Manager). Larastan and Pint are clean. ESLint is clean. Translations: 2,108 keys in en, ta and hi. Initial JavaScript: 193.5 KB gzip. Playwright: 38 passed (2 new: Priya filters Class 3 A to its girls and exports them as CSV, and the file has exactly those; Mary finds a Class 3 B student and sees only the basic details with the medical details).
+- **Development database:** `php artisan access:sync` (new permission and role changes); `php artisan db:seed` on a fresh database for Mary.
 
 ### Phase 2 M2 part D2 – the full Aadhaar number (decision 96)
 - **The product owner decided (07/12/2026):** a school may keep the full Aadhaar number, switched on in Settings → Modules; closure messages wait for an SMS or WhatsApp provider.

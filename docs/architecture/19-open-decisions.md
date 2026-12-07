@@ -30,7 +30,7 @@ These are the defaults that Phase 1a builds on. Approving Phase 0 confirmed them
 | 13 | Split settlement or separate merchant accounts when a campus has two legal entities | Separate accounts; the parent pays each entity separately | 4a M5 | Changes the parent's payment screen |
 | 14 | Who bears online payment charges | School bears them; configurable per mode | 4a M5 | Shown to the parent at checkout |
 | 15 | Attendance default | Daily, once a day, locked after 24 hours | 3a | Each school can change it |
-| 16 | Global search | PostgreSQL full-text. Not built yet; the shell hides search behind the `search` flag (decision 52). | First module with records to search (Phase 2) | A search engine is added only if one school outgrows it |
+| 16 | Global search | PostgreSQL full-text. Not built yet; the shell hides search behind the `search` flag (decision 52). Comes in Phase 2 M2 part E3, across students and guardians (decision 97). | First module with records to search (Phase 2) | A search engine is added only if one school outgrows it |
 | 17 | Aadhaar storage | Last four digits unless the school turns on the full number (built, decision 96) | 2 | Legal review |
 | 18 | Sell direct, through resellers, or both | Direct first | Before the partner portal (Phase 9) | — |
 | 19 | Support model: who answers schools, in which languages, in what hours | Not defined | First live school | Sets what the support ticket module needs |
