@@ -3,7 +3,7 @@
 _Last updated: 07/12/2026_
 
 ## Current phase
-**Phase 2 – School Setup & People**, M1 (academic structure) is built and M2 (students and guardians) has begun. The product owner asked to start Phase 2 before reviewing Phase 1b (decision 85), so Phase 1b's review is still to come and Phase 2 is built on top of its branches. M1 was built in parts A to E (decision 85) and waits for review. M2 is built in parts (decision 90): **A** (students: profile, admission into a section, admission numbers, photo, custom fields, built), **B** (roll numbers, houses, subjects and batches of each student, built), **C** (guardians, siblings and the family view, built), **D1** (pickup persons, medical details, documents, built), **D2** (the full Aadhaar number, built; closure messages wait for an SMS or WhatsApp provider, decision 96), **E1** (the list's filters, export and the basic view, built), E2 (bulk update, corrections through approval) and E3 (global search) (decision 97).
+**Phase 2 – School Setup & People**, M1 (academic structure) is built and M2 (students and guardians) has begun. The product owner asked to start Phase 2 before reviewing Phase 1b (decision 85), so Phase 1b's review is still to come and Phase 2 is built on top of its branches. M1 was built in parts A to E (decision 85) and waits for review. M2 is built in parts (decision 90): **A** (students: profile, admission into a section, admission numbers, photo, custom fields, built), **B** (roll numbers, houses, subjects and batches of each student, built), **C** (guardians, siblings and the family view, built), **D1** (pickup persons, medical details, documents, built), **D2** (the full Aadhaar number, built; closure messages wait for an SMS or WhatsApp provider, decision 96), **E1** (the list's filters, export and the basic view, built), **E2** (bulk update, corrections through approval, built, decision 98) and E3 (global search) (decision 97).
 
 ### Where to pick up (07/12/2026)
 - Six branches, each taken from the one before. Review and merge them to `main` in this order:
@@ -12,7 +12,7 @@ _Last updated: 07/12/2026_
   3. `feat/setup-wizard` (M4 part D)
   4. `feat/import-export` (M4 part F)
   5. `feat/academic-structure` (Phase 2 M1, built: parts A to E)
-  6. `feat/students` (Phase 2 M2, parts A to E1 built; also the one-step presets of decision 91 and the CBSE plan of decision 93)
+  6. `feat/students` (Phase 2 M2, parts A to E2 built; also the one-step presets of decision 91 and the CBSE plan of decision 93)
   A change asked for in a Phase 1b review is made on its branch and carried forward into the later ones.
 - **Phase 1b exit criteria**, checked 06/12/2026:
   - **Sign-up to a configured, branded workspace:** sign-up, approval, profile, branding, legal entities, academic year and the setup wizard each have a browser journey. No single demo script runs them end to end. The product owner walks it at review.
@@ -22,9 +22,18 @@ _Last updated: 07/12/2026_
 - **Running it locally:** [docs/LOCAL_SETUP.md](LOCAL_SETUP.md), written 06/12/2026. A development database seeded before Phase 1b needs `php artisan migrate`, `php artisan access:sync` and `php artisan db:seed` to get academic years, classes and the calendar.
 - **Nothing is pushed.** All work is committed locally on the six branches above.
 - **Next:**
-  1. The product owner reviews Phase 1b and Phase 2 M1 against the plan, M2 parts A to E1, the presets of decision 91 and the CBSE plan of decision 93.
+  1. The product owner reviews Phase 1b and Phase 2 M1 against the plan, M2 parts A to E2, the presets of decision 91 and the CBSE plan of decision 93.
   2. Make any changes the reviews ask for, on the branch they concern, and carry them forward. The change to giving roles found in D2 (decision 96) belongs to the module switches; it is on `feat/students` and can be carried back to `feat/module-switches` if that branch is merged first.
-  3. M2 part E2: bulk update, and corrections to name, date of birth and category through approval (the first approval workflow, which turns on the approvals inbox). Then E3: global search.
+  3. M2 part E3: global search (Ctrl+K) across students and guardians. Then M2's exit check, and M3 (staff).
+
+### Phase 2 M2 part E2 – corrections through approval, bulk update (decision 98)
+- **Corrections:** on **Change details**, a change of name, date of birth or category is not saved at once. The form asks why (such as the certificate it follows), saves the other changes, and sends the correction to the Principal. The student's page shows it waiting, with what changes, who asked and why. The Principal approves or rejects it in **My approvals**, which reads each field as "before → asked". Approved, the student changes, and the audit log records it by the Principal. Rejected or withdrawn, nothing changes. One waits at a time. If the student's name, date of birth or category changes another way meanwhile, the correction is out of date and is not applied.
+- **My approvals is on** in the menu, now that a workflow exists.
+- **Bulk update:** on Students, tick students (up to 100, a page at a time), **Change for the selected**, choose a field and a value: house, mother tongue, nationality, religion, RTE, minority, BPL, or one of the school's own fields. Each student is changed and audited as if by hand. Name, date of birth and category are not offered.
+- **Not built:** the screen to change who approves (Settings → Approval workflows; the API exists). Every school keeps the Principal as the approver until it comes. A Principal's own correction waits for another Principal or a stand-in.
+- **Found on the way:** the approval's details were shown in PostgreSQL's order instead of the module's; fixed in the engine for every workflow.
+- **Tests:** Pest 482 passed (3 new; the feature switch test, the approval workflow test and the student edit test updated: the edit test now changes the name in the regional language, since the name needs approval). Larastan and Pint are clean. ESLint is clean. Translations: 2,133 keys in en, ta and hi. Initial JavaScript: 194.8 KB gzip. Playwright: 39 passed (1 new: Priya sets the mother tongue of two Class 4 B students at once, asks for a name correction, is asked for the reason, and Meenakshi approves it in My approvals; the name changes).
+- **Development database:** `php artisan migrate`.
 
 ### Phase 2 M2 part E1 – filters, export and the basic view (decision 97)
 - **Part E is split in three:** E1 here; E2 bulk update and corrections through approval; E3 global search (Ctrl+K) across students and guardians.

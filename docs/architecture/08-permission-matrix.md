@@ -68,7 +68,7 @@ The person who requests cannot approve their own request, even if their role hol
 
 Thresholds are school settings.
 
-The approvals engine is built (Phase 1b M1, decision 63): each module names its workflow's steps by role template, and a school changes them under `approvals.workflow.edit`. Deciding a request needs no permission of its own; the current step names who may decide it, and nobody approves their own request. No module defines a workflow yet, so none of the rows above is live.
+The approvals engine is built (Phase 1b M1, decision 63): each module names its workflow's steps by role template, and a school changes them under `approvals.workflow.edit`. Deciding a request needs no permission of its own; the current step names who may decide it, and nobody approves their own request. The first live row is "Name, date of birth, category correction" (`students.correction`, decision 98): the maker is anyone with `students.profile.edit`, the default checker the Principal. The others come with their modules.
 
 ## 5. School roles – leadership and academic
 
@@ -265,7 +265,7 @@ The areas built so far and the keys they registered. "Row" is the matrix row the
 | `students.profile.view` | school | Students (profile) | Principal, Vice Principal, School Admin, Exam Controller, Accountant, Counselor: the roles whose cell is "V all". Roles limited to a class group, section or subjects get it with staff allocation (Phase 2 M3); roles that see part of a profile with their own modules or part E (decision 90) |
 | `students.basic.view` | school | Students (profile), "V (basic)" and its parts | Cashier, Receptionist, Admission Counselor, Librarian, Nurse, Gate Security, and every role with `students.profile.view`: the list and a student's page with name, photo, admission number, gender, class, section and roll number only (decision 97) |
 | `students.profile.create` | school | Students (profile); Enrollment, section transfer | Principal, School Admin: admitting also enrols the student in a section of a year (decision 90) |
-| `students.profile.edit` | school | Students (profile) | Principal, Vice Principal, School Admin; includes the photo. Name, date of birth and category are corrected directly until corrections through approval (part E) (decision 90) |
+| `students.profile.edit` | school | Students (profile) | Principal, Vice Principal, School Admin; includes the photo. A change of name, date of birth or category goes to the Principal for approval (decision 98); this permission also sets one field for several students at once (bulk update) |
 | `students.enrollment.edit` | school | Enrollment, section transfer (E) | Principal, Vice Principal, School Admin: roll numbers, houses, subject choices, batch members and moving to another section of the class; seeing them is `students.profile.view`. The Academic Coordinator's, for their class group, comes with class groups (M3) (decision 92) |
 | `students.medical.view`, `students.medical.edit` (sensitive; not during support sessions) | school | Sensitive permissions (Section 3); Infirmary and medical | Nurse, Principal: a student's medical details, encrypted; each showing is logged (decision 95) |
 | `students.sensitive_field.view` (sensitive; not during support sessions) | school | Sensitive permissions (Section 3) | Principal, School Admin: students' custom fields marked sensitive (decision 90) |

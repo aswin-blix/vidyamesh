@@ -136,7 +136,7 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 - [x] Audit log _(decision 57)_
 - [x] File storage service (private bucket, signed URLs, virus-scan hook) _(SeaweedFS locally, ClamAV on servers; tenant paths, so the storage half of Phase 1a M2's moved item is done; decisions 58–60)_
 - [x] Number sequences _(API now, screen with the first module that declares a series; decisions 55, 56)_
-- [x] Approval workflow engine and "My Approvals" inbox _(engine, API and screen built and tested; the `approvals` flag stays off until the first module defines a workflow; decision 63)_
+- [x] Approval workflow engine and "My Approvals" inbox _(engine, API and screen built and tested; decision 63. The `approvals` flag is on since the first workflow, student corrections, decision 98)_
 - [x] Custom fields _(engine, API, settings screen and form component built and tested; the `custom_fields` flag stays off until the first module registers an entity; decision 64)_
 
 ### M2 – Messaging and documents
@@ -184,7 +184,7 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 - [x] Student profile with custom fields, documents, medical (encrypted) _(part A: the profile, photo and custom fields; part D1, decision 95: documents, and medical details encrypted with each showing logged; part D2, decision 96: the full Aadhaar number where the school switches it on)_
 - [x] Enrollment per academic year; admission number; per-student subject selection _(part A: admission into a section of a year, the admission number series and Settings → Number series; part B (decision 92): roll numbers, houses, each student's subject choices, batch members, moving section and the history, on Class lists and the student's page)_
 - [x] Guardians, siblings, family view, authorized pickup _(part C, decision 94: guardians for the whole organization, their links to students, matching by mobile number, brothers and sisters, the family view; part D1, decision 95: authorized pickup persons with photos)_
-- [ ] Search and filters; bulk update _(decision 97: part E1 built: the list's filters, its export and the basic view; E2: bulk update and corrections through approval; E3: global search)_
+- [ ] Search and filters; bulk update _(decision 97: part E1 built: the list's filters, its export and the basic view; part E2 built (decision 98): bulk update and corrections through approval; E3: global search)_
 
 ### M3 – Staff
 - [ ] Staff master, departments, designations, documents

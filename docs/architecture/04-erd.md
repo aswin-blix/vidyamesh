@@ -263,6 +263,7 @@ erDiagram
 | `pickup_persons` | S | student_id, name, relation (as the school writes it), mobile, photo_file_id, valid_until (optional last date), removed_at, removed_by, removed_reason. Removed with a reason, never deleted (decision 95) |
 | `student_medical` | S | student_id (one row per student), allergies, conditions, medications, vaccinations, doctor, emergency_contact (all encrypted). Never deleted; every showing is logged (decision 95) |
 | `student_documents` | S | student_id, kind (birth_certificate, transfer_certificate, community_certificate, income_certificate, nativity_certificate, marks_statement, medical_certificate, disability_certificate, other), title (for other), number, file_id, verified_at, verified_by, removed_at, removed_by, removed_reason. Removed with a reason, never deleted; the file stays (decision 95) |
+| `student_corrections` | S | student_id, changes (jsonb: each of full_name, date_of_birth, category asked, with its value before and after), reason, status (pending, approved, rejected, cancelled, expired), requested_by, decided_at; one pending per student; the subject of the approval request `students.correction`; never deleted (decision 98) |
 | `tc_register` | S | student_id, generated_document_id, tc_no, issued_on, last_class_id, last_attended_on, reason, conduct, status (issued, cancelled) |
 | `record_corrections` | S | subject morph, field, old_value, new_value, evidence_file_id, approval_request_id, applied_at |
 

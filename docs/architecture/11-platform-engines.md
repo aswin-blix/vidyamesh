@@ -8,7 +8,7 @@ Each engine lives in its own folder under `app/Platform/<Engine>/` (one Laravel 
 
 | Engine | Section | Status |
 |---|---|---|
-| Approval workflow | 1 | Built, Phase 1b M1 (decision 63). `approvals` flag off until the first workflow |
+| Approval workflow | 1 | Built, Phase 1b M1 (decision 63). `approvals` flag on since the first workflow, student corrections (decision 98) |
 | Custom fields | 2 | Built, Phase 1b M1 (decision 64). `custom_fields` flag on since students, the first entity (decision 90) |
 | Document templates | 3 | Built, Phase 1b M2 (decisions 69 to 71). `documents` flag off until the first type |
 | Charge posting | 4 | Design. Built with fees (Phase 3) |
@@ -74,7 +74,7 @@ The module's record stays in a "pending approval" state. The handler named in th
 - The subject's key fields are kept as `subject_fingerprint` when the request is made. A model may say which fields matter by implementing `ApprovalSubject::approvalFingerprint()`; otherwise every column except the timestamps counts. If they differ when the last approver decides, the request closes as `expired` ("this request is out of date") and must be raised again.
 - One "My Approvals" inbox across all modules (`GET /api/v1/approvals`), with approve, reject and cancel. Deciding needs no permission of its own; the step names who decides. Approvers get `approvals.waiting` and the requester gets `approvals.approved`, `approvals.rejected` or `approvals.expired` through the messaging pipeline.
 - Every decision is an immutable `approval_actions` row and an audit entry.
-- The `approvals` flag stays off, and there is no browser journey, until the first module defines a workflow (fee concessions, Phase 3).
+- The `approvals` flag is on since the first workflow, corrections to a student's name, date of birth and category (decision 98), with its browser journey (`tests/e2e/student-corrections.spec.js`). A request's `payload` is kept as a list of key and value pairs, so the approver reads it in the module's order (decision 98). Settings → Approval workflows has its API but no screen yet.
 
 ---
 
