@@ -331,6 +331,18 @@ export default {
             saved: 'Branding saved.',
         },
     },
+    search: {
+        open: 'Search the school',
+        button: 'Search',
+        title: 'Search',
+        label: 'Search for a student or guardian',
+        placeholder: 'Name, admission number or mobile number',
+        results: 'Found',
+        sources: { students: 'Students', guardians: 'Guardians' },
+        nothing: 'Nothing found for “{term}”.',
+        hint: 'Type at least two letters. Searches: {kinds}. Use the arrow keys and Enter to open one.',
+        found: '{count} found',
+    },
     modules: {
         title: 'Modules',
         intro: 'Choose the modules this school uses. Only modules in your plan can be switched on. Switching one off hides it and keeps everything in it.',

@@ -9,6 +9,7 @@ use App\Modules\Students\Models\StudentEnrollment;
 use App\Modules\Students\Models\StudentMedical;
 use App\Modules\Students\Policies\StudentDocumentPolicy;
 use App\Modules\Students\Policies\StudentPolicy;
+use App\Modules\Students\Search\StudentSearch;
 use App\Platform\Approvals\Approvals;
 use App\Platform\Approvals\StepDefinition;
 use App\Platform\Approvals\WorkflowDefinition;
@@ -18,6 +19,8 @@ use App\Platform\CustomFields\CustomFields;
 use App\Platform\Files\FileCategories;
 use App\Platform\Files\FileCategory;
 use App\Platform\Modules\ModuleServiceProvider;
+use App\Platform\Search\Search;
+use App\Platform\Search\SearchSource;
 use App\Platform\Sequences\SequenceFormat;
 use App\Platform\Sequences\Sequences;
 use App\Platform\Sequences\SeriesDefinition;
@@ -54,6 +57,7 @@ class StudentsServiceProvider extends ModuleServiceProvider
         AuditSubjects::register('student_enrollment', StudentEnrollment::class);
         AuditSubjects::register('student_medical', StudentMedical::class);
         AuditSubjects::register('student_document', StudentDocument::class);
+        Search::define(new SearchSource('students', ['students.profile.view', 'students.basic.view'], StudentSearch::class, order: 10));
         Approvals::define(new WorkflowDefinition(self::CORRECTION_WORKFLOW, 'students.correction.workflow', CorrectionHandler::class, [new StepDefinition('principal')]));
     }
 }

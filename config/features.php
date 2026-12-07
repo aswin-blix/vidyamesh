@@ -10,8 +10,8 @@ return [
     // The bell in the top bar and message choices on the account page (messaging pipeline, decision 65).
     'notifications' => (bool) env('FEATURE_NOTIFICATIONS', true),
 
-    // Search across the school (Ctrl+K). Arrives when there is something to search.
-    'search' => (bool) env('FEATURE_SEARCH', false),
+    // Search across the school (Ctrl+K). On since students and guardians can be found (decision 99).
+    'search' => (bool) env('FEATURE_SEARCH', true),
 
     // The approvals inbox and Settings → Approval workflows. On since the first workflow:
     // corrections to a student's name, date of birth and category (decision 98).

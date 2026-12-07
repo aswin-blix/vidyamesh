@@ -9,6 +9,7 @@ use App\Platform\Identity\Models\User;
 use App\Platform\Identity\Store\UserDirectory;
 use App\Platform\Plans\Entitlements;
 use App\Platform\Plans\FeatureRows;
+use App\Platform\Search\Search;
 use App\Platform\System\Features;
 use App\Platform\Tenancy\Enums\OrganizationStatus;
 use App\Platform\Tenancy\Models\Organization;
@@ -60,6 +61,8 @@ class MeResource extends JsonResource
             'two_factor_required' => $this->active?->member_type === MemberType::Platform || $this->access['two_factor'],
             // Features still being built, or not in the plan, are off, and the screen hides them (decisions 52, 73).
             'features' => Features::all(),
+            // What the search box can find for this person here (decision 99); empty hides it.
+            'search' => array_map(fn ($source) => $source->key, app(Search::class)->available($this->access['permissions'])),
             'workspace' => $this->workspace(),
             // Set while Vidyamesh support is signed in as this person: the banner shows it.
             'impersonation' => $impersonation,

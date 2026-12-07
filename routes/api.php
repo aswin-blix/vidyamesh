@@ -39,6 +39,7 @@ use App\Platform\Messaging\Http\Controllers\RealtimeController;
 use App\Platform\Messaging\Http\Controllers\WalletController;
 use App\Platform\Modules\Http\Controllers\ModuleController;
 use App\Platform\Plans\Http\Controllers\OwnSubscriptionController;
+use App\Platform\Search\Http\SearchController;
 use App\Platform\Sequences\Http\Controllers\NumberSeriesController;
 use App\Platform\System\Http\Controllers\HealthController;
 use App\Platform\Tenancy\Http\Controllers\WorkspaceController;
@@ -148,6 +149,9 @@ Route::middleware('tenant')->group(function () {
     });
 
     // "My Approvals": deciding needs no permission of its own; each step names who decides.
+    // The search box across the school (decision 99). Each source checks its own permission.
+    Route::get('/search', SearchController::class)->middleware(['auth:sanctum', 'member', 'throttle:120,1'])->name('search');
+
     Route::middleware(['auth:sanctum', 'member'])->prefix('approvals')->name('approvals.')->group(function () {
         Route::get('/', [ApprovalController::class, 'index'])->name('index');
         Route::get('/delegations', [DelegationController::class, 'index'])->name('delegations.index');

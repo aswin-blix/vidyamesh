@@ -27,7 +27,8 @@
                 </button>
                 <AppBreadcrumbs class="flex-grow-1 min-w-0" />
                 <div class="ms-auto d-flex align-items-center gap-2">
-                    <!-- Search and the year switcher arrive behind feature flags (decision 52). -->
+                    <!-- The year switcher arrives behind its feature flag (decision 52). -->
+                    <GlobalSearch v-if="session.feature('search') && me.search?.length" :sources="me.search" />
                     <!-- The console belongs to no school, so it has no in-app notifications. -->
                     <NotificationBell v-if="session.feature('notifications') && session.activeMembership?.type !== 'platform'" />
                     <PlaceSwitcher :me="me" />
@@ -78,6 +79,7 @@ import { applyAccent } from '../branding';
 import { menuItems } from '../navigation';
 import { placeName } from '../places';
 import AppBreadcrumbs from '../shell/AppBreadcrumbs.vue';
+import GlobalSearch from '../shell/GlobalSearch.vue';
 import NotificationBell from '../shell/NotificationBell.vue';
 import PlaceSwitcher from '../shell/PlaceSwitcher.vue';
 import ProfileMenu from '../shell/ProfileMenu.vue';
@@ -88,7 +90,7 @@ const SMALL = window.matchMedia('(max-width: 991.98px)');
 /** The frame around every signed-in page: menu, top bar, and the page itself. */
 export default {
     name: 'AppLayout',
-    components: { AppBreadcrumbs, AppIcon, NotificationBell, PlaceSwitcher, ProfileMenu, SideNav },
+    components: { AppBreadcrumbs, AppIcon, GlobalSearch, NotificationBell, PlaceSwitcher, ProfileMenu, SideNav },
     data() {
         return { isSmall: SMALL.matches, releaseFocus: null, now: Date.now(), clock: null, exiting: false };
     },

@@ -6,10 +6,13 @@ use App\Modules\Guardians\Models\Guardian;
 use App\Modules\Guardians\Models\GuardianLink;
 use App\Modules\Guardians\Models\PickupPerson;
 use App\Modules\Guardians\Policies\PickupPersonPolicy;
+use App\Modules\Guardians\Search\GuardianSearch;
 use App\Platform\Audit\AuditSubjects;
 use App\Platform\Files\FileCategories;
 use App\Platform\Files\FileCategory;
 use App\Platform\Modules\ModuleServiceProvider;
+use App\Platform\Search\Search;
+use App\Platform\Search\SearchSource;
 use Illuminate\Support\Facades\Gate;
 
 /** Guardians (decision 94): a student's parents and guardians, their links, siblings and the family view. */
@@ -26,5 +29,6 @@ class GuardiansServiceProvider extends ModuleServiceProvider
         AuditSubjects::register('pickup_person', PickupPerson::class);
         AuditSubjects::register('guardian', Guardian::class);
         AuditSubjects::register('guardian_link', GuardianLink::class);
+        Search::define(new SearchSource('guardians', ['guardians.profile.view'], GuardianSearch::class, order: 20));
     }
 }
