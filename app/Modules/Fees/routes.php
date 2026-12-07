@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Fees\Http\Controllers\FeeHeadController;
+use App\Modules\Fees\Http\Controllers\FeeStructureController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -20,5 +21,24 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->prefix('fees')->name('f
         Route::put('/groups/{group}', [FeeHeadController::class, 'updateGroup'])->name('groups.update');
         Route::post('/groups/{group}/archive', [FeeHeadController::class, 'archiveGroup'])->name('groups.archive');
         Route::post('/groups/{group}/restore', [FeeHeadController::class, 'restoreGroup'])->name('groups.restore');
+    });
+
+    // Fee structures and their installments (decision 112).
+    Route::middleware('can:fees.setup.view')->group(function () {
+        Route::get('/structures', [FeeStructureController::class, 'index'])->name('structures');
+        Route::get('/structures/{structure}', [FeeStructureController::class, 'show'])->name('structures.show');
+    });
+    Route::middleware('can:fees.setup.manage')->group(function () {
+        Route::post('/structures', [FeeStructureController::class, 'store'])->name('structures.store');
+        Route::put('/structures/{structure}', [FeeStructureController::class, 'update'])->name('structures.update');
+        Route::post('/structures/{structure}/heads', [FeeStructureController::class, 'addHead'])->name('structures.heads.add');
+        Route::delete('/structures/{structure}/heads/{head}', [FeeStructureController::class, 'removeHead'])->name('structures.heads.remove');
+        Route::put('/structures/{structure}/items/{item}', [FeeStructureController::class, 'updateItem'])->name('structures.items.update');
+        Route::delete('/structures/{structure}/items/{item}', [FeeStructureController::class, 'removeItem'])->name('structures.items.remove');
+        Route::post('/structures/{structure}/approval', [FeeStructureController::class, 'askApproval'])->name('structures.approval');
+        Route::post('/structures/{structure}/copy', [FeeStructureController::class, 'copy'])->name('structures.copy');
+        Route::post('/structures/{structure}/revise', [FeeStructureController::class, 'revise'])->name('structures.revise');
+        Route::post('/structures/{structure}/archive', [FeeStructureController::class, 'archive'])->name('structures.archive');
+        Route::post('/structures/{structure}/restore', [FeeStructureController::class, 'restore'])->name('structures.restore');
     });
 });

@@ -44,3 +44,63 @@ export async function updateFeeGroup(id, group) {
 export async function archiveFeeGroup(id, restore = false) {
     return (await client.post(`/fees/groups/${id}/${restore ? 'restore' : 'archive'}`)).data;
 }
+
+/** A year's fee structures (the current year when none is given), with the classes, streams and mediums to choose from. */
+export async function fetchFeeStructures(year = null) {
+    return (await client.get('/fees/structures', { params: year ? { year } : {} })).data;
+}
+
+/** One structure with its fee heads' installments: `{ data, meta: { years, schedules, fee_heads, classes, streams, mediums } }`. */
+export async function fetchFeeStructure(id) {
+    return (await client.get(`/fees/structures/${id}`)).data;
+}
+
+/** Adds a draft structure: `{ academic_year, name, applies_to }`. */
+export async function createFeeStructure(structure) {
+    return (await client.post('/fees/structures', structure)).data;
+}
+
+/** Changes a draft's name and the students it applies to. */
+export async function updateFeeStructure(id, structure) {
+    return (await client.put(`/fees/structures/${id}`, structure)).data;
+}
+
+/** Adds a fee head to a draft: `{ head, amount, schedule, due_day }`, split into installments by the server. */
+export async function addStructureHead(id, body) {
+    return (await client.post(`/fees/structures/${id}/heads`, body)).data;
+}
+
+/** Takes a fee head and its installments out of a draft. */
+export async function removeStructureHead(id, head) {
+    return (await client.delete(`/fees/structures/${id}/heads/${head}`)).data;
+}
+
+/** Changes one installment of a draft: `{ label, period_start, period_end, due_on, amount }`. */
+export async function updateStructureItem(id, item, body) {
+    return (await client.put(`/fees/structures/${id}/items/${item}`, body)).data;
+}
+
+/** Takes one installment out of a draft. */
+export async function removeStructureItem(id, item) {
+    return (await client.delete(`/fees/structures/${id}/items/${item}`)).data;
+}
+
+/** Asks the Principal to approve a draft. */
+export async function askStructureApproval(id) {
+    return (await client.post(`/fees/structures/${id}/approval`)).data;
+}
+
+/** Copies a structure into a year as a new draft; the answer's `skipped` names archived heads left out. */
+export async function copyFeeStructure(id, academicYear, name) {
+    return (await client.post(`/fees/structures/${id}/copy`, { academic_year: academicYear, name })).data;
+}
+
+/** A draft revision of an approved structure, which replaces it once approved. */
+export async function reviseFeeStructure(id, name) {
+    return (await client.post(`/fees/structures/${id}/revise`, { name })).data;
+}
+
+/** Archives a structure, or brings it back (`restore`). */
+export async function archiveFeeStructure(id, restore = false) {
+    return (await client.post(`/fees/structures/${id}/${restore ? 'restore' : 'archive'}`)).data;
+}

@@ -50,6 +50,10 @@ final class SaveFeeHead
             throw ValidationException::withMessages(['is_pro_rated' => __('fees.pro_rata_recurring_only')]);
         }
 
+        if ($head !== null && $head->kind !== $kind && ($in = SaveFeeStructure::headInUse($head)) !== null) {
+            throw ValidationException::withMessages(['kind' => __('fees.head_kind_in_use', ['name' => $head->name, 'structure' => $in])]);
+        }
+
         $head ??= new FeeHead;
         $head->fill([
             'name' => trim($input['name']),
@@ -71,6 +75,9 @@ final class SaveFeeHead
 
     public function archive(FeeHead $head): FeeHead
     {
+        if (($in = SaveFeeStructure::headInUse($head)) !== null) {
+            throw ValidationException::withMessages(['head' => __('fees.head_in_structure', ['name' => $head->name, 'structure' => $in])]);
+        }
         $head->forceFill(['archived_at' => now()])->save();
 
         return $head;

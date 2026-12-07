@@ -13,7 +13,7 @@
                 :required="required"
                 :aria-invalid="shownError ? 'true' : null"
                 :aria-describedby="shownError ? `${id}-error` : (hint ? `${id}-hint` : null)"
-                @focus="text = modelValue ?? ''"
+                @focus="edit"
                 @blur="commit"
             >
             <div v-if="shownError" :id="`${id}-error`" class="invalid-feedback">{{ shownError }}</div>
@@ -55,6 +55,13 @@ export default {
         },
     },
     methods: {
+        /** Shows the plain amount to edit, all of it selected: typing replaces it, as it would without the swap. */
+        edit(event) {
+            this.text = this.modelValue ?? '';
+            this.$nextTick(() => {
+                if (document.activeElement === event.target) event.target.select();
+            });
+        },
         display(value) {
             return value === null || value === undefined ? '' : formatInr(value).replace('₹', '');
         },

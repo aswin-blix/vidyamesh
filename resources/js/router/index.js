@@ -118,6 +118,20 @@ const appRoutes = [
         meta: { title: 'nav.feeHeads', parent: 'home', nav: { icon: 'receipt', order: 31 }, permission: 'fees.setup.view', feature: 'fees' },
     },
     {
+        // Fee structures and installments (decision 112).
+        path: 'fees/structures',
+        name: 'fee-structures',
+        component: () => import('@/modules/fees/pages/FeeStructuresPage.vue'),
+        meta: { title: 'nav.feeStructures', parent: 'home', nav: { icon: 'columns', order: 32 }, permission: 'fees.setup.view', feature: 'fees' },
+    },
+    {
+        path: 'fees/structures/:id',
+        name: 'fee-structure',
+        component: () => import('@/modules/fees/pages/FeeStructurePage.vue'),
+        props: true,
+        meta: { title: 'fees.structures.one', parent: 'fee-structures', permission: 'fees.setup.view', feature: 'fees' },
+    },
+    {
         // Guardians (decision 94): the school's guardians and each one's family view.
         path: 'guardians',
         name: 'guardians',
