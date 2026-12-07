@@ -65,7 +65,7 @@ it('lists plans with the feature catalogue; support and finance may look but not
         ->assertJsonPath('data.0.features.schools', 1)
         ->assertJsonPath('data.0.features.storage_gb', 10)
         ->assertJsonPath('data.0.features.whatsapp', false)
-        ->assertJsonPath('meta.features', fn ($features) => collect($features)->pluck('key')->sort()->values()->all() === ['custom_domains', 'schools', 'storage_gb', 'voice', 'whatsapp']);
+        ->assertJsonPath('meta.features', fn ($features) => collect($features)->pluck('key')->sort()->values()->all() === ['custom_domains', 'full_aadhaar', 'schools', 'storage_gb', 'voice', 'whatsapp']);
 
     $support->post('/api/v1/platform/plans', planPayload())->assertForbidden();
 
@@ -370,7 +370,7 @@ it('adds new features to every plan with their default, and marks removed ones',
 
     $rows = DB::connection('owner')->table('plan_features')->join('features', 'features.id', '=', 'plan_features.feature_id')
         ->where('plan_id', $plan->id)->pluck('limit_value', 'key')->all();
-    expect(array_keys($rows))->toEqualCanonicalizing(['schools', 'storage_gb', 'custom_domains', 'whatsapp', 'voice'])
+    expect(array_keys($rows))->toEqualCanonicalizing(['schools', 'storage_gb', 'custom_domains', 'whatsapp', 'voice', 'full_aadhaar'])
         ->and($rows['schools'])->toBe(1)
         ->and($rows['storage_gb'])->toBe(10);
     expect(DB::connection('owner')->table('features')->where('key', 'old_feature')->value('removed_at'))->not->toBeNull();

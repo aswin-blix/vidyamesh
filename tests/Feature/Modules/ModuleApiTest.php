@@ -36,7 +36,9 @@ it('lists the modules and parts a school can switch, with what each needs', func
 
     $rows = collect($this->signIn(self::HOST_CHENNAI, 'priya@srividya.example')->get('/api/v1/school/modules')->assertOk()->json('data'))->keyBy('key');
 
-    expect($rows->keys()->sort()->values()->all())->toBe(['probe', 'probe_extra', 'probe_extras'])
+    expect($rows->keys()->sort()->values()->all())->toBe(['full_aadhaar', 'probe', 'probe_extra', 'probe_extras'])
+        // A part of a core module (decision 96): nothing it needs, nothing needs it.
+        ->and($rows['full_aadhaar'])->toMatchArray(['kind' => 'part', 'module' => 'students', 'on' => false, 'available' => true, 'missing' => [], 'needed_by' => []])
         ->and($rows['probe'])->toMatchArray(['kind' => 'module', 'module' => 'probe', 'on' => true, 'available' => true, 'requires' => [], 'missing' => [], 'needed_by' => ['probe_extra', 'probe_extras']])
         ->and($rows['probe']['since'])->not->toBeNull()
         ->and($rows['probe_extra'])->toMatchArray(['kind' => 'module', 'on' => false, 'requires' => ['probe'], 'missing' => []])
