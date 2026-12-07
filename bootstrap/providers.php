@@ -2,6 +2,7 @@
 
 use App\Modules\Guardians\GuardiansServiceProvider;
 use App\Modules\SchoolSetup\SchoolSetupServiceProvider;
+use App\Modules\Staff\StaffServiceProvider;
 use App\Modules\Students\StudentsServiceProvider;
 use App\Platform\Access\AccessServiceProvider;
 use App\Platform\Approvals\ApprovalsServiceProvider;
@@ -39,4 +40,5 @@ return [
     SchoolSetupServiceProvider::class,
     StudentsServiceProvider::class,
     GuardiansServiceProvider::class,
+    StaffServiceProvider::class,
 ];

@@ -1,0 +1,35 @@
+<?php
+
+use App\Modules\Staff\Http\Controllers\StaffController;
+use App\Modules\Staff\Http\Controllers\StaffListController;
+use App\Modules\Staff\Models\Staff;
+use Illuminate\Support\Facades\Route;
+
+/*
+| Staff routes, served under /api/v1. The provider loads this file under `module:staff`
+| (decision 80).
+*/
+
+Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function () {
+    // Settings → Departments and designations (decision 100).
+    Route::prefix('staff-lists/{list}')->whereIn('list', ['departments', 'designations'])->name('staff-lists.')->group(function () {
+        Route::get('/', [StaffListController::class, 'index'])->middleware('can:staff.profile.view')->name('index');
+        Route::middleware('can:staff.department.manage')->group(function () {
+            Route::post('/', [StaffListController::class, 'store'])->name('store');
+            Route::post('/usual', [StaffListController::class, 'usual'])->name('usual');
+            Route::put('/{item}', [StaffListController::class, 'update'])->name('update');
+            Route::post('/{item}/archive', [StaffListController::class, 'archive'])->name('archive');
+            Route::post('/{item}/restore', [StaffListController::class, 'restore'])->name('restore');
+        });
+    });
+
+    Route::prefix('staff')->name('staff.')->group(function () {
+        // The list and a member's page are open to the directory too, and give it less.
+        Route::get('/', [StaffController::class, 'index'])->can('viewAny', Staff::class)->name('index');
+        Route::get('/choices', [StaffController::class, 'choices'])->can('viewAny', Staff::class)->name('choices');
+        Route::post('/', [StaffController::class, 'store'])->middleware('can:staff.profile.create')->name('store');
+        Route::get('/{staff}', [StaffController::class, 'show'])->can('viewAny', Staff::class)->name('show');
+        Route::put('/{staff}', [StaffController::class, 'update'])->middleware('can:staff.profile.edit')->name('update');
+        Route::post('/{staff}/relieve', [StaffController::class, 'relieve'])->middleware('can:staff.profile.relieve')->name('relieve');
+    });
+});

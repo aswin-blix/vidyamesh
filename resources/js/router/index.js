@@ -4,6 +4,9 @@ import { useSessionStore } from '@/stores/session';
 /** The Students list and a student's page: the whole profile, or the basic view (decision 97). */
 const STUDENT_VIEWS = ['students.profile.view', 'students.basic.view'];
 
+/** The Staff list and a member's page: the whole record, or the directory (decision 100). */
+const STAFF_VIEWS = ['staff.profile.view', 'staff.directory.view'];
+
 /*
 | Signed-in pages live inside AppLayout. Their meta drives the shell:
 |   title       i18n key for the page title and breadcrumb
@@ -78,6 +81,40 @@ const appRoutes = [
         component: () => import('@/modules/guardians/pages/GuardianPage.vue'),
         props: true,
         meta: { title: 'guardians.familyTitle', parent: 'guardians', permission: 'guardians.profile.view' },
+    },
+    {
+        // Staff (decision 100): the list, adding, a member's page and changing it.
+        path: 'staff',
+        name: 'staff',
+        component: () => import('@/modules/staff/pages/StaffListPage.vue'),
+        meta: { title: 'nav.staff', parent: 'home', nav: { icon: 'school', order: 13 }, permission: STAFF_VIEWS },
+    },
+    {
+        path: 'staff/new',
+        name: 'staff-add',
+        component: () => import('@/modules/staff/pages/StaffFormPage.vue'),
+        meta: { title: 'staff.addTitle', parent: 'staff', permission: 'staff.profile.create' },
+    },
+    {
+        path: 'staff/:id',
+        name: 'staff-member',
+        component: () => import('@/modules/staff/pages/StaffMemberPage.vue'),
+        props: true,
+        meta: { title: 'staff.memberTitle', parent: 'staff', permission: STAFF_VIEWS },
+    },
+    {
+        path: 'staff/:id/edit',
+        name: 'staff-edit',
+        component: () => import('@/modules/staff/pages/StaffFormPage.vue'),
+        props: true,
+        meta: { title: 'staff.edit', parent: 'staff-member', permission: 'staff.profile.edit' },
+    },
+    {
+        // Settings → Departments and designations (decision 100).
+        path: 'settings/departments',
+        name: 'staff-lists',
+        component: () => import('@/modules/staff/pages/StaffListsPage.vue'),
+        meta: { title: 'nav.staffLists', parent: 'home', nav: { icon: 'layers', order: 86.95 }, permission: 'staff.profile.view' },
     },
     {
         path: 'students/new',

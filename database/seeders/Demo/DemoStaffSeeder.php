@@ -1,0 +1,158 @@
+<?php
+
+namespace Database\Seeders\Demo;
+
+use App\Modules\Staff\Enums\StaffStatus;
+use App\Modules\Staff\Models\Department;
+use App\Modules\Staff\Models\Designation;
+use App\Modules\Staff\Models\Staff;
+use App\Modules\Staff\StaffServiceProvider;
+use App\Modules\Staff\Support\UsualLists;
+use App\Platform\Sequences\Sequences;
+use App\Platform\Tenancy\Models\Organization;
+use App\Platform\Tenancy\Models\School;
+use App\Platform\Tenancy\Tenancy;
+use App\Platform\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
+
+/**
+ * Staff (decision 100): the usual departments and designations, and the staff of Sri Vidya
+ * Chennai (34 working, one relieved) and Madurai (24): the principal, a vice principal, an academic coordinator,
+ * teachers of each subject with their classification, office staff, drivers and security.
+ * Chennai's principal is Meenakshi Sundaram, the demo principal. Teachers report to the vice
+ * principal, everyone else to the principal. One Chennai teacher was relieved this year.
+ * The same staff every time: the names come from a fixed seed. Bharathi has none.
+ */
+class DemoStaffSeeder extends Seeder
+{
+    private const WOMEN = ['Lakshmi', 'Revathi', 'Kalaivani', 'Sumathi', 'Bhuvaneswari', 'Geetha', 'Malathi', 'Vasanthi', 'Chitra', 'Jayanthi', 'Padmini', 'Uma', 'Saranya', 'Nirmala', 'Kavitha', 'Amudha', 'Selvi', 'Mary Josephine', 'Shanthi', 'Rajeswari', 'Hemalatha', 'Anitha'];
+
+    private const MEN = ['Senthil Kumar', 'Ramesh', 'Murugan', 'Balasubramanian', 'Ganesan', 'Venkatesan', 'Prakash', 'Ravi Shankar', 'Elango', 'Sivakumar', 'Arul', 'Kannan', 'Rajendran', 'Anbalagan', 'Mohammed Ismail', 'Selvaraj', 'Thangaraj', 'Joseph', 'Muthu', 'Ilayaraja'];
+
+    private const INITIALS = ['R', 'S', 'M', 'K', 'P', 'V', 'A', 'N', 'T', 'G', 'B', 'J', 'E', 'L'];
+
+    /**
+     * [designation, department, teaching, classification, count, gender: f, m or any]
+     *
+     * @var list<array{0: string, 1: ?string, 2: bool, 3: ?string, 4: int, 5: string}>
+     */
+    private const ROLES = [
+        ['Vice Principal', 'Administration', true, 'pgt', 1, 'any'],
+        ['Academic Coordinator', 'Administration', true, 'pgt', 1, 'f'],
+        ['PGT', 'Mathematics', true, 'pgt', 2, 'any'],
+        ['PGT', 'Science', true, 'pgt', 3, 'any'],
+        ['PGT', 'Languages', true, 'pgt', 2, 'any'],
+        ['PGT', 'Computer Science', true, 'pgt', 1, 'any'],
+        ['TGT', 'Mathematics', true, 'tgt', 2, 'any'],
+        ['TGT', 'Science', true, 'tgt', 2, 'any'],
+        ['TGT', 'Social Science', true, 'tgt', 2, 'any'],
+        ['TGT', 'Languages', true, 'tgt', 3, 'any'],
+        ['PRT', 'Pre-primary', true, 'prt', 3, 'f'],
+        ['NTT', 'Pre-primary', true, 'ntt', 1, 'f'],
+        ['Physical Education Teacher', 'Physical Education', true, 'other', 1, 'm'],
+        ['Librarian', 'Library', false, null, 1, 'any'],
+        ['Office Superintendent', 'Administration', false, null, 1, 'm'],
+        ['Accountant', 'Accounts', false, null, 1, 'any'],
+        ['Office Assistant', 'Administration', false, null, 1, 'f'],
+        ['Nurse', 'Administration', false, null, 1, 'f'],
+        ['Driver', 'Transport', false, null, 2, 'm'],
+        ['Security Guard', 'Security', false, null, 1, 'm'],
+    ];
+
+    public function run(Tenancy $tenancy): void
+    {
+        if (app()->isProduction()) {
+            throw new RuntimeException('The demo data must never be loaded in production.');
+        }
+
+        $trust = Organization::on('platform')->where('slug', 'sri-vidya-trust')->firstOrFail();
+        $schools = [
+            'sri-vidya-chennai' => ['Meenakshi Sundaram', 'f', 1, 3141, ['600017', 'Chennai']],
+            'sri-vidya-madurai' => ['R. Chandrasekaran', 'm', 0, 2718, ['625020', 'Madurai']],
+        ];
+        foreach ($schools as $slug => [$principal, $gender, $extraTeachers, $seed, $place]) {
+            $school = School::on('platform')->where('slug', $slug)->firstOrFail();
+            $tenancy->run(TenantContext::school($trust->id, $school->id), function () use ($principal, $gender, $extraTeachers, $seed, $place, $slug) {
+                if (Staff::query()->exists()) {
+                    return;
+                }
+                mt_srand($seed);
+                DB::connection('tenant')->transaction(fn () => $this->staff($principal, $gender, $extraTeachers, $place, $slug === 'sri-vidya-chennai'));
+                mt_srand();
+            });
+        }
+    }
+
+    /** @param  array{0: string, 1: string}  $place */
+    private function staff(string $principalName, string $principalGender, int $extraTeachers, array $place, bool $chennai): void
+    {
+        $departments = [];
+        foreach (UsualLists::of('departments') as $name) {
+            $departments[$name] = Department::query()->create(['name' => $name]);
+        }
+        $designations = [];
+        foreach (UsualLists::of('designations') as $name) {
+            $designations[$name] = Designation::query()->create(['name' => $name]);
+        }
+        $sequences = app(Sequences::class);
+        $used = [];
+        $add = function (string $name, string $gender, string $designation, ?string $department, bool $teaching, ?string $classification, ?Staff $manager) use ($designations, $departments, $sequences, $place): Staff {
+            $joined = CarbonImmutable::parse(sprintf('%d-%02d-%02d', mt_rand(2008, 2025), mt_rand(5, 6), mt_rand(1, 20)));
+            $born = CarbonImmutable::parse(sprintf('%d-%02d-%02d', mt_rand(1968, 1998), mt_rand(1, 12), mt_rand(1, 28)));
+
+            return Staff::query()->create([
+                'employee_code' => $sequences->next(StaffServiceProvider::EMPLOYEE_SERIES),
+                'full_name' => $name,
+                'gender' => $gender,
+                'date_of_birth' => $born->min($joined->subYears(21))->toDateString(),
+                'mobile' => '+919'.mt_rand(100000000, 999999999),
+                'staff_type' => $teaching ? 'teaching' : 'non_teaching',
+                'classification' => $classification,
+                'department_id' => $department === null ? null : $departments[$department]->id,
+                'designation_id' => $designations[$designation]->id,
+                'reports_to_staff_id' => $manager?->id,
+                'joined_on' => $joined->toDateString(),
+                'confirmed_on' => $joined->addYear()->toDateString(),
+                'address' => ['city' => $place[1], 'state' => '33', 'pin_code' => $place[0]],
+            ]);
+        };
+        $person = function (string $want) use (&$used): array {
+            for ($tries = 0; $tries < 100; $tries++) {
+                $gender = $want === 'any' ? (mt_rand(0, 1) === 0 ? 'f' : 'm') : $want;
+                $pool = $gender === 'f' ? self::WOMEN : self::MEN;
+                $name = self::INITIALS[mt_rand(0, count(self::INITIALS) - 1)].'. '.$pool[mt_rand(0, count($pool) - 1)];
+                if (! isset($used[$name])) {
+                    $used[$name] = true;
+
+                    return [$name, $gender === 'f' ? 'female' : 'male'];
+                }
+            }
+            throw new RuntimeException('Ran out of demo staff names.');
+        };
+
+        $principal = $add($principalName, $principalGender === 'f' ? 'female' : 'male', 'Principal', 'Administration', true, 'pgt', null);
+        $used[$principalName] = true;
+        $vice = null;
+        foreach (self::ROLES as [$designation, $department, $teaching, $classification, $count, $gender]) {
+            $count += $designation === 'TGT' && $department === 'Languages' ? $extraTeachers : 0;
+            // Madurai is the smaller campus.
+            $count = $chennai ? $count : max(1, $count - ($count > 1 ? 1 : 0));
+            for ($i = 0; $i < $count; $i++) {
+                [$name, $sex] = $person($gender);
+                $member = $add($name, $sex, $designation, $department, $teaching, $classification, $teaching && $vice !== null ? $vice : $principal);
+                if ($designation === 'Vice Principal') {
+                    $vice = $member;
+                }
+            }
+        }
+
+        if ($chennai) {
+            [$name, $sex] = $person('f');
+            $left = $add($name, $sex, 'PRT', 'Pre-primary', true, 'prt', $vice);
+            $left->forceFill(['status' => StaffStatus::Relieved, 'relieved_on' => '2026-05-31', 'relieving_reason' => 'Moved to Bengaluru with her family'])->save();
+        }
+    }
+}

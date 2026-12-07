@@ -6,6 +6,7 @@ use Database\Seeders\Demo\DemoGuardiansSeeder;
 use Database\Seeders\Demo\DemoIdentitySeeder;
 use Database\Seeders\Demo\DemoPlansSeeder;
 use Database\Seeders\Demo\DemoSchoolSetupSeeder;
+use Database\Seeders\Demo\DemoStaffSeeder;
 use Database\Seeders\Demo\DemoStudentsSeeder;
 use Illuminate\Database\Seeder;
 
@@ -22,6 +23,7 @@ class DatabaseSeeder extends Seeder
             $this->call(DemoSchoolSetupSeeder::class);
             $this->call(DemoStudentsSeeder::class);
             $this->call(DemoGuardiansSeeder::class);
+            $this->call(DemoStaffSeeder::class);
         }
     }
 }
