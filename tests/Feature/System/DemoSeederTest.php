@@ -2,6 +2,7 @@
 
 use App\Modules\Fees\Enums\ConcessionStatus;
 use App\Modules\Fees\Models\ConcessionType;
+use App\Modules\Fees\Models\FeeDemand;
 use App\Modules\Fees\Models\FeeGroup;
 use App\Modules\Fees\Models\FeeHead;
 use App\Modules\Fees\Models\FeeStructure;
@@ -9,6 +10,8 @@ use App\Modules\Fees\Models\LateFeeRule;
 use App\Modules\Fees\Models\StudentConcession;
 use App\Modules\Fees\Models\StudentFeeOption;
 use App\Modules\Fees\Models\StudentFeePlan;
+use App\Modules\Fees\Plans\EnrollmentFacts;
+use App\Modules\Fees\Plans\PlanCharges;
 use App\Modules\Fees\Support\LateFees;
 use App\Modules\Guardians\Enums\Relation;
 use App\Modules\Guardians\Models\Guardian;
@@ -318,6 +321,47 @@ it('gives younger brothers and sisters, a staff ward and a family in need their 
             ->and(LateFees::amount($rule, 7))->toBe('0.00')
             ->and(LateFees::amount($rule, 10))->toBe('30.00')
             ->and(LateFees::amount($rule, 90))->toBe('500.00');
+    });
+});
+
+it('raises each Chennai student\'s dues from their fees, with their concessions taken off, none in books that start later (decision 116)', function () {
+    $this->seed(DemoIdentitySeeder::class);
+    $this->seed(DemoPlansSeeder::class);
+    $this->seed(DemoSchoolSetupSeeder::class);
+    $this->seed(DemoStudentsSeeder::class);
+    $this->seed(DemoGuardiansSeeder::class);
+    $this->seed(DemoBooksSeeder::class);
+    $this->seed(DemoFeesSeeder::class);
+    $this->seed(DemoFeesSeeder::class);
+
+    $chennai = School::on('platform')->where('slug', 'sri-vidya-chennai')->firstOrFail();
+    $this->inSchool($chennai, function () {
+        $year = AcademicYear::query()->where('is_current', true)->firstOrFail();
+        $facts = EnrollmentFacts::load($year);
+        $plans = StudentFeePlan::query()->with('structure.items.head')->get()->groupBy('student_enrollment_id');
+        $options = StudentFeeOption::query()->get()->groupBy('student_enrollment_id');
+        $concessions = StudentConcession::query()->get()->groupBy('student_enrollment_id');
+        $demands = FeeDemand::query()->get()->groupBy('student_enrollment_id');
+
+        // Every student's dues come to what their plans charge, less their concessions.
+        $wrong = $facts->filter(function ($fact, $id) use ($plans, $options, $concessions, $demands) {
+            $lines = PlanCharges::lines($fact, $plans->get($id, collect()), $options->get($id, collect()), $concessions->get($id, collect()));
+            $mine = $demands->get($id, collect());
+
+            return $mine->count() !== collect($lines)->where('amount', '!=', '0.00')->count()
+                || (string) $mine->sum(fn ($d) => (float) $d->amount) !== (string) (float) PlanCharges::total($lines, 'amount')
+                || (string) $mine->sum(fn ($d) => (float) $d->adjusted_amount) !== (string) (float) PlanCharges::total($lines, 'concession');
+        });
+        expect($wrong)->toHaveCount(0)
+            ->and(FeeDemand::query()->count())->toBeGreaterThan(3000)
+            ->and(FeeDemand::query()->where('adjusted_amount', '>', 0)->count())->toBeGreaterThan(0)
+            ->and(FeeDemand::query()->where('status', 'cancelled')->exists())->toBeFalse();
+
+        // The trust's books start in April 2027: this year's dues that have begun are accrued, in the opening balances, with no entry.
+        $today = CarbonImmutable::now('Asia/Kolkata')->toDateString();
+        expect(FeeDemand::query()->where('accrual_on', '<=', $today)->whereNull('accrued_at')->exists())->toBeFalse()
+            ->and(FeeDemand::query()->whereNotNull('accrual_entry_id')->exists())->toBeFalse()
+            ->and(FeeDemand::query()->where('accrual_on', '>', $today)->whereNotNull('accrued_at')->exists())->toBeFalse();
     });
 });
 

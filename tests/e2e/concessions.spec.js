@@ -6,7 +6,8 @@ import { signInWithPassword } from './support/helpers.js';
 | concessions. The accountant gives Class 8 B's second student a sibling concession on tuition,
 | under ₹5,000 of the year's fees, so it is approved at once, then ends it from the first day so
 | nothing is taken off. A staff ward concession on every head waits for the Principal, who
-| rejects it, so nothing is left waiting. Only Class 8 B's second student is touched.
+| rejects it, so nothing is left waiting. Only Class 8 B's second student is touched. The
+| student's dues follow (decision 116): the concession is taken off them, then given back.
 */
 const inr = (text) => Number(text.replace(/[^0-9.]/g, ''));
 
@@ -23,7 +24,11 @@ test('the accountant gives a concession, ends it, and the Principal rejects a la
     await expect(page).toHaveURL(new RegExp(`${href}$`));
     await expect(page.getByText('No concessions for this year.')).toBeVisible();
 
-    const footer = page.getByRole('row', { name: /^For the year/ });
+    const installments = page.locator('.card', { has: page.getByRole('heading', { name: 'Installments' }) });
+    const footer = installments.getByRole('row', { name: /^For the year/ });
+    // The dues' footer cells: amount, taken off, paid, still to pay.
+    const duesOff = page.locator('.card', { has: page.getByRole('heading', { name: 'Dues' }) }).getByRole('row', { name: /^For the year/ }).getByRole('cell').nth(1);
+    await expect(duesOff).toHaveText('₹0.00');
     // Footer cells: before concessions, concessions, to pay, and an empty "Why".
     const total = footer.getByRole('cell').nth(-2);
     await expect(total).toContainText('₹');
@@ -49,6 +54,7 @@ test('the accountant gives a concession, ends it, and the Principal rejects a la
     expect(taken).toBeGreaterThan(0);
     expect(taken).toBeLessThan(5000);
     await expect(total).toHaveText(`₹${(before - taken).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`);
+    await expect(duesOff).toHaveText(await off.textContent());
 
     // Ended from the day before it began: nothing is taken off.
     await sibling.getByRole('button', { name: 'End: Sibling concession' }).click();
@@ -62,6 +68,7 @@ test('the accountant gives a concession, ends it, and the Principal rejects a la
     await expect(sibling).toContainText(`Ended after ${shown}: Sister left the school`);
     await expect(sibling.getByRole('button', { name: 'End: Sibling concession' })).toHaveCount(0);
     await expect(off).toHaveText('₹0.00');
+    await expect(duesOff).toHaveText('₹0.00');
 
     // Half of every head is more than ₹5,000: it waits for the Principal and takes nothing off yet.
     await page.getByRole('button', { name: 'Give a concession' }).click();
