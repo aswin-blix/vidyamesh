@@ -3,6 +3,8 @@
 use App\Modules\Fees\Models\FeeGroup;
 use App\Modules\Fees\Models\FeeHead;
 use App\Modules\Fees\Models\FeeStructure;
+use App\Modules\Fees\Models\StudentFeeOption;
+use App\Modules\Fees\Models\StudentFeePlan;
 use App\Modules\Guardians\Enums\Relation;
 use App\Modules\Guardians\Models\Guardian;
 use App\Modules\Guardians\Models\GuardianLink;
@@ -226,6 +228,53 @@ it('switches Fees on at Chennai with the usual fee heads for the trust, and can 
             ->and($structures[4]->items->pluck('due_on')->map->toDateString()->unique()->values()->all())->toBe(['2026-06-10', '2026-10-10', '2027-01-10']);
     });
     $this->inSchool($madurai, fn () => expect(app(Modules::class)->enabled('fees'))->toBeFalse()->and(FeeHead::query()->count())->toBe(0));
+});
+
+it('gives each Chennai student the fees of the approved structures for their class, none to RTE admissions, and Activity Fee to LKG to Class 7 (decision 113)', function () {
+    $this->seed(DemoIdentitySeeder::class);
+    $this->seed(DemoPlansSeeder::class);
+    $this->seed(DemoSchoolSetupSeeder::class);
+    $this->seed(DemoStudentsSeeder::class);
+    $this->seed(DemoBooksSeeder::class);
+    $this->seed(DemoFeesSeeder::class);
+    $this->seed(DemoFeesSeeder::class);
+
+    $chennai = School::on('platform')->where('slug', 'sri-vidya-chennai')->firstOrFail();
+    $this->inSchool($chennai, function () {
+        $enrollments = StudentEnrollment::query()->with(['schoolClass', 'student'])->get()->keyBy('id');
+        $plans = StudentFeePlan::query()->with('structure')->get()->groupBy('student_enrollment_id');
+        $year = AcademicYear::query()->where('is_current', true)->firstOrFail();
+        $wrong = $enrollments->filter(function (StudentEnrollment $e) use ($plans, $year) {
+            $expected = match (true) {
+                in_array($e->schoolClass->code, ['LKG', 'UKG'], true) => ['LKG and UKG'],
+                in_array($e->schoolClass->code, ['1', '2', '3', '4', '5'], true) => ['Classes 1 to 5'],
+                in_array($e->schoolClass->code, ['6', '7', '8'], true) => ['Classes 6 to 8'],
+                in_array($e->schoolClass->code, ['9', '10'], true) => ['Classes 9 and 10'],
+                default => [],
+            };
+            // New to the school: admitted for this year, as the demo's June 2026 admissions are.
+            if ($e->student->admission_date->gte($year->starts_on->subMonths(6))) {
+                $expected[] = 'New admissions';
+            }
+            // Every demo structure leaves out RTE admissions.
+            if ($e->student->is_rte) {
+                $expected = [];
+            }
+            $got = $plans->get($e->id, collect())->map(fn (StudentFeePlan $p) => $p->structure->name)->sort()->values()->all();
+            sort($expected);
+
+            return $got !== $expected;
+        });
+        expect($wrong)->toHaveCount(0)
+            ->and(StudentFeePlan::query()->where('basis', 'joined')->whereNull('ends_on')->count())->toBe(StudentFeePlan::query()->count())
+            ->and($plans->flatten()->pluck('structure.name')->unique()->sort()->values()->all())
+            ->toBe(['Classes 1 to 5', 'Classes 6 to 8', 'Classes 9 and 10', 'LKG and UKG', 'New admissions']);
+
+        $juniors = $enrollments->filter(fn (StudentEnrollment $e) => ! $e->student->is_rte && in_array($e->schoolClass->code, ['LKG', 'UKG', '1', '2', '3', '4', '5', '6', '7'], true));
+        expect($enrollments->filter(fn (StudentEnrollment $e) => $e->student->is_rte))->not->toBeEmpty();
+        expect(StudentFeeOption::query()->count())->toBe($juniors->count())
+            ->and(StudentFeeOption::query()->pluck('student_enrollment_id')->sort()->values()->all())->toBe($juniors->keys()->sort()->values()->all());
+    });
 });
 
 it('includes Fees in sample plans seeded before the module existed', function () {

@@ -60,7 +60,7 @@ test('the school admin numbers a section\'s roll, fills in houses and a choice, 
     await expect(page.getByRole('cell', { name: 'Roll number: 1 → 14' })).toBeVisible();
 
     // Another student moves from Class 7 A to 7 B, for a reason.
-    await nav.getByRole('link', { name: 'Students' }).click();
+    await nav.getByRole('link', { name: 'Students', exact: true }).click();
     await page.getByRole('combobox', { name: 'Section' }).selectOption({ label: 'Class 7 A' });
     await expect(page.getByRole('row')).toHaveCount(14);
     const other = page.getByRole('row').nth(1).getByRole('link');

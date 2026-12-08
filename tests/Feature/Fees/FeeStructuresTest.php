@@ -1,29 +1,17 @@
 <?php
 
-use App\Modules\Books\Actions\SetUpBooks;
-use App\Modules\Fees\Actions\AddUsualFeeHeads;
-use App\Modules\Fees\Models\FeeHead;
 use App\Modules\Fees\Structures\Applicability;
-use App\Modules\Fees\Support\UsualFeeHeads;
-use App\Modules\SchoolSetup\Enums\AccountingBasis;
-use App\Modules\SchoolSetup\Enums\BankAccountType;
-use App\Modules\SchoolSetup\Enums\LegalEntityKind;
-use App\Modules\SchoolSetup\Models\BankAccount;
-use App\Modules\SchoolSetup\Models\LegalEntity;
-use App\Modules\SchoolSetup\Models\Stream;
 use App\Platform\Identity\Enums\MemberType;
-use App\Platform\Tenancy\Tenancy;
-use App\Platform\Tenancy\TenantContext;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
-use Tests\Support\Browser;
-use Tests\TestCase;
 
 /*
 | Fee structures and installments (decision 112, Phase 4a M2 part B): a year's structure for the
 | students it applies to, each fee head split into installments, approved by the Principal and
 | then final; changes through a revision; copies into another year.
 */
+
+require_once __DIR__.'/FeesHelpers.php';
 
 beforeEach(function () {
     $this->seedPeople();
@@ -33,68 +21,6 @@ beforeEach(function () {
     $this->browser = $this->signIn(self::HOST_CHENNAI, 'priya@srividya.example');
     $this->setup = structuresSetup($this, $this->browser);
 });
-
-/** 2026-27 in three terms, 2027-28 planned, Classes 9 to 12 (Class 9 in English and Tamil medium), a Science stream, and the usual fee heads of the trust. */
-function structuresSetup(TestCase $t, Browser $browser): array
-{
-    $terms = [
-        ['name' => 'Term 1', 'starts_on' => '2026-04-01', 'ends_on' => '2026-08-31'],
-        ['name' => 'Term 2', 'starts_on' => '2026-09-01', 'ends_on' => '2026-12-31'],
-        ['name' => 'Term 3', 'starts_on' => '2027-01-01', 'ends_on' => '2027-03-31'],
-    ];
-    $year = $browser->post('/api/v1/academic-years', ['name' => '2026-27', 'starts_on' => '2026-04-01', 'ends_on' => '2027-03-31', 'terms' => $terms])->assertCreated()->json('data.id');
-    $browser->post("/api/v1/academic-years/{$year}/activate")->assertOk();
-    $next = $browser->post('/api/v1/academic-years', ['name' => '2027-28', 'starts_on' => '2027-04-01', 'ends_on' => '2028-03-31', 'terms' => []])->assertCreated()->json('data.id');
-    $browser->post('/api/v1/structure/classes/presets', ['from' => '9', 'to' => '12'])->assertCreated();
-    $classes = collect($browser->get('/api/v1/structure/classes')->json('data'))->pluck('id', 'code');
-    // Class 9 in English and Tamil medium: the mediums a structure can name.
-    $browser->post("/api/v1/academic-years/{$year}/sections", ['school_class_id' => $classes['9'], 'names' => ['A'], 'medium' => 'en'])->assertCreated();
-    $browser->post("/api/v1/academic-years/{$year}/sections", ['school_class_id' => $classes['9'], 'names' => ['B'], 'medium' => 'ta'])->assertCreated();
-
-    return (function () use ($year, $next, $classes) {
-        return app(Tenancy::class)->run(TenantContext::school($this->chennai->organization_id, $this->chennai->id, userId: $this->priya->id), function () use ($year, $next, $classes) {
-            $entity = LegalEntity::query()->create(['name' => 'Sri Vidya Educational Trust', 'kind' => LegalEntityKind::Trust, 'accounting_basis' => AccountingBasis::Accrual])->refresh();
-            $bank = new BankAccount(['legal_entity_id' => $entity->id, 'bank_name' => 'State Bank of India', 'branch' => 'T. Nagar', 'ifsc' => 'SBIN0001234', 'account_type' => BankAccountType::Current]);
-            $bank->setNumber('30214567890');
-            $bank->save();
-            app(SetUpBooks::class)->run($entity);
-            app(AddUsualFeeHeads::class)->add($entity->ulid, $bank->ulid, array_keys(UsualFeeHeads::all()));
-            $science = Stream::query()->create(['name' => 'Science', 'code' => 'SCI']);
-
-            return ['year' => $year, 'next' => $next, 'classes' => $classes->all(), 'science' => $science->ulid, 'heads' => FeeHead::query()->pluck('ulid', 'name')->all()];
-        });
-    })->call($t);
-}
-
-/** @param  list<string>  $classes  codes */
-function structureBody(array $setup, string $name, array $classes, array $more = []): array
-{
-    return ['academic_year' => $setup['year'], 'name' => $name, 'applies_to' => [
-        'classes' => array_map(fn ($c) => $setup['classes'][$c], $classes), 'streams' => [], 'mediums' => [], 'admission' => 'all', 'rte' => 'all', ...$more,
-    ]];
-}
-
-function structurePrincipal(TestCase $t): Browser
-{
-    return (function () {
-        if (! isset($this->principal)) {
-            $this->principal = $this->makeUser('Meenakshi Sundaram', '9840066666');
-            $this->grant($this->principal, MemberType::Staff, school: $this->chennai);
-            $this->giveRoles($this->principal, $this->chennai, ['principal']);
-        }
-
-        return $this->signIn(self::HOST_CHENNAI, '9840066666');
-    })->call($t);
-}
-
-/** Asks for approval and has the Principal approve it. */
-function approveStructure(TestCase $t, Browser $accountant, string $structure): void
-{
-    $accountant->post("/api/v1/fees/structures/{$structure}/approval")->assertOk()->assertJsonPath('data.status', 'waiting');
-    $principal = structurePrincipal($t);
-    $request = collect($principal->get('/api/v1/approvals?box=waiting')->json('data'))->last();
-    $principal->post("/api/v1/approvals/{$request['id']}/approve")->assertOk();
-}
 
 it('splits each fee head into installments: by term, by month with the remainder last, and once for a one-time head', function () {
     $b = $this->browser;

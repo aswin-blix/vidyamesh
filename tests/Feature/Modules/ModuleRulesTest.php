@@ -103,7 +103,7 @@ it('knows what a module needs and what needs it, through other modules too', fun
         ->and($registry->dependents('mess'))->toBe([]);
 });
 
-it('lets a module use another module only as its manifest says, and only through its contracts and events', function () {
+it('lets a module use another module only as its manifest says, and only through its contracts and events (or a core module\'s models and enums)', function () {
     $registry = app(ModuleRegistry::class);
     $folders = collect($registry->all())->mapWithKeys(fn ($module) => [basename($module->folder) => $module]);
     $broken = [];
@@ -128,8 +128,9 @@ it('lets a module use another module only as its manifest says, and only through
                     && in_array($target->key, [...$module->requires, ...$module->worksWith], true)
                     && in_array($area, ['Contracts', 'Events'], true);
 
-                // A core module is always there: its models may be read, as document 06 allows.
-                $readsCore = $target !== null && $target->isCore() && $area === 'Models';
+                // A core module is always there: its models may be read, as document 06 allows, and
+                // the enums their attributes are cast to (decision 113).
+                $readsCore = $target !== null && $target->isCore() && in_array($area, ['Models', 'Enums'], true);
 
                 if (! $allowed && ! $readsCore) {
                     $broken[] = "{$file->getPathname()} uses {$other}\\{$area}";

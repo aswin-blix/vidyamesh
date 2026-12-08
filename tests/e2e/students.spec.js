@@ -15,7 +15,7 @@ test('the school admin adds a custom field, sets the admission number format, ad
     const nav = page.getByRole('complementary', { name: 'Main menu' });
 
     // Chennai's demo students: 2026-27, by class and section.
-    await nav.getByRole('link', { name: 'Students' }).click();
+    await nav.getByRole('link', { name: 'Students', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Students', level: 1 })).toBeVisible();
     await expect(page.getByRole('table', { name: 'Students of 2026-27' })).toBeVisible();
     await page.getByRole('combobox', { name: 'Section' }).selectOption({ label: 'Class 6 A' });
@@ -41,7 +41,7 @@ test('the school admin adds a custom field, sets the admission number format, ad
     await expect(series.getByRole('cell', { name: 'SVC/0365' })).toBeVisible();
 
     // Admitting: the section of this year, the profile, a photo and the school's own field.
-    await nav.getByRole('link', { name: 'Students' }).click();
+    await nav.getByRole('link', { name: 'Students', exact: true }).click();
     await page.getByRole('link', { name: 'Admit a student' }).click();
     await expect(page.getByRole('heading', { name: 'Admit a student', level: 1 })).toBeVisible();
     await page.getByRole('combobox', { name: 'Section' }).selectOption({ label: 'Class 6 A' });
@@ -73,7 +73,7 @@ test('the school admin adds a custom field, sets the admission number format, ad
     await expect(page.getByRole('definition').filter({ hasText: 'O+' })).toBeVisible();
 
     // She is in the list of her section, found by her Tamil name too.
-    await nav.getByRole('link', { name: 'Students' }).click();
+    await nav.getByRole('link', { name: 'Students', exact: true }).click();
     await page.getByRole('searchbox', { name: 'Search', exact: true }).fill('நிலா');
     await expect(page.getByRole('link', { name: 'S. Nila' })).toBeVisible();
     await expect(page.getByRole('row')).toHaveCount(2);

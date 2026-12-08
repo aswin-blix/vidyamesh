@@ -4,16 +4,19 @@ namespace Database\Seeders\Demo;
 
 use App\Modules\Fees\Actions\AddUsualFeeHeads;
 use App\Modules\Fees\Actions\ApproveFeeStructure;
+use App\Modules\Fees\Actions\SaveFeeOption;
 use App\Modules\Fees\Actions\SaveFeeStructure;
 use App\Modules\Fees\Actions\StructureInstallments;
 use App\Modules\Fees\Enums\InstallmentSchedule;
 use App\Modules\Fees\Models\FeeHead;
 use App\Modules\Fees\Models\FeeStructure;
+use App\Modules\Fees\Models\StudentFeeOption;
 use App\Modules\Fees\Support\UsualFeeHeads;
 use App\Modules\SchoolSetup\Models\AcademicYear;
 use App\Modules\SchoolSetup\Models\BankAccount;
 use App\Modules\SchoolSetup\Models\LegalEntity;
 use App\Modules\SchoolSetup\Models\SchoolClass;
+use App\Modules\Students\Models\StudentEnrollment;
 use App\Platform\Approvals\Approvals;
 use App\Platform\Identity\Store\UserDirectory;
 use App\Platform\Modules\Modules;
@@ -28,8 +31,9 @@ use RuntimeException;
  * Fees (decisions 111 and 112): Sri Vidya Chennai has the Fees module on and the usual fee heads,
  * collected for the trust into its SBI account, and fee structures for 2026-27: one for new
  * admissions and one per group of classes, asked for by Karthik (Accountant) and approved by
- * Meenakshi (Principal), except Classes 11 and 12, left as a draft. Madurai keeps Fees off;
- * Bharathi's plan does not include it.
+ * Meenakshi (Principal), except Classes 11 and 12, left as a draft. Approving them gives every
+ * student their fee plans (decision 113); students of LKG to Class 7 take the optional Activity
+ * Fee. Madurai keeps Fees off; Bharathi's plan does not include it.
  */
 class DemoFeesSeeder extends Seeder
 {
@@ -79,6 +83,26 @@ class DemoFeesSeeder extends Seeder
                 $approvals->approve($request, $meenakshi->id);
             }
         });
+        // Approving gave every student their plans (decision 113); now the optional fees they take.
+        $tenancy->run($asAccountant, fn () => $this->activityFees());
+    }
+
+    /** Students of LKG to Class 7 but RTE admissions take the optional Activity Fee from their first day; Class 8's choices are left to make by hand. */
+    private function activityFees(): void
+    {
+        $activity = FeeHead::query()->where('name', 'Activity Fee')->first();
+        if ($activity === null || StudentFeeOption::query()->exists()) {
+            return;
+        }
+        $year = AcademicYear::query()->where('is_current', true)->firstOrFail();
+        $classes = SchoolClass::query()->whereIn('code', ['LKG', 'UKG', '1', '2', '3', '4', '5', '6', '7'])->pluck('id');
+        $save = app(SaveFeeOption::class);
+        // RTE admissions are under no demo structure, so they have no Activity Fee to take.
+        $enrollments = StudentEnrollment::query()->with('academicYear')->where('academic_year_id', $year->id)->whereIn('school_class_id', $classes)
+            ->whereHas('student', fn ($q) => $q->where('is_rte', false))->orderBy('id')->get();
+        foreach ($enrollments as $enrollment) {
+            $save->save($enrollment, ['head' => $activity->ulid, 'starts_on' => $enrollment->joined_on->max($year->starts_on)->toDateString()]);
+        }
     }
 
     /** The year's structures, each asked for approval but the last. */
