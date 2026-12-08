@@ -33,6 +33,14 @@ beforeEach(function () {
     $this->types = collect($types->json('data.types'))->pluck('id', 'name')->all();
 });
 
+// Whatever each test did, the night's controls find the books in step with the fee records (decision 119).
+afterEach(function () {
+    // Except where a test writes a paid amount by hand, as no payment existed then.
+    if (isset($this->setup) && ! isset($this->paidByHand)) {
+        expect(controlFindings($this))->toBe([]);
+    }
+});
+
 it('raises a demand for each installment charged, puts those whose day has come in the books, and the rest on their day', function () {
     $b = $this->browser;
     $kavya = admitTo($b, $this->sections['A'], 'Kavya Murugan', '2026-04-01');
@@ -122,6 +130,7 @@ it('takes approved concessions off as adjustments, and reverses them when a conc
 });
 
 it('cancels a demand no longer charged and reverses what it put in the books, and keeps one with money on it', function () {
+    $this->paidByHand = true;
     $b = $this->browser;
     $kavya = admitTo($b, $this->sections['A'], 'Kavya Murugan', '2026-04-01');
     approvedStructure($this, 'Class 9', [], [['Tuition Fee', '48000', 'quarterly'], ['Transport Fee', '8000', 'quarterly']]);
@@ -180,6 +189,7 @@ it('accrues nothing on cash basis, and waits while the books cannot take the ent
 });
 
 it('keeps demands and adjustments final in the database', function () {
+    $this->paidByHand = true;
     $b = $this->browser;
     admitTo($b, $this->sections['A'], 'Kavya Murugan', '2026-04-01');
     approvedStructure($this, 'Class 9', [], [['Tuition Fee', '48000', 'quarterly']]);

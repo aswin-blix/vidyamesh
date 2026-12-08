@@ -46,6 +46,13 @@ beforeEach(function () {
     });
 });
 
+// Whatever each test did, the night's controls find the books in step with the fee records (decision 119).
+afterEach(function () {
+    if (isset($this->setup)) {
+        expect(controlFindings($this))->toBe([]);
+    }
+});
+
 function cashierBrowser(TestCase $t): Browser
 {
     return (function () {

@@ -33,6 +33,13 @@ beforeEach(function () {
     $this->types = collect($types->json('data.types'))->pluck('id', 'name')->all();
 });
 
+// Whatever each test did, the night's controls find the books in step with the fee records (decision 119).
+afterEach(function () {
+    if (isset($this->setup)) {
+        expect(controlFindings($this))->toBe([]);
+    }
+});
+
 /** Asks for a concession on a student; answers the response. */
 function concede(Browser $b, string $enrollment, array $body): TestResponse
 {

@@ -9,7 +9,6 @@ use App\Modules\Fees\Models\Payment;
 use App\Modules\Fees\Models\PaymentAllocation;
 use App\Modules\Fees\Models\StudentAdvanceEntry;
 use App\Modules\Fees\Payments\Advances;
-use App\Modules\Fees\Payments\PaymentRequest;
 use App\Modules\Fees\Payments\Payments;
 use App\Modules\Guardians\Models\Guardian;
 use App\Modules\SchoolSetup\Enums\LegalEntityKind;
@@ -44,41 +43,12 @@ beforeEach(function () {
     $this->sections = asChennaiAccountant($this, fn () => Section::query()->pluck('ulid', 'name')->all());
 });
 
-/** Records a payment for students (by enrollment ID) to the trust, as the counter or the gateway would. */
-function pay(TestCase $t, array $enrollments, string $amount, PaymentMode $mode = PaymentMode::Cash, array $more = []): Payment
-{
-    return asChennaiAccountant($t, function () use ($enrollments, $amount, $mode, $more) {
-        $students = array_map(fn (string $e) => StudentEnrollment::query()->where('ulid', $e)->firstOrFail()->student, $enrollments);
-
-        return app(Payments::class)->receive(new PaymentRequest(
-            students: $students,
-            entity: $more['entity'] ?? LegalEntity::query()->where('name', 'Sri Vidya Educational Trust')->firstOrFail(),
-            amount: $amount,
-            mode: $mode,
-            receivedOn: $more['on'] ?? CarbonImmutable::parse(now('Asia/Kolkata')->toDateString()),
-            idempotencyKey: $more['key'] ?? (string) str()->ulid(),
-            bankAccountId: $more['bank'] ?? null,
-            reference: array_key_exists('reference', $more) ? $more['reference'] : ($mode === PaymentMode::Cash ? null : '004512'),
-            payer: $more['payer'] ?? null,
-            allocate: $more['allocate'] ?? null,
-        ));
-    });
-}
-
-/** The trust's journal entries for payments and advances: date, then each line as "code debit credit". */
-function moneyJournal(TestCase $t): array
-{
-    return asChennaiAccountant($t, fn () => JournalEntry::query()->with(['lines' => fn ($q) => $q->orderBy('id'), 'lines.account'])
-        ->whereIn('source_type', [(new Payment)->getMorphClass(), (new StudentAdvanceEntry)->getMorphClass()])->orderBy('id')->get()
-        ->map(fn (JournalEntry $e) => $e->entry_date->format('d/m/Y').' '.$e->lines->map(fn (JournalLine $l) => "{$l->account->code} {$l->debit} {$l->credit}")->implode(', '))->all());
-}
-
-/** A student's dues as "head label: paid / outstanding status". */
-function paidOf(TestCase $t, string $enrollment): array
-{
-    return collect($t->browser->get("/api/v1/fees/students/{$enrollment}")->assertOk()->json('data.demands'))
-        ->map(fn ($d) => "{$d['head']['name']} {$d['label']}: {$d['paid']} / {$d['outstanding']} {$d['status']}")->all();
-}
+// Whatever each test did, the night's controls find the books in step with the fee records (decision 119).
+afterEach(function () {
+    if (isset($this->setup)) {
+        expect(controlFindings($this))->toBe([]);
+    }
+});
 
 /** An account's balance in the trust's books, debits less credits. */
 function trustBalance(TestCase $t, string $code): string
