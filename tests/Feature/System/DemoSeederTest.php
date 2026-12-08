@@ -7,6 +7,9 @@ use App\Modules\Fees\Models\FeeGroup;
 use App\Modules\Fees\Models\FeeHead;
 use App\Modules\Fees\Models\FeeStructure;
 use App\Modules\Fees\Models\LateFeeRule;
+use App\Modules\Fees\Models\Payment;
+use App\Modules\Fees\Models\PaymentAllocation;
+use App\Modules\Fees\Models\StudentAdvanceEntry;
 use App\Modules\Fees\Models\StudentConcession;
 use App\Modules\Fees\Models\StudentFeeOption;
 use App\Modules\Fees\Models\StudentFeePlan;
@@ -324,7 +327,7 @@ it('gives younger brothers and sisters, a staff ward and a family in need their 
     });
 });
 
-it('raises each Chennai student\'s dues from their fees, with their concessions taken off, none in books that start later, and one charge (decisions 116, 117)', function () {
+it('raises each Chennai student\'s dues from their fees, with their concessions taken off, none in books that start later, one charge, and what families have paid (decisions 116 to 118)', function () {
     $this->seed(DemoIdentitySeeder::class);
     $this->seed(DemoPlansSeeder::class);
     $this->seed(DemoSchoolSetupSeeder::class);
@@ -368,6 +371,23 @@ it('raises each Chennai student\'s dues from their fees, with their concessions 
         expect($charge->head->name)->toBe('ID Card and Diary')->and($charge->head->kind->value)->toBe('charge')
             ->and($charge->label)->toBe('Replacement ID card')->and((string) $charge->amount)->toBe('150.00')
             ->and($charge->enrollment->schoolClass->code)->toBe('5')->and($charge->status->value)->toBe('open');
+
+        // What families have paid (decision 118): once, though the seeder ran twice; before the books start, so not in them.
+        $payments = Payment::query()->with(['allocations', 'advanceEntries'])->get();
+        expect($payments->count())->toBeGreaterThan(300)
+            ->and($payments->where('in_books', true))->toHaveCount(0)
+            ->and($payments->pluck('idempotency_key')->unique()->count())->toBe($payments->count());
+        // Each payment is what it settled plus what it left over; each due's paid amount is what was allocated to it.
+        $off = $payments->filter(fn (Payment $p) => (float) $p->amount !== (float) $p->allocations->sum(fn ($a) => (float) $a->amount) + (float) $p->advanceEntries->sum(fn ($e) => (float) $e->amount));
+        expect($off)->toHaveCount(0)
+            ->and(round((float) FeeDemand::query()->sum('paid_amount'), 2))->toBe(round((float) PaymentAllocation::query()->sum('amount'), 2));
+        // Paid in full, in part and not at all; families paid for together; a few advances of ₹1,000.
+        foreach (['paid', 'part_paid', 'open'] as $status) {
+            expect(FeeDemand::query()->where('source', 'structure')->where('status', $status)->where('due_on', '<=', $today)->exists())->toBeTrue();
+        }
+        expect($payments->filter(fn (Payment $p) => $p->allocations->pluck('student_id')->unique()->count() > 1 && $p->payer_guardian_id !== null)->count())->toBeGreaterThan(0)
+            ->and(StudentAdvanceEntry::query()->where('kind', 'credit')->where('amount', '1000.00')->count())->toBeGreaterThan(0)
+            ->and($payments->pluck('mode')->map(fn ($m) => $m->value)->unique()->sort()->values()->all())->toBe(['cash', 'cheque', 'neft', 'upi_qr']);
     });
 });
 

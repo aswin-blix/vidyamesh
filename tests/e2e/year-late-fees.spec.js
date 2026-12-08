@@ -18,12 +18,10 @@ test('the accountant charges the year\'s late fees, and a student\'s overdue ins
     await page.getByRole('dialog').getByRole('button', { name: 'Charge late fees' }).click();
     await expect(page.getByText(/^Late fees charged: \d+ new, 0 grown\.$/)).toBeVisible({ timeout: 90_000 });
 
-    // Class 8 B's fourth student: their first quarter is long overdue, so its late fee is the cap.
+    // P. Harish of Class 8 B has paid nothing in the demo (decision 118): his first term is long overdue, so its late fee is the cap.
     await page.getByRole('complementary', { name: 'Main menu' }).getByRole('link', { name: 'Students\' fees' }).click();
     await page.getByRole('combobox', { name: 'Section' }).selectOption({ label: 'Class 8 B' });
-    const rows = page.getByRole('row').filter({ has: page.getByRole('link') });
-    await expect(rows).toHaveCount(13);
-    await rows.nth(3).getByRole('link').click();
+    await page.getByRole('link', { name: 'P. Harish', exact: true }).click();
     const dues = page.locator('.card', { has: page.getByRole('heading', { name: 'Dues' }) });
     const late = dues.getByRole('row', { name: /Late fee: Tuition Fee/ }).first();
     await expect(late).toContainText('₹500.00');
