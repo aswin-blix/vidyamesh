@@ -2,6 +2,7 @@
 
 use App\Modules\Fees\Http\Controllers\FeeHeadController;
 use App\Modules\Fees\Http\Controllers\FeeStructureController;
+use App\Modules\Fees\Http\Controllers\StudentFeesController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -41,4 +42,9 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->prefix('fees')->name('f
         Route::post('/structures/{structure}/archive', [FeeStructureController::class, 'archive'])->name('structures.archive');
         Route::post('/structures/{structure}/restore', [FeeStructureController::class, 'restore'])->name('structures.restore');
     });
+
+    // Each student's fees: plans, installments, optional heads (decision 113).
+    Route::get('/students', [StudentFeesController::class, 'index'])->middleware('can:fees.plan.view')->name('students');
+    Route::get('/students/{enrollment}', [StudentFeesController::class, 'show'])->middleware('can:fees.plan.view')->name('students.show');
+    Route::put('/students/{enrollment}/options', [StudentFeesController::class, 'saveOption'])->middleware('can:fees.plan.manage')->name('students.options');
 });

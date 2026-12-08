@@ -104,3 +104,21 @@ export async function reviseFeeStructure(id, name) {
 export async function archiveFeeStructure(id, restore = false) {
     return (await client.post(`/fees/structures/${id}/${restore ? 'restore' : 'archive'}`)).data;
 }
+
+/** A section's students with the fee structures that apply to them and their total for the year (decision 113): `{ data, meta: { year, years, section, sections } }`. */
+export async function fetchStudentFees(year = null, section = null) {
+    const params = {};
+    if (year) params.year = year;
+    if (section) params.section = section;
+    return (await client.get('/fees/students', { params })).data;
+}
+
+/** One student's fees for a year: plans, installments with what is charged, and the optional heads (decision 113). */
+export async function fetchStudentFee(enrollment) {
+    return (await client.get(`/fees/students/${enrollment}`)).data;
+}
+
+/** Takes an optional fee head for a student, or changes its days: `{ head, starts_on, ends_on }`. */
+export async function saveFeeOption(enrollment, option) {
+    return (await client.put(`/fees/students/${enrollment}/options`, option)).data;
+}

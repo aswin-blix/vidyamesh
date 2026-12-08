@@ -7,6 +7,7 @@ use App\Modules\Fees\FeesServiceProvider;
 use App\Modules\Fees\Models\FeeHead;
 use App\Modules\Fees\Models\FeeStructure;
 use App\Modules\Fees\Models\FeeStructureItem;
+use App\Modules\Fees\Plans\FeePlans;
 use App\Modules\Fees\Structures\StructureGuard;
 use App\Modules\SchoolSetup\Models\SchoolClass;
 use App\Platform\Approvals\Approvals;
@@ -19,7 +20,7 @@ use Brick\Math\BigDecimal;
  */
 final class ApproveFeeStructure
 {
-    public function __construct(private readonly Approvals $approvals) {}
+    public function __construct(private readonly Approvals $approvals, private readonly FeePlans $plans) {}
 
     public function ask(FeeStructure $structure): ApprovalRequest
     {
@@ -50,5 +51,8 @@ final class ApproveFeeStructure
         if ($replaced !== null && $replaced->archived_at === null) {
             $replaced->forceFill(['archived_at' => now()])->save();
         }
+
+        // Its students' fee plans, and those of the structure it replaces (decision 113).
+        $this->plans->syncYear($structure->academicYear);
     }
 }

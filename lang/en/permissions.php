@@ -84,6 +84,8 @@ return [
     'accounting.books.manage' => 'Set up the books of a legal entity, change its chart of accounts and add financial years',
     'fees.setup.view' => 'See fee groups and fee heads',
     'fees.setup.manage' => 'Add and change fee groups and fee heads',
+    'fees.plan.view' => 'See each student\'s fees for the year',
+    'fees.plan.manage' => 'Choose the optional fees a student takes',
     'accounting.period.lock' => 'Ask to lock a month of the books (the Principal approves)',
     'students.own.view' => 'See the students they teach: their class teacher sections, the sections they teach a subject in, and their batches',
     'guardians.own.view' => 'See the guardians of the sections they are class teacher of',

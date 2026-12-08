@@ -53,6 +53,11 @@ final class SaveFeeHead
         if ($head !== null && $head->kind !== $kind && ($in = SaveFeeStructure::headInUse($head)) !== null) {
             throw ValidationException::withMessages(['kind' => __('fees.head_kind_in_use', ['name' => $head->name, 'structure' => $in])]);
         }
+        // What students are charged is worked out from these (decision 113).
+        $optional = (bool) ($input['is_optional'] ?? false);
+        if ($head !== null && ($head->is_optional !== $optional || $head->is_pro_rated !== $proRated) && ($in = SaveFeeStructure::headInUse($head)) !== null) {
+            throw ValidationException::withMessages([($head->is_optional !== $optional ? 'is_optional' : 'is_pro_rated') => __('fees.head_charging_in_use', ['name' => $head->name, 'structure' => $in])]);
+        }
 
         $head ??= new FeeHead;
         $head->fill([

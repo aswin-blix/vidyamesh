@@ -20,6 +20,7 @@ return [
     'gst_rate_invalid' => 'Choose a GST rate of 0, 5, 12 or 18 per cent, or leave it empty if the fee is not taxable.',
     'head_in_structure' => ':name is in the fee structure :structure. Take it out of the structure, or archive the structure, first.',
     'head_kind_in_use' => ':name is in the fee structure :structure, so its kind cannot change.',
+    'head_charging_in_use' => ':name is in the fee structure :structure. Students\' fees are worked out from whether it is optional and charged for part of the year, so these cannot change while it is in use.',
 
     // Fee structures (decision 112).
     'structure_workflow' => 'Fee structure',
@@ -52,6 +53,11 @@ return [
     'due_too_early' => 'An installment cannot be due more than three months before :year starts.',
     'period_overlaps' => 'The period overlaps the installment :label of the same fee head.',
     'last_installment' => 'This is the fee head\'s only installment. Take the fee head out of the structure instead.',
+
+    // Each student's fees (decision 113).
+    'option_not_offered' => 'Choose an optional fee head of the student\'s fee structures.',
+    'option_outside_year' => 'Choose a day inside :year.',
+    'option_ends_before_start' => 'The last day cannot be before the first.',
     'labels' => [
         'annual' => 'Annual',
         'once' => 'One-time',

@@ -8,6 +8,7 @@ use App\Modules\SchoolSetup\Models\SchoolClass;
 use App\Modules\SchoolSetup\Models\Section;
 use App\Modules\SchoolSetup\Models\Stream;
 use App\Modules\Students\Enums\EnrollmentStatus;
+use App\Modules\Students\Events\EnrollmentChanged;
 use App\Modules\Students\Models\Scopes\NotCancelled;
 use App\Platform\Audit\Concerns\Auditable;
 use App\Platform\Tenancy\Concerns\BelongsToSchool;
@@ -54,7 +55,17 @@ class StudentEnrollment extends Model implements TenantOwnedModel
     protected static function booted(): void
     {
         static::addGlobalScope(new NotCancelled);
+
+        // What other modules follow, such as each student's fees (decision 113).
+        static::saved(function (StudentEnrollment $enrollment): void {
+            if ($enrollment->wasRecentlyCreated || $enrollment->wasChanged(self::FOLLOWED)) {
+                event(new EnrollmentChanged($enrollment->id));
+            }
+        });
     }
+
+    /** The columns whose change other modules hear about through `EnrollmentChanged`. */
+    public const FOLLOWED = ['school_class_id', 'section_id', 'stream_id', 'status', 'joined_on', 'left_on'];
 
     use Auditable;
     use BelongsToSchool;

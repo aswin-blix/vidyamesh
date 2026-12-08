@@ -132,6 +132,20 @@ const appRoutes = [
         meta: { title: 'fees.structures.one', parent: 'fee-structures', permission: 'fees.setup.view', feature: 'fees' },
     },
     {
+        // Each student's fees for the year (decision 113).
+        path: 'fees/students',
+        name: 'student-fees',
+        component: () => import('@/modules/fees/pages/StudentFeesPage.vue'),
+        meta: { title: 'nav.studentFees', parent: 'home', nav: { icon: 'users', order: 33 }, permission: 'fees.plan.view', feature: 'fees' },
+    },
+    {
+        path: 'fees/students/:id',
+        name: 'student-fee',
+        component: () => import('@/modules/fees/pages/StudentFeePage.vue'),
+        props: true,
+        meta: { title: 'fees.students.one', parent: 'student-fees', permission: 'fees.plan.view', feature: 'fees' },
+    },
+    {
         // Guardians (decision 94): the school's guardians and each one's family view.
         path: 'guardians',
         name: 'guardians',

@@ -3,9 +3,14 @@
 namespace App\Modules\Fees;
 
 use App\Modules\Fees\Approvals\FeeStructureHandler;
+use App\Modules\Fees\Listeners\FollowEnrollment;
 use App\Modules\Fees\Models\FeeGroup;
 use App\Modules\Fees\Models\FeeHead;
 use App\Modules\Fees\Models\FeeStructure;
+use App\Modules\Fees\Models\StudentFeeOption;
+use App\Modules\Fees\Models\StudentFeePlan;
+use App\Modules\Fees\Plans\FeePlans;
+use App\Modules\Students\Events\EnrollmentChanged;
 use App\Platform\Approvals\Approvals;
 use App\Platform\Approvals\StepDefinition;
 use App\Platform\Approvals\WorkflowDefinition;
@@ -14,7 +19,8 @@ use App\Platform\Modules\ModuleServiceProvider;
 
 /**
  * Fees (decision 111), an optional module. Phase 4a M2 part A: fee groups and fee heads; part B:
- * fee structures and installments, approved by the Principal (decision 112).
+ * fee structures and installments, approved by the Principal (decision 112); part C: each
+ * student's fee plans, pro-rata and optional fees (decision 113).
  */
 class FeesServiceProvider extends ModuleServiceProvider
 {
@@ -27,5 +33,14 @@ class FeesServiceProvider extends ModuleServiceProvider
         AuditSubjects::register('fee_head', FeeHead::class);
         AuditSubjects::register('fee_structure', FeeStructure::class);
         Approvals::define(new WorkflowDefinition(self::STRUCTURE_WORKFLOW, 'fees.structure_workflow', FeeStructureHandler::class, [new StepDefinition('principal')]));
+
+        // Each student's fees (decision 113): follow their year as it changes, and catch up every
+        // night with what changed while Fees was off.
+        AuditSubjects::register('student_fee_plan', StudentFeePlan::class);
+        AuditSubjects::register('student_fee_option', StudentFeeOption::class);
+        $this->listen(EnrollmentChanged::class, FollowEnrollment::class);
+        $this->everySchool('fees:plans', 'Bring each student\'s fee plans in step with the approved fee structures',
+            fn () => app(FeePlans::class)->syncOpenYears(),
+            fn ($event) => $event->dailyAt('02:30')->timezone('Asia/Kolkata'));
     }
 }

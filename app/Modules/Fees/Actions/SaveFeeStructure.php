@@ -6,6 +6,7 @@ use App\Modules\Fees\Enums\FeeStructureStatus;
 use App\Modules\Fees\Models\FeeHead;
 use App\Modules\Fees\Models\FeeStructure;
 use App\Modules\Fees\Models\FeeStructureItem;
+use App\Modules\Fees\Plans\FeePlans;
 use App\Modules\Fees\Structures\Applicability;
 use App\Modules\Fees\Structures\StructureGuard;
 use App\Modules\SchoolSetup\Models\AcademicYear;
@@ -97,7 +98,13 @@ final class SaveFeeStructure
         if (StructureGuard::waiting($structure)) {
             throw ValidationException::withMessages(['structure' => __('fees.structure_waiting', ['name' => $structure->name])]);
         }
-        $structure->forceFill(['archived_at' => now()])->save();
+        DB::transaction(function () use ($structure): void {
+            $structure->forceFill(['archived_at' => now()])->save();
+            // Its students' plans end today (decision 113).
+            if ($structure->status === FeeStructureStatus::Approved) {
+                app(FeePlans::class)->syncYear($structure->academicYear);
+            }
+        });
 
         return $structure;
     }
@@ -110,6 +117,8 @@ final class SaveFeeStructure
             $structure->save();
             if ($structure->status === FeeStructureStatus::Approved) {
                 StructureGuard::noOverlap($structure);
+                // Its students' plans start again from today (decision 113).
+                app(FeePlans::class)->syncYear($structure->academicYear);
             }
         });
     }

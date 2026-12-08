@@ -9,6 +9,7 @@ use App\Modules\Students\Enums\Gender;
 use App\Modules\Students\Enums\Religion;
 use App\Modules\Students\Enums\SocialCategory;
 use App\Modules\Students\Enums\StudentStatus;
+use App\Modules\Students\Events\EnrollmentChanged;
 use App\Modules\Students\Models\Scopes\NotCancelled;
 use App\Modules\Students\Support\AadhaarNumber;
 use App\Platform\Audit\Concerns\Auditable;
@@ -71,6 +72,15 @@ class Student extends Model implements HasCustomFieldValues, TenantOwnedModel
     protected static function booted(): void
     {
         static::addGlobalScope(new NotCancelled);
+
+        // An RTE admission decides which fee structures apply (decision 113).
+        static::updated(function (Student $student): void {
+            if ($student->wasChanged('is_rte')) {
+                foreach (StudentEnrollment::query()->where('student_id', $student->id)->pluck('id') as $id) {
+                    event(new EnrollmentChanged((int) $id));
+                }
+            }
+        });
     }
 
     use Auditable;

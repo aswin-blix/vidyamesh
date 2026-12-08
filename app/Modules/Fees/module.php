@@ -10,5 +10,6 @@ return [
     'key' => 'fees',
     'kind' => 'optional',
     'requires' => [],
-    'works_with' => [],
+    // Each student's fees follow their year through Students' `EnrollmentChanged` (decision 113).
+    'works_with' => ['students'],
 ];

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Fees\Structures;
 
+use App\Modules\Fees\Plans\EnrollmentFacts;
 use App\Modules\SchoolSetup\Models\SchoolClass;
 use App\Modules\SchoolSetup\Models\Section;
 use App\Modules\SchoolSetup\Models\Stream;
@@ -64,6 +65,16 @@ final class Applicability
     public function toStored(): array
     {
         return ['classes' => $this->classes, 'streams' => $this->streams, 'mediums' => $this->mediums, 'admission' => $this->admission, 'rte' => $this->rte];
+    }
+
+    /** Whether it applies to this student's year (decision 113). */
+    public function admits(EnrollmentFacts $student): bool
+    {
+        return in_array($student->classId, $this->classes, true)
+            && ($this->streams === [] || in_array($student->streamId, $this->streams, true))
+            && ($this->mediums === [] || in_array($student->medium, $this->mediums, true))
+            && ($this->admission === 'all' || ($this->admission === 'new') === $student->isNew)
+            && ($this->rte === 'all' || ($this->rte === 'only') === $student->isRte);
     }
 
     /** Whether some student could be under both: then the two may not share a fee head. */
