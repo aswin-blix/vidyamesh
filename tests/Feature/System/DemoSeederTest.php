@@ -1,10 +1,15 @@
 <?php
 
+use App\Modules\Fees\Enums\ConcessionStatus;
+use App\Modules\Fees\Models\ConcessionType;
 use App\Modules\Fees\Models\FeeGroup;
 use App\Modules\Fees\Models\FeeHead;
 use App\Modules\Fees\Models\FeeStructure;
+use App\Modules\Fees\Models\LateFeeRule;
+use App\Modules\Fees\Models\StudentConcession;
 use App\Modules\Fees\Models\StudentFeeOption;
 use App\Modules\Fees\Models\StudentFeePlan;
+use App\Modules\Fees\Support\LateFees;
 use App\Modules\Guardians\Enums\Relation;
 use App\Modules\Guardians\Models\Guardian;
 use App\Modules\Guardians\Models\GuardianLink;
@@ -25,6 +30,7 @@ use App\Modules\Staff\Models\TeachingAllocation;
 use App\Modules\Students\Models\BatchStudent;
 use App\Modules\Students\Models\Student;
 use App\Modules\Students\Models\StudentEnrollment;
+use App\Platform\Approvals\Models\ApprovalRequest;
 use App\Platform\Identity\Models\Membership;
 use App\Platform\Modules\Modules;
 use App\Platform\Plans\Models\Feature;
@@ -274,6 +280,44 @@ it('gives each Chennai student the fees of the approved structures for their cla
         expect($enrollments->filter(fn (StudentEnrollment $e) => $e->student->is_rte))->not->toBeEmpty();
         expect(StudentFeeOption::query()->count())->toBe($juniors->count())
             ->and(StudentFeeOption::query()->pluck('student_enrollment_id')->sort()->values()->all())->toBe($juniors->keys()->sort()->values()->all());
+    });
+});
+
+it('gives younger brothers and sisters, a staff ward and a family in need their concessions, all approved, and 2026-27 a late fee rule (decision 114)', function () {
+    $this->seed(DemoIdentitySeeder::class);
+    $this->seed(DemoPlansSeeder::class);
+    $this->seed(DemoSchoolSetupSeeder::class);
+    $this->seed(DemoStudentsSeeder::class);
+    $this->seed(DemoGuardiansSeeder::class);
+    $this->seed(DemoBooksSeeder::class);
+    $this->seed(DemoFeesSeeder::class);
+    $this->seed(DemoFeesSeeder::class);
+
+    $chennai = School::on('platform')->where('slug', 'sri-vidya-chennai')->firstOrFail();
+    $this->inSchool($chennai, function () {
+        $concessions = StudentConcession::query()->with(['type', 'head', 'enrollment.schoolClass'])->get();
+        $kinds = $concessions->countBy(fn (StudentConcession $c) => $c->type->name);
+        expect(ConcessionType::query()->pluck('name')->sort()->values()->all())
+            ->toBe(['Merit scholarship', 'Need-based concession', 'Sibling concession', 'Staff ward concession'])
+            ->and($kinds->get('Sibling concession'))->toBe(4)
+            ->and($kinds->get('Staff ward concession'))->toBe(1)
+            ->and($kinds->get('Need-based concession'))->toBe(1)
+            ->and($concessions->every(fn (StudentConcession $c) => $c->status === ConcessionStatus::Approved && $c->head?->name === 'Tuition Fee'))->toBeTrue()
+            ->and($concessions->contains(fn (StudentConcession $c) => $c->enrollment->schoolClass->code === '8'))->toBeFalse()
+            ->and(ApprovalRequest::query()->where('workflow_key', 'fees.concession')->where('status', 'pending')->exists())->toBeFalse();
+
+        // Each younger child shares a guardian with an older one at the school.
+        $siblings = $concessions->filter(fn (StudentConcession $c) => $c->type->name === 'Sibling concession');
+        foreach ($siblings as $c) {
+            $guardians = GuardianLink::query()->where('student_id', $c->enrollment->student_id)->pluck('guardian_id');
+            expect(GuardianLink::query()->whereIn('guardian_id', $guardians)->where('student_id', '<', $c->enrollment->student_id)->exists())->toBeTrue();
+        }
+
+        $rule = LateFeeRule::query()->with('fineHead')->sole();
+        expect($rule->fineHead->name)->toBe('Late Fee')
+            ->and(LateFees::amount($rule, 7))->toBe('0.00')
+            ->and(LateFees::amount($rule, 10))->toBe('30.00')
+            ->and(LateFees::amount($rule, 90))->toBe('500.00');
     });
 });
 

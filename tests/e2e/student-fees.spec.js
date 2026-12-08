@@ -25,7 +25,8 @@ test('the accountant sees a student\'s fees for the year and chooses the optiona
     await first.click();
     await expect(page).toHaveURL(new RegExp(`${href}$`));
     await expect(page.getByRole('link', { name: 'Classes 6 to 8' })).toBeVisible();
-    const total = page.getByRole('row', { name: /^For the year/ });
+    // The footer's amount cell before the empty "Why" cell: what the student pays after concessions.
+    const total = page.getByRole('row', { name: /^For the year/ }).getByRole('cell').nth(-2);
     const before = await total.textContent();
     const beforeAmount = Number(before.replace(/[^0-9.]/g, ''));
 

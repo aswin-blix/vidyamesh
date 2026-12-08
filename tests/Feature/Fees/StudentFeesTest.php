@@ -5,13 +5,9 @@ use App\Modules\Fees\Models\StudentFeePlan;
 use App\Modules\SchoolSetup\Models\Section;
 use App\Modules\Students\Models\Student;
 use App\Platform\Identity\Enums\MemberType;
-use App\Platform\Tenancy\Tenancy;
-use App\Platform\Tenancy\TenantContext;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
-use Tests\Support\Browser;
-use Tests\TestCase;
 
 /*
 | Each student's fees (decision 113, Phase 4a M2 part C): approved structures assigned to the
@@ -30,40 +26,6 @@ beforeEach(function () {
     $this->setup = structuresSetup($this, $this->browser);
     $this->sections = asChennaiAccountant($this, fn () => Section::query()->pluck('ulid', 'name')->all());
 });
-
-function asChennaiAccountant(TestCase $t, Closure $work): mixed
-{
-    return (fn () => app(Tenancy::class)->run(TenantContext::school($this->chennai->organization_id, $this->chennai->id, userId: $this->priya->id), $work))->call($t);
-}
-
-/** Admits a student to a section of Class 9; answers the enrollment's ID. */
-function admitTo(Browser $b, string $section, string $name, string $on): string
-{
-    $student = $b->post('/api/v1/students', ['section' => $section, 'admission_date' => $on, 'full_name' => $name, 'date_of_birth' => '2011-05-14', 'gender' => 'female'])
-        ->assertCreated()->json('data.id');
-
-    return $b->get("/api/v1/students/{$student}")->json('data.enrollments.0.id');
-}
-
-/** An approved structure with its heads: [head, amount for the year, schedule]. */
-function approvedStructure(TestCase $t, string $name, array $more, array $heads): string
-{
-    $b = $t->browser;
-    $id = $b->post('/api/v1/fees/structures', structureBody($t->setup, $name, ['9'], $more))->assertCreated()->json('data.id');
-    foreach ($heads as [$head, $amount, $schedule]) {
-        $b->post("/api/v1/fees/structures/{$id}/heads", ['head' => $t->setup['heads'][$head], 'amount' => $amount, 'schedule' => $schedule, 'due_day' => 10])->assertOk();
-    }
-    approveStructure($t, $b, $id);
-
-    return $id;
-}
-
-/** A student's installments as "head label: charged (reason)". */
-function feeLines(Browser $b, string $enrollment): array
-{
-    return collect($b->get("/api/v1/fees/students/{$enrollment}")->assertOk()->json('data.lines'))
-        ->map(fn ($l) => "{$l['head']['name']} {$l['label']}: {$l['charged']}".($l['reason'] === 'charged' ? '' : " ({$l['reason']})"))->all();
-}
 
 it('assigns an approved structure to the students it applies to, pro-rata from the month a student joins', function () {
     $b = $this->browser;
