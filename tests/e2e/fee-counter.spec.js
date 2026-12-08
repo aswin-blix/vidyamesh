@@ -4,10 +4,11 @@ import { signInWithPassword } from './support/helpers.js';
 /*
 | The fee counter (decision 120): Selvi Rajan, the cashier, opens a session, finds Class 10 A's
 | first student by admission number, takes ₹500 in cash, and gets the receipt with its number.
-| The cashier's receipts list shows it, with the PDF. Only Class 10 A's first student is touched, and no
+| The cashier's receipts list shows it, with the PDF. Then the cashier asks to cancel it,
+| Karthik, the Accountant, approves, and it shows as cancelled (decision 121). Only Class 10 A's first student is touched, and no
 | other journey uses Class 10 A. The trust's books start in April 2027, so it has no entry.
 */
-test('the cashier opens the counter, takes a payment and gets its receipt', async ({ page }) => {
+test('the cashier opens the counter, takes a payment and gets its receipt', async ({ page, browser }) => {
     await signInWithPassword(page, 'sri-vidya-chennai', 'selvi@srividya.example');
     const menu = page.getByRole('complementary', { name: 'Main menu' });
     await menu.getByRole('link', { name: 'Students\' fees' }).click();
@@ -57,4 +58,28 @@ test('the cashier opens the counter, takes a payment and gets its receipt', asyn
     await expect(row).toContainText('Selvi Rajan');
     await expect(row).toContainText('₹500.00');
     await expect(row.getByRole('link', { name: `PDF of receipt ${receiptNo}` })).toBeVisible();
+
+    // Cancelling: asked with a reason, approved by the Accountant.
+    await row.getByRole('button', { name: `Cancel receipt ${receiptNo}` }).click();
+    const ask = page.getByRole('dialog', { name: `Cancel receipt ${receiptNo}` });
+    await ask.getByRole('textbox', { name: 'Reason' }).fill('Entered for the wrong student');
+    await ask.getByRole('button', { name: 'Ask to cancel' }).click();
+    await expect(page.getByText(`Cancelling receipt ${receiptNo} waits for the Accountant.`)).toBeVisible();
+    await expect(row).toContainText('Cancellation waiting');
+
+    const other = await browser.newContext();
+    const accountant = await other.newPage();
+    await signInWithPassword(accountant, 'sri-vidya-chennai', 'karthik@srividya.example');
+    await accountant.getByRole('complementary', { name: 'Main menu' }).getByRole('link', { name: 'My approvals' }).click();
+    await accountant.getByRole('button', { name: new RegExp(`^Decide: Cancel receipt ${receiptNo.replaceAll('/', '\\/')}`) }).click();
+    const decide = accountant.getByRole('dialog');
+    await expect(decide).toContainText('Entered for the wrong student');
+    await decide.getByRole('button', { name: 'Approve' }).click();
+    await expect(decide).toBeHidden();
+    await other.close();
+
+    await page.reload();
+    const cancelled = page.getByRole('row').filter({ hasText: receiptNo });
+    await expect(cancelled).toContainText('Cancelled');
+    await expect(cancelled.getByRole('button', { name: `Cancel receipt ${receiptNo}` })).toHaveCount(0);
 });

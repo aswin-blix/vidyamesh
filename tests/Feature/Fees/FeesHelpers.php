@@ -202,3 +202,9 @@ function controlFindings(TestCase $t, bool $run = false): array
     return asNightlyRun($t, fn () => array_map(fn (ControlFinding $f) => trim("{$f->check} {$f->student}"),
         $run ? app(FeeControls::class)->run() : app(FeeControls::class)->check()));
 }
+
+/** The student's ID for an enrollment. */
+function studentOf(TestCase $t, string $enrollment): string
+{
+    return asChennaiAccountant($t, fn () => StudentEnrollment::query()->where('ulid', $enrollment)->firstOrFail()->student->ulid);
+}

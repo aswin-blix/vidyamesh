@@ -15,7 +15,6 @@ use App\Platform\Identity\Enums\MemberType;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Tests\Support\RecordingGotenberg;
-use Tests\TestCase;
 
 /*
 | The fee counter and its receipts (decision 120, Phase 4a M4 part A; document 10, Section 10): a
@@ -44,12 +43,6 @@ afterEach(function () {
         expect(controlFindings($this))->toBe([]);
     }
 });
-
-/** The student's ID for an enrollment. */
-function studentOf(TestCase $t, string $enrollment): string
-{
-    return asChennaiAccountant($t, fn () => StudentEnrollment::query()->where('ulid', $enrollment)->firstOrFail()->student->ulid);
-}
 
 it('opens one session at a time and takes payments in it, each with the next receipt number of the year', function () {
     $kavya = admitTo($this->browser, $this->sections['A'], 'Kavya Murugan', '2026-04-01');
