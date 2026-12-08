@@ -225,6 +225,7 @@ To look at the data with a database tool, connect as `vidyamesh_owner`, which se
 | No email in Mailpit | Start the queue worker; emails are sent from the queue |
 | A page shows "Nothing here for your role yet" | That role has no permissions in the current build, such as the Accountant until the fee module |
 | A new menu item or permission is missing after a pull | Run `php artisan migrate` and `php artisan access:sync`, then sign in again |
+| `php artisan db:seed` stops with "No query results for model [App\Modules\SchoolSetup\Models\AcademicYear]" | A school has an academic year made by hand but none marked current, so the demo years were skipped and the students have no year to join. Start the development database again with `php artisan migrate:fresh --seed` and then `php artisan fees:plans` (this removes everything made by hand), or make that year current under **Academic years** and run `php artisan db:seed` again (then the demo has no 2025-26 or 2027-28) |
 | Pages look old after a pull | Run `npm run build`, or keep `npm run dev` running |
 | Uploads fail, or "bucket does not exist" | Run `php artisan files:prepare-bucket` while Docker is running |
 | Browser tests fail with database `vidyamesh_e2e` does not exist | Your PostgreSQL volume is older than that database. Create it once with `PGPASSWORD=secret psql -h 127.0.0.1 -p 55432 -U vidyamesh_owner -d vidyamesh -f infra/docker/postgres/init/03-e2e-database.sql` |
