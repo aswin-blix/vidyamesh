@@ -122,3 +122,58 @@ export async function fetchStudentFee(enrollment) {
 export async function saveFeeOption(enrollment, option) {
     return (await client.put(`/fees/students/${enrollment}/options`, option)).data;
 }
+
+/** Asks for a concession for a student (decision 114): `{ type, head, mode, value, valid_from, valid_to, reason }`. The answer is the student's page and `concession`, approved at once or waiting. */
+export async function giveConcession(enrollment, body) {
+    return (await client.post(`/fees/students/${enrollment}/concessions`, body)).data;
+}
+
+/** Ends an approved concession after a day: `{ ended_on, reason }`. The answer is the student's page. */
+export async function endConcession(id, body) {
+    return (await client.post(`/fees/concessions/${id}/end`, body)).data;
+}
+
+/** A year's concessions and where each stands, with the kinds of concession: `{ data, meta: { year, years, types, usual } }`. */
+export async function fetchConcessions(year = null) {
+    return (await client.get('/fees/concessions', { params: year ? { year } : {} })).data;
+}
+
+/** Adds a kind of concession: `{ name, kind, default_mode, default_value }`. The answer is `{ data: { types, usual } }`. */
+export async function createConcessionType(body) {
+    return (await client.post('/fees/concession-types', body)).data;
+}
+
+/** Changes a kind of concession. */
+export async function updateConcessionType(id, body) {
+    return (await client.put(`/fees/concession-types/${id}`, body)).data;
+}
+
+/** Adds the usual kinds of concession named by `keys`. */
+export async function addUsualConcessionTypes(keys) {
+    return (await client.post('/fees/concession-types/usual', { keys })).data;
+}
+
+/** Archives a kind of concession, or brings it back (`restore`). */
+export async function archiveConcessionType(id, restore = false) {
+    return (await client.post(`/fees/concession-types/${id}/${restore ? 'restore' : 'archive'}`)).data;
+}
+
+/** A year's late fee rules, each with examples worked out by the server: `{ data, meta: { year, years, heads, fine_heads } }`. */
+export async function fetchLateFeeRules(year = null) {
+    return (await client.get('/fees/late-fee-rules', { params: year ? { year } : {} })).data;
+}
+
+/** Adds a late fee rule to a year: `{ academic_year, name, heads, mode, amount, slabs, grace_days, cap_amount, fine_head }`. */
+export async function createLateFeeRule(body) {
+    return (await client.post('/fees/late-fee-rules', body)).data;
+}
+
+/** Changes a late fee rule (its year stays). */
+export async function updateLateFeeRule(id, body) {
+    return (await client.put(`/fees/late-fee-rules/${id}`, body)).data;
+}
+
+/** Archives a late fee rule, or brings it back (`restore`). */
+export async function archiveLateFeeRule(id, restore = false) {
+    return (await client.post(`/fees/late-fee-rules/${id}/${restore ? 'restore' : 'archive'}`)).data;
+}

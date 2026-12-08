@@ -4,14 +4,20 @@ namespace Database\Seeders\Demo;
 
 use App\Modules\Fees\Actions\AddUsualFeeHeads;
 use App\Modules\Fees\Actions\ApproveFeeStructure;
+use App\Modules\Fees\Actions\GiveConcession;
+use App\Modules\Fees\Actions\SaveConcessionType;
 use App\Modules\Fees\Actions\SaveFeeOption;
 use App\Modules\Fees\Actions\SaveFeeStructure;
+use App\Modules\Fees\Actions\SaveLateFeeRule;
 use App\Modules\Fees\Actions\StructureInstallments;
 use App\Modules\Fees\Enums\InstallmentSchedule;
+use App\Modules\Fees\Models\ConcessionType;
 use App\Modules\Fees\Models\FeeHead;
 use App\Modules\Fees\Models\FeeStructure;
+use App\Modules\Fees\Models\LateFeeRule;
 use App\Modules\Fees\Models\StudentFeeOption;
 use App\Modules\Fees\Support\UsualFeeHeads;
+use App\Modules\Guardians\Models\GuardianLink;
 use App\Modules\SchoolSetup\Models\AcademicYear;
 use App\Modules\SchoolSetup\Models\BankAccount;
 use App\Modules\SchoolSetup\Models\LegalEntity;
@@ -33,7 +39,7 @@ use RuntimeException;
  * admissions and one per group of classes, asked for by Karthik (Accountant) and approved by
  * Meenakshi (Principal), except Classes 11 and 12, left as a draft. Approving them gives every
  * student their fee plans (decision 113); students of LKG to Class 7 take the optional Activity
- * Fee. Madurai keeps Fees off; Bharathi's plan does not include it.
+ * Fee. Some students have concessions and 2026-27 has a late fee rule (decision 114). Madurai keeps Fees off; Bharathi's plan does not include it.
  */
 class DemoFeesSeeder extends Seeder
 {
@@ -85,6 +91,63 @@ class DemoFeesSeeder extends Seeder
         });
         // Approving gave every student their plans (decision 113); now the optional fees they take.
         $tenancy->run($asAccountant, fn () => $this->activityFees());
+        // Concessions and the late fee rule (decision 114); Meenakshi approves those that wait for her.
+        $tenancy->run($asAccountant, fn () => $this->concessions($karthik->id));
+        $tenancy->run(TenantContext::school($trust->id, $chennai->id, userId: $meenakshi->id), function () use ($meenakshi) {
+            $approvals = app(Approvals::class);
+            foreach ($approvals->waitingFor($meenakshi->id)->where('workflow_key', 'fees.concession')->get() as $request) {
+                $approvals->approve($request, $meenakshi->id);
+            }
+        });
+    }
+
+    /**
+     * The usual kinds of concession; 10% off Tuition Fee for younger brothers and sisters in LKG to
+     * Class 7 (under ₹5,000 a year, so approved at once), half Tuition Fee for a staff member's
+     * child and ₹2,000 a term for a family in need (both for the Principal); and a late fee of ₹10
+     * a day after a week, at most ₹500. Class 8 is left for the browser journeys.
+     */
+    private function concessions(int $karthikId): void
+    {
+        if (ConcessionType::query()->exists()) {
+            return;
+        }
+        app(SaveConcessionType::class)->addUsual(array_keys(SaveConcessionType::USUAL));
+        $types = ConcessionType::query()->pluck('ulid', 'name');
+        $tuition = FeeHead::query()->where('name', 'Tuition Fee')->firstOrFail();
+        $year = AcademicYear::query()->where('is_current', true)->firstOrFail();
+        $classes = SchoolClass::query()->pluck('id', 'code');
+        $enrollments = StudentEnrollment::query()->with(['student', 'academicYear'])->where('academic_year_id', $year->id)
+            ->whereHas('student', fn ($q) => $q->where('is_rte', false))->orderBy('id')->get();
+        $give = app(GiveConcession::class);
+        $ask = function (StudentEnrollment $enrollment, string $type, string $mode, string $value, string $reason) use ($give, $types, $tuition, $year, $karthikId) {
+            $give->ask($enrollment, ['type' => (string) $types[$type], 'head' => $tuition->ulid, 'mode' => $mode, 'value' => $value,
+                'valid_from' => $enrollment->joined_on->max($year->starts_on)->toDateString(), 'reason' => $reason], $karthikId);
+        };
+
+        // Younger brothers and sisters: a child whose guardian also has an older child at the school this year.
+        $juniors = $classes->only(['LKG', 'UKG', '1', '2', '3', '4', '5', '6', '7'])->values()->all();
+        $byStudent = $enrollments->keyBy('student_id');
+        $siblings = GuardianLink::query()->active()->whereIn('student_id', $byStudent->keys())->get()->groupBy('guardian_id')
+            ->map(fn ($links) => $links->pluck('student_id')->unique()->sort()->values())->filter(fn ($ids) => $ids->count() > 1)
+            ->flatMap(fn ($ids) => $ids->slice(1))->unique()->sort()->values();
+        foreach ($siblings->map(fn (int $id) => $byStudent[$id])->filter(fn (StudentEnrollment $e) => in_array($e->school_class_id, $juniors, true))->take(4) as $enrollment) {
+            $ask($enrollment, 'Sibling concession', 'percent', '10', 'Elder brother or sister studies here.');
+        }
+
+        $first = fn (string $code) => $enrollments->first(fn (StudentEnrollment $e) => $e->school_class_id === $classes[$code] && ! $siblings->contains($e->student_id));
+        if (($ward = $first('6')) !== null) {
+            $ask($ward, 'Staff ward concession', 'percent', '50', 'Mother teaches at the school.');
+        }
+        if (($need = $first('4')) !== null) {
+            $ask($need, 'Need-based concession', 'fixed', '2000', 'Father lost his job this year; reviewed by the Principal.');
+        }
+
+        $fine = FeeHead::query()->where('name', 'Late Fee')->first();
+        if ($fine !== null && ! LateFeeRule::query()->exists()) {
+            app(SaveLateFeeRule::class)->save(null, ['academic_year' => $year->ulid, 'name' => 'Late payment', 'heads' => [], 'mode' => 'per_day',
+                'amount' => '10.00', 'grace_days' => 7, 'cap_amount' => '500.00', 'fine_head' => $fine->ulid]);
+        }
     }
 
     /** Students of LKG to Class 7 but RTE admissions take the optional Activity Fee from their first day; Class 8's choices are left to make by hand. */

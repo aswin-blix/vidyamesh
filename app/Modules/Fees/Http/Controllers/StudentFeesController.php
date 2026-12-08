@@ -2,8 +2,15 @@
 
 namespace App\Modules\Fees\Http\Controllers;
 
+use App\Modules\Fees\Actions\GiveConcession;
 use App\Modules\Fees\Actions\SaveFeeOption;
+use App\Modules\Fees\Enums\ConcessionStatus;
+use App\Modules\Fees\Enums\FeeHeadKind;
+use App\Modules\Fees\Http\Requests\EndConcessionRequest;
+use App\Modules\Fees\Http\Requests\GiveConcessionRequest;
 use App\Modules\Fees\Http\Requests\SaveFeeOptionRequest;
+use App\Modules\Fees\Models\ConcessionType;
+use App\Modules\Fees\Models\StudentConcession;
 use App\Modules\Fees\Models\StudentFeeOption;
 use App\Modules\Fees\Models\StudentFeePlan;
 use App\Modules\Fees\Plans\EnrollmentFacts;
@@ -19,7 +26,7 @@ use Illuminate\Support\Collection;
 /**
  * Fees → Students' fees (decision 113): a section's students with the fee structures that apply
  * to them and what they pay in the year, and one student's installments, worked out from their
- * plans, with the optional fee heads they take.
+ * plans, with the optional fee heads they take and their concessions (decision 114).
  */
 class StudentFeesController
 {
@@ -39,11 +46,12 @@ class StudentFeesController
             $facts = EnrollmentFacts::load($year, $ids);
             $plans = $this->plans($ids);
             $options = StudentFeeOption::query()->whereIn('student_enrollment_id', $ids)->get()->groupBy('student_enrollment_id');
+            $concessions = StudentConcession::query()->whereIn('student_enrollment_id', $ids)->where('status', ConcessionStatus::Approved->value)->get()->groupBy('student_enrollment_id');
 
             foreach ($enrollments as $enrollment) {
                 $mine = $plans->get($enrollment->id, new Rows);
                 $fact = $facts->get($enrollment->id);
-                $lines = $fact === null ? [] : PlanCharges::lines($fact, $mine, $options->get($enrollment->id, collect()));
+                $lines = $fact === null ? [] : PlanCharges::lines($fact, $mine, $options->get($enrollment->id, collect()), $concessions->get($enrollment->id, collect()));
                 $rows[] = [
                     'id' => $enrollment->ulid,
                     'student' => ['name' => $enrollment->student->full_name, 'admission_no' => $enrollment->student->admission_no],
@@ -51,6 +59,7 @@ class StudentFeesController
                     'status' => $enrollment->status->value,
                     'left_on' => $enrollment->left_on?->toDateString(),
                     'structures' => $mine->reject(fn (StudentFeePlan $p) => $p->isVoid())->map(fn (StudentFeePlan $p) => $p->structure->name)->unique()->values()->all(),
+                    'concession' => PlanCharges::total($lines, 'concession'),
                     'total' => PlanCharges::total($lines),
                 ];
             }
@@ -82,6 +91,26 @@ class StudentFeesController
         return $this->detail($model);
     }
 
+    public function giveConcession(GiveConcessionRequest $request, string $enrollment, GiveConcession $give): JsonResponse
+    {
+        $model = $this->enrollment($enrollment);
+        /** @var array{type: string, head?: ?string, mode: string, value: string, valid_from: string, valid_to?: ?string, reason: string} $input */
+        $input = $request->validated();
+        $concession = $give->ask($model, $input, (int) $request->user()?->getAuthIdentifier());
+        /** @var array<string, mixed> $page */
+        $page = $this->detail($model)->getData(true);
+
+        return response()->json([...$page, 'concession' => ConcessionController::concession($concession->load(['type', 'head']))], 201);
+    }
+
+    public function endConcession(EndConcessionRequest $request, string $concession, GiveConcession $give): JsonResponse
+    {
+        $model = StudentConcession::query()->with('enrollment')->where('ulid', $concession)->firstOrFail();
+        $give->end($model, (string) $request->validated('ended_on'), (string) $request->validated('reason'));
+
+        return $this->detail($this->enrollment($model->enrollment->ulid));
+    }
+
     private function enrollment(string $ulid): StudentEnrollment
     {
         return StudentEnrollment::query()->with(['student', 'academicYear', 'section.schoolClass', 'section.stream'])->where('ulid', $ulid)->firstOrFail();
@@ -102,7 +131,8 @@ class StudentFeesController
         $facts = EnrollmentFacts::load($year, [$enrollment->id])->get($enrollment->id);
         $plans = $this->plans([$enrollment->id])->get($enrollment->id, new Rows);
         $options = StudentFeeOption::query()->with('head')->where('student_enrollment_id', $enrollment->id)->get();
-        $lines = $facts === null ? [] : PlanCharges::lines($facts, $plans, $options);
+        $concessions = StudentConcession::query()->with(['type', 'head'])->where('student_enrollment_id', $enrollment->id)->orderBy('id')->get();
+        $lines = $facts === null ? [] : PlanCharges::lines($facts, $plans, $options, $concessions);
 
         // The optional heads of the student's structures, taken or not.
         $offered = $plans->reject(fn (StudentFeePlan $p) => $p->isVoid())->flatMap(fn (StudentFeePlan $p) => $p->structure->items)
@@ -136,10 +166,22 @@ class StudentFeesController
                 'due_on' => $l['item']->due_on->toDateString(),
                 'amount' => (string) $l['item']->amount,
                 'charged' => $l['amount'],
+                'concession' => $l['concession'],
+                'net' => $l['net'],
                 'reason' => $l['reason'],
                 'months' => $l['months'],
             ], $lines),
+            'gross' => PlanCharges::total($lines, 'amount'),
+            'concession' => PlanCharges::total($lines, 'concession'),
             'total' => PlanCharges::total($lines),
+            'concessions' => $concessions->map(fn (StudentConcession $c) => ConcessionController::concession($c))->values()->all(),
+            // The kinds of concession to choose from, and the heads a concession can be on.
+            'concession_types' => ConcessionType::query()->active()->orderBy('name')->get()->map(fn (ConcessionType $t) => [
+                'id' => $t->ulid, 'name' => $t->name, 'default_mode' => $t->default_mode?->value, 'default_value' => $t->default_value === null ? null : (string) $t->default_value,
+            ])->all(),
+            'concession_heads' => $plans->reject(fn (StudentFeePlan $p) => $p->isVoid())->flatMap(fn (StudentFeePlan $p) => $p->structure->items)
+                ->map(fn ($item) => $item->head)->filter(fn ($head) => in_array($head->kind, [FeeHeadKind::Recurring, FeeHeadKind::OneTime], true))
+                ->unique('id')->sortBy('allocation_priority')->map(fn ($head) => ['id' => $head->ulid, 'name' => $head->name])->values()->all(),
             'options' => $offered->map(function ($head) use ($options) {
                 $option = $options->firstWhere('fee_head_id', $head->id);
 

@@ -2,11 +2,15 @@
 
 namespace App\Modules\Fees;
 
+use App\Modules\Fees\Approvals\ConcessionHandler;
 use App\Modules\Fees\Approvals\FeeStructureHandler;
 use App\Modules\Fees\Listeners\FollowEnrollment;
+use App\Modules\Fees\Models\ConcessionType;
 use App\Modules\Fees\Models\FeeGroup;
 use App\Modules\Fees\Models\FeeHead;
 use App\Modules\Fees\Models\FeeStructure;
+use App\Modules\Fees\Models\LateFeeRule;
+use App\Modules\Fees\Models\StudentConcession;
 use App\Modules\Fees\Models\StudentFeeOption;
 use App\Modules\Fees\Models\StudentFeePlan;
 use App\Modules\Fees\Plans\FeePlans;
@@ -20,11 +24,14 @@ use App\Platform\Modules\ModuleServiceProvider;
 /**
  * Fees (decision 111), an optional module. Phase 4a M2 part A: fee groups and fee heads; part B:
  * fee structures and installments, approved by the Principal (decision 112); part C: each
- * student's fee plans, pro-rata and optional fees (decision 113).
+ * student's fee plans, pro-rata and optional fees (decision 113); part D: concessions with
+ * approval and late fee rules (decision 114).
  */
 class FeesServiceProvider extends ModuleServiceProvider
 {
     public const STRUCTURE_WORKFLOW = 'fees.structure_approval';
+
+    public const CONCESSION_WORKFLOW = 'fees.concession';
 
     protected function declarations(): void
     {
@@ -39,6 +46,13 @@ class FeesServiceProvider extends ModuleServiceProvider
         AuditSubjects::register('student_fee_plan', StudentFeePlan::class);
         AuditSubjects::register('student_fee_option', StudentFeeOption::class);
         $this->listen(EnrollmentChanged::class, FollowEnrollment::class);
+        // Concessions, approved by the Principal above ₹5,000 of the year's fees (decision 114;
+        // document 08, Section 4); late fee rules.
+        AuditSubjects::register('concession_type', ConcessionType::class);
+        AuditSubjects::register('student_concession', StudentConcession::class);
+        AuditSubjects::register('late_fee_rule', LateFeeRule::class);
+        Approvals::define(new WorkflowDefinition(self::CONCESSION_WORKFLOW, 'fees.concession_workflow', ConcessionHandler::class, [new StepDefinition('principal', minAmount: '5000.00')]));
+
         $this->everySchool('fees:plans', 'Bring each student\'s fee plans in step with the approved fee structures',
             fn () => app(FeePlans::class)->syncOpenYears(),
             fn ($event) => $event->dailyAt('02:30')->timezone('Asia/Kolkata'));

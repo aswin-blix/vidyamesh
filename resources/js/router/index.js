@@ -146,6 +146,19 @@ const appRoutes = [
         meta: { title: 'fees.students.one', parent: 'student-fees', permission: 'fees.plan.view', feature: 'fees' },
     },
     {
+        // Concessions and their kinds; late fee rules (decision 114).
+        path: 'fees/concessions',
+        name: 'concessions',
+        component: () => import('@/modules/fees/pages/ConcessionsPage.vue'),
+        meta: { title: 'nav.concessions', parent: 'home', nav: { icon: 'percent', order: 34 }, permission: 'fees.concession.view', feature: 'fees' },
+    },
+    {
+        path: 'fees/late-fee-rules',
+        name: 'late-fee-rules',
+        component: () => import('@/modules/fees/pages/LateFeeRulesPage.vue'),
+        meta: { title: 'nav.lateFees', parent: 'home', nav: { icon: 'clock', order: 35 }, permission: 'fees.setup.view', feature: 'fees' },
+    },
+    {
         // Guardians (decision 94): the school's guardians and each one's family view.
         path: 'guardians',
         name: 'guardians',

@@ -2,9 +2,11 @@
 
 namespace App\Modules\Fees\Plans;
 
+use App\Modules\Fees\Enums\ConcessionMode;
 use App\Modules\Fees\Enums\FeeHeadKind;
 use App\Modules\Fees\Enums\PlanBasis;
 use App\Modules\Fees\Models\FeeStructureItem;
+use App\Modules\Fees\Models\StudentConcession;
 use App\Modules\Fees\Models\StudentFeeOption;
 use App\Modules\Fees\Models\StudentFeePlan;
 use Brick\Math\BigDecimal;
@@ -24,6 +26,10 @@ use Illuminate\Support\Collection;
  * period, rounded to the rupee, half up. Other heads are charged in full. An optional head is
  * charged only while the student takes it; taken from the first day, it is charged as above,
  * taken later, from the installments that accrue from then.
+ *
+ * Approved concessions (decision 114; document 10, Section 3.3) then reduce each installment they
+ * cover, except deposits: fixed amounts first, then percentages of what is left, each rounded to
+ * the rupee, half up; never below nothing.
  */
 final class PlanCharges
 {
@@ -42,10 +48,12 @@ final class PlanCharges
     /**
      * @param  Collection<int, StudentFeePlan>  $plans  with structure.items.head
      * @param  Collection<int, StudentFeeOption>  $options  the student's, any key
-     * @return list<array{plan: StudentFeePlan, item: FeeStructureItem, amount: string, reason: string, months: ?array{0: int, 1: int}}>
+     * @param  iterable<StudentConcession>  $concessions  the student's; only approved ones count
+     * @return list<array{plan: StudentFeePlan, item: FeeStructureItem, amount: string, reason: string, months: ?array{0: int, 1: int}, concession: string, net: string}>
      */
-    public static function lines(EnrollmentFacts $student, Collection $plans, Collection $options): array
+    public static function lines(EnrollmentFacts $student, Collection $plans, Collection $options, iterable $concessions = []): array
     {
+        $concessions = collect($concessions)->sortBy(fn (StudentConcession $c) => [$c->mode === ConcessionMode::Fixed ? 0 : 1, $c->id])->values();
         $options = $options->keyBy('fee_head_id');
         $lines = [];
 
@@ -55,7 +63,9 @@ final class PlanCharges
             }
             foreach ($plan->structure->items as $item) {
                 [$reason, $amount, $months] = self::charge($student, $plan, $item, $options->get($item->fee_head_id));
-                $lines[] = ['plan' => $plan, 'item' => $item, 'amount' => $amount, 'reason' => $reason, 'months' => $months];
+                $off = self::concession($item, $amount, $concessions);
+                $lines[] = ['plan' => $plan, 'item' => $item, 'amount' => $amount, 'reason' => $reason, 'months' => $months,
+                    'concession' => $off, 'net' => (string) BigDecimal::of($amount)->minus($off)->toScale(2)];
             }
         }
 
@@ -65,10 +75,38 @@ final class PlanCharges
         return $lines;
     }
 
-    /** @param  list<array{amount: string}>  $lines */
-    public static function total(array $lines): string
+    /**
+     * What the lines come to: after concessions (`net`), or before them (`amount`) or the concessions themselves.
+     *
+     * @param  list<array{amount: string, concession: string, net: string}>  $lines
+     */
+    public static function total(array $lines, string $of = 'net'): string
     {
-        return (string) array_reduce($lines, fn (BigDecimal $sum, array $l) => $sum->plus($l['amount']), BigDecimal::zero())->toScale(2);
+        return (string) array_reduce($lines, fn (BigDecimal $sum, array $l) => $sum->plus($l[$of]), BigDecimal::zero())->toScale(2);
+    }
+
+    /**
+     * What the approved concessions take off one installment as charged.
+     *
+     * @param  Collection<int, StudentConcession>  $concessions  fixed first
+     */
+    private static function concession(FeeStructureItem $item, string $charged, Collection $concessions): string
+    {
+        $left = BigDecimal::of($charged);
+        if ($left->isZero() || ! in_array($item->head->kind, [FeeHeadKind::Recurring, FeeHeadKind::OneTime], true)) {
+            return '0.00';
+        }
+        foreach ($concessions as $concession) {
+            if (! $concession->covers($item->head, $item->period_start)) {
+                continue;
+            }
+            $off = $concession->mode === ConcessionMode::Fixed
+                ? BigDecimal::of($concession->value)
+                : $left->multipliedBy($concession->value)->dividedBy(100, 0, RoundingMode::HalfUp);
+            $left = $left->minus(BigDecimal::min($off, $left));
+        }
+
+        return (string) BigDecimal::of($charged)->minus($left)->toScale(2);
     }
 
     /** @return array{0: string, 1: string, 2: ?array{0: int, 1: int}} reason, amount charged, months charged of the period's */

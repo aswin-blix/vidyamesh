@@ -37,6 +37,7 @@
             <template #cell-status="{ row }">
                 <span v-if="row.left_on" class="badge text-bg-secondary">{{ $t('fees.students.leftOn', { date: formatDate(row.left_on) }) }}</span>
             </template>
+            <template #cell-concession="{ value }">{{ value === '0.00' ? '—' : formatInr(value) }}</template>
             <template #cell-total="{ value }">{{ formatInr(value) }}</template>
         </DataTable>
     </div>
@@ -79,6 +80,7 @@ export default {
                 { key: 'student', label: this.$t('fees.students.student'), required: true },
                 { key: 'structures', label: this.$t('fees.students.structures') },
                 { key: 'status', label: this.$t('fees.students.status') },
+                { key: 'concession', label: this.$t('fees.students.concessionTotal'), align: 'end' },
                 { key: 'total', label: this.$t('fees.students.total'), align: 'end', required: true },
             ];
         },

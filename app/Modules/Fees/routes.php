@@ -1,7 +1,9 @@
 <?php
 
+use App\Modules\Fees\Http\Controllers\ConcessionController;
 use App\Modules\Fees\Http\Controllers\FeeHeadController;
 use App\Modules\Fees\Http\Controllers\FeeStructureController;
+use App\Modules\Fees\Http\Controllers\LateFeeRuleController;
 use App\Modules\Fees\Http\Controllers\StudentFeesController;
 use Illuminate\Support\Facades\Route;
 
@@ -47,4 +49,21 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->prefix('fees')->name('f
     Route::get('/students', [StudentFeesController::class, 'index'])->middleware('can:fees.plan.view')->name('students');
     Route::get('/students/{enrollment}', [StudentFeesController::class, 'show'])->middleware('can:fees.plan.view')->name('students.show');
     Route::put('/students/{enrollment}/options', [StudentFeesController::class, 'saveOption'])->middleware('can:fees.plan.manage')->name('students.options');
+
+    // Concessions and their kinds; late fee rules (decision 114).
+    Route::post('/students/{enrollment}/concessions', [StudentFeesController::class, 'giveConcession'])->middleware('can:fees.concession.request')->name('students.concessions');
+    Route::post('/concessions/{concession}/end', [StudentFeesController::class, 'endConcession'])->middleware('can:fees.concession.request')->name('concessions.end');
+    Route::get('/concessions', [ConcessionController::class, 'index'])->middleware('can:fees.concession.view')->name('concessions');
+    Route::get('/late-fee-rules', [LateFeeRuleController::class, 'index'])->middleware('can:fees.setup.view')->name('late_fees');
+    Route::middleware('can:fees.setup.manage')->group(function () {
+        Route::post('/concession-types', [ConcessionController::class, 'storeType'])->name('concession_types.store');
+        Route::post('/concession-types/usual', [ConcessionController::class, 'addUsualTypes'])->name('concession_types.usual');
+        Route::put('/concession-types/{type}', [ConcessionController::class, 'updateType'])->name('concession_types.update');
+        Route::post('/concession-types/{type}/archive', [ConcessionController::class, 'archiveType'])->name('concession_types.archive');
+        Route::post('/concession-types/{type}/restore', [ConcessionController::class, 'restoreType'])->name('concession_types.restore');
+        Route::post('/late-fee-rules', [LateFeeRuleController::class, 'store'])->name('late_fees.store');
+        Route::put('/late-fee-rules/{rule}', [LateFeeRuleController::class, 'update'])->name('late_fees.update');
+        Route::post('/late-fee-rules/{rule}/archive', [LateFeeRuleController::class, 'archive'])->name('late_fees.archive');
+        Route::post('/late-fee-rules/{rule}/restore', [LateFeeRuleController::class, 'restore'])->name('late_fees.restore');
+    });
 });
