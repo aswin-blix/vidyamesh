@@ -12,7 +12,7 @@ test('a role change shows in the audit log with what it was before and after', a
     const row = page.locator('table tbody tr');
     await expect(row).toHaveCount(1);
     await row.getByRole('button', { name: 'Change roles' }).click();
-    await page.getByRole('dialog').getByRole('checkbox', { name: /^Cashier/ }).check();
+    await page.getByRole('dialog').getByRole('checkbox', { name: /^Receptionist/ }).check();
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByText('Roles of Karthik Subramanian saved.')).toBeVisible();
 
@@ -26,7 +26,7 @@ test('a role change shows in the audit log with what it was before and after', a
     const details = page.getByRole('dialog', { name: 'Roles of a person changed' });
     const roles = details.getByRole('row', { name: /Roles/ });
     await expect(roles).toContainText('Accountant');
-    await expect(roles).toContainText('Accountant, Cashier');
+    await expect(roles).toContainText('Accountant, Receptionist');
 });
 
 test('a class teacher has no audit log', async ({ page }) => {
