@@ -40,6 +40,8 @@ flowchart LR
 - A change to a fee structure during the year creates or reverses *future* demands only. Demands with any payment against them are never recalculated.
 - Charges from other modules arrive through the charge posting API as demands with `source = charge`. Built in Phase 4a M3 part B (decision 117), with charges by hand (`fee_charges`) on the same path: owed in the year holding the day charged, in the books that day, once per source, cancelled only while unpaid.
 - Built in Phase 4a M3 part A (decision 116): `Fees\Demands\Demands` raises a demand for each installment the plans charge (Section 3.2a), and follows every change to the plans, optional fees and concessions while nothing is paid on a demand: one no longer charged, or charged another amount, is cancelled with a reason (and raised again at the new amount); a demand with a payment is left as it is. A demand is put in the books when its accrual date comes (Section 5.1), dated that day, or the day it was raised when later, so nothing is posted into a past month; a nightly run at 03:00 posts those whose day has come and retries any that could not be posted (no basis chosen, no open month). A demand that accrues before the entity's books start is in the opening balances and posts nothing.
+- **Opening balances** (decision 119): what a student owed before the school moved to Vidyamesh is imported (`fee_opening_balances` importer, `fees.opening.import`) as a due of their current-year enrollment, `source = opening`, due and accruing on the day it fell due, which must be before the books of the head's entity start: it is in those books' opening balances and Fees posts nothing for it. Payments settle it like any due; taking the import back cancels it while nothing is paid on it.
+- **Arrears** (decision 119): a due of an earlier year that is still to be paid stays in its year. The student's page of a later year lists it under Arrears, and payments settle it with that year's dues, in the school's order (Section 3.5). Nothing is copied into the new year.
 
 ### 3.2 Pro-rata for mid-year admission
 Default method: by month, counting the joining month in full. One-time heads (admission fee, caution deposit) are never pro-rated; a head is pro-rated only if `is_pro_rated` is set. Built in Phase 4a M2 part C (decision 113, `Fees\Plans\PlanCharges`): an installment whose period ended before the joining month is not charged; one the joining month falls in is charged for the months from it to the period's end over the months of the period, rounded to the rupee, half up; later ones in full. Other heads are charged in full, whenever the student joins.
@@ -306,19 +308,18 @@ Her ledger balance is zero and a Transfer Certificate can be issued. (TC issue i
 
 ## 9. Controls and nightly checks
 
-A scheduled job runs these for every legal entity and raises an alert to the platform team and the school's Accountant on any difference:
+Every night at 04:00 IST, after the accruals and the advances, `Fees\Controls\FeeControls` (`fees:controls`, decision 119) runs for each school and each legal entity of it that has a basis and whose books have started. It works out again, from the fee records, what Fees should have posted, and compares it with the journal entries whose source is a Fees record (a demand, an adjustment, a payment or an advance entry) of that school. Reading only Fees' own entries means the entity's opening balances and vouchers made by hand do not count: the opening position is checked by the Accounting module later.
 
-1. **Trial balance:** total debits equal total credits.
-2. **Receivables (accrual):** Fees Receivable in the books equals the sum of outstanding on accrued demands, in total and per student.
-3. **Advances:** Advance Fees from Students equals the sum of student advance balances.
-4. **Deposits:** Caution Deposits equals deposits collected less refunded.
-5. **Gateway Clearing:** equals successful online payments not yet settled.
-6. **Cheques in Hand:** equals cheques received and not yet cleared or bounced.
-7. **Cash:** Cash in Hand equals open cashier sessions' expected cash plus closed-but-undeposited cash.
-8. **Cached totals:** `fee_demands.paid_amount` and `adjusted_amount` equal the sums of their child rows.
-9. **Receipt series:** no gaps and no duplicates within a series and financial year.
+1. **Trial balance:** the Fees entries' debits equal their credits.
+2. **Fees Receivable (accrual), per student:** dues put in the books, less what was paid on them ahead and put in the books then, less their live adjustments, less money put in the books on dues already accrued.
+3. **Fees Received in Advance (accrual), per student:** money put in the books on dues not yet accrued.
+4. **Advance Fees from Students, per student:** advance credits less debits put in the books.
+5. **Caution Deposits:** deposit dues put in the books (accrual), or money put in the books on them (cash). Refunds join with M6.
+6. **Cheques in Hand:** cheques and drafts put in the books. Clearing and bounces join with the counter (M4).
+7. **Money received:** what the payment entries debit equals the payments put in the books.
+8. **Cached totals:** each due's `paid_amount` and `adjusted_amount` equal the sums of its allocations and live adjustments.
 
-Each check is also an automated test that runs after the seeders and after the worked examples above. Built with Phase 4a M3 part D, with the opening balances: until they are in the books, an entity whose books start after its first fees differs on every check (decision 118).
+A difference is logged for the platform team and sent to the people who hold `accounting.books.manage` (message `fees.controls_failed`). Still to come: **Cash** (Cash in Hand against cashier sessions, with the counter, M4), **Gateway Clearing** (with online payments, M5) and **receipt series** without gaps or duplicates (with receipts, M4). The fee tests run the checks after every test of demands, charges, waivers, concessions and payments, and expect no difference.
 
 ## 10. Day-end closing
 

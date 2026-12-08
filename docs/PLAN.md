@@ -221,8 +221,8 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 
 ### M3 – Student ledger
 - [x] Demand generation; charge posting API _(decision 116, part A: demands raised from the fee plans, concessions as adjustments, cancelled or reversed when the plans change while unpaid, put in the books on their accrual date by a nightly run; decision 117, part B: the charge posting API, charges by hand, late fees charged, waivers and write-offs with approval)_
-- [ ] Importer of opening fee balances, through the charge posting API _(moved from Phase 2 M4, decision 104)_
-- [ ] Payment allocation (configurable order), advance balance, arrears, deposits _(decision 118, part C: payments with allocation in the school's order or as chosen, family payments, the advance balance applied as dues fall due, deposits held, in the books on both bases; arrears come with part D)_
+- [x] Importer of opening fee balances _(moved from Phase 2 M4, decision 104; decision 119, part D: the `fee_opening_balances` importer raises dues of the current year through the demands service the charge posting API uses, kept out of the books, which hold them as opening balances)_
+- [x] Payment allocation (configurable order), advance balance, arrears, deposits _(decision 118, part C: payments with allocation in the school's order or as chosen, family payments, the advance balance applied as dues fall due, deposits held, in the books on both bases; decision 119, part D: arrears stay in their year, shown on the student's page and the section list, and payments settle them in the school's order)_
 
 ### M4 – Counter collection
 - [ ] Cashier screen (search, family payment, part payment, multiple modes)
