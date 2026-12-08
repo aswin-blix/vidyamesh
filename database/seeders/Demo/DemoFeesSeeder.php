@@ -2,10 +2,13 @@
 
 namespace Database\Seeders\Demo;
 
+use App\Modules\Books\Models\Account;
+use App\Modules\Fees\Actions\AddCharge;
 use App\Modules\Fees\Actions\AddUsualFeeHeads;
 use App\Modules\Fees\Actions\ApproveFeeStructure;
 use App\Modules\Fees\Actions\GiveConcession;
 use App\Modules\Fees\Actions\SaveConcessionType;
+use App\Modules\Fees\Actions\SaveFeeHead;
 use App\Modules\Fees\Actions\SaveFeeOption;
 use App\Modules\Fees\Actions\SaveFeeStructure;
 use App\Modules\Fees\Actions\SaveLateFeeRule;
@@ -16,6 +19,7 @@ use App\Modules\Fees\Models\FeeHead;
 use App\Modules\Fees\Models\FeeStructure;
 use App\Modules\Fees\Models\LateFeeRule;
 use App\Modules\Fees\Models\StudentFeeOption;
+use App\Modules\Fees\Support\FeeDay;
 use App\Modules\Fees\Support\UsualFeeHeads;
 use App\Modules\Guardians\Models\GuardianLink;
 use App\Modules\SchoolSetup\Models\AcademicYear;
@@ -99,6 +103,29 @@ class DemoFeesSeeder extends Seeder
                 $approvals->approve($request, $meenakshi->id);
             }
         });
+        // A charge head for things sold or replaced, and one charge (decision 117).
+        $tenancy->run($asAccountant, fn () => $this->charges($karthik->id));
+    }
+
+    /** An "ID Card and Diary" charge head on Other Income, and a replacement ID card for a Class 5 student, due in a fortnight. */
+    private function charges(int $karthikId): void
+    {
+        if (FeeHead::query()->where('name', 'ID Card and Diary')->exists()) {
+            return;
+        }
+        $fine = FeeHead::query()->with(['legalEntity', 'bankAccount'])->where('name', 'Late Fee')->firstOrFail();
+        $other = Account::query()->where('legal_entity_id', $fine->legal_entity_id)->where('code', '4190')->firstOrFail();
+        $head = app(SaveFeeHead::class)->save(null, ['name' => 'ID Card and Diary', 'kind' => 'charge', 'legal_entity' => $fine->legalEntity->ulid,
+            'bank_account' => $fine->bankAccount->ulid, 'account' => $other->ulid]);
+
+        $year = AcademicYear::query()->where('is_current', true)->firstOrFail();
+        $class5 = SchoolClass::query()->where('code', '5')->value('id');
+        $enrollment = StudentEnrollment::query()->with(['academicYear', 'student'])->where('academic_year_id', $year->id)->where('school_class_id', $class5)
+            ->whereHas('student', fn ($q) => $q->where('is_rte', false))->orderBy('id')->first();
+        if ($enrollment !== null) {
+            app(AddCharge::class)->add($enrollment, ['head' => $head->ulid, 'label' => 'Replacement ID card', 'amount' => '150',
+                'due_on' => FeeDay::today()->addDays(14)->toDateString(), 'reason' => 'Lost the card on the annual day.'], $karthikId);
+        }
     }
 
     /**

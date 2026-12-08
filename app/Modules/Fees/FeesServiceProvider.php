@@ -4,6 +4,10 @@ namespace App\Modules\Fees;
 
 use App\Modules\Fees\Approvals\ConcessionHandler;
 use App\Modules\Fees\Approvals\FeeStructureHandler;
+use App\Modules\Fees\Approvals\WaiverHandler;
+use App\Modules\Fees\Contracts\Charges;
+use App\Modules\Fees\Demands\ChargePoster;
+use App\Modules\Fees\Demands\ChargesOff;
 use App\Modules\Fees\Demands\Demands;
 use App\Modules\Fees\Listeners\FollowEnrollment;
 use App\Modules\Fees\Models\ConcessionType;
@@ -27,13 +31,18 @@ use App\Platform\Modules\ModuleServiceProvider;
  * fee structures and installments, approved by the Principal (decision 112); part C: each
  * student's fee plans, pro-rata and optional fees (decision 113); part D: concessions with
  * approval and late fee rules (decision 114). Phase 4a M3 part A: each student's demands, with
- * concessions as adjustments, put in the books on their accrual date (decision 116).
+ * concessions as adjustments, put in the books on their accrual date (decision 116); part B: the
+ * charge posting API, charges by hand, late fees assessed, waivers and write-offs (decision 117).
  */
 class FeesServiceProvider extends ModuleServiceProvider
 {
     public const STRUCTURE_WORKFLOW = 'fees.structure_approval';
 
     public const CONCESSION_WORKFLOW = 'fees.concession';
+
+    public const WAIVER_WORKFLOW = 'fees.waiver';
+
+    public const WRITE_OFF_WORKFLOW = 'fees.write_off';
 
     protected function declarations(): void
     {
@@ -54,6 +63,12 @@ class FeesServiceProvider extends ModuleServiceProvider
         AuditSubjects::register('student_concession', StudentConcession::class);
         AuditSubjects::register('late_fee_rule', LateFeeRule::class);
         Approvals::define(new WorkflowDefinition(self::CONCESSION_WORKFLOW, 'fees.concession_workflow', ConcessionHandler::class, [new StepDefinition('principal', minAmount: '5000.00')]));
+
+        // The charge posting API (decision 117), and waivers and write-offs: a waiver above ₹500 by
+        // the Accountant, every write-off by the Principal (document 08, Section 4).
+        $this->contract(Charges::class, ChargePoster::class, whenOff: ChargesOff::class);
+        Approvals::define(new WorkflowDefinition(self::WAIVER_WORKFLOW, 'fees.waiver_workflow', WaiverHandler::class, [new StepDefinition('accountant', minAmount: '500.01')]));
+        Approvals::define(new WorkflowDefinition(self::WRITE_OFF_WORKFLOW, 'fees.write_off_workflow', WaiverHandler::class, [new StepDefinition('principal')]));
 
         $this->everySchool('fees:plans', 'Bring each student\'s fee plans in step with the approved fee structures',
             fn () => app(FeePlans::class)->syncOpenYears(),

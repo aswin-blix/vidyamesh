@@ -74,6 +74,7 @@
             <div class="card mb-3">
                 <div class="card-header d-flex flex-wrap align-items-center gap-2">
                     <h2 class="h6 mb-0 me-auto">{{ $t('fees.students.dues') }}</h2>
+                    <button v-if="canCharge && !fee.year.closed" type="button" class="btn btn-sm btn-outline-primary" @click="startCharge">{{ $t('fees.students.addCharge') }}</button>
                     <span v-if="fee.demands.length" class="small">
                         {{ $t('fees.students.outstanding') }}: <strong>{{ formatInr(fee.dues.outstanding) }}</strong>
                         <template v-if="fee.dues.overdue !== '0.00'"> · <span class="text-danger">{{ $t('fees.students.overdue') }}: {{ formatInr(fee.dues.overdue) }}</span></template>
@@ -105,7 +106,11 @@
                                     {{ formatDate(d.due_on) }}
                                     <span v-if="d.overdue" class="d-block small text-danger">{{ $t('fees.students.overdue') }}</span>
                                 </td>
-                                <td>{{ d.head.name }} <span class="d-block small text-body-secondary">{{ d.label }}</span></td>
+                                <td>
+                                    {{ d.head.name }} <span class="d-block small text-body-secondary">{{ d.label }}</span>
+                                    <span v-if="d.late_fee" class="d-block small text-danger">{{ $t('fees.students.lateFeeCharged', { amount: formatInr(d.late_fee) }) }}</span>
+                                    <span v-else-if="d.late_fee_estimate" class="d-block small text-body-secondary">{{ $t('fees.students.lateFeeEstimate', { amount: formatInr(d.late_fee_estimate) }) }}</span>
+                                </td>
                                 <td class="text-end text-nowrap" :class="{ 'text-decoration-line-through': d.status === 'cancelled' }">{{ formatInr(d.amount) }}</td>
                                 <td class="text-end text-nowrap">{{ d.adjusted === '0.00' ? '—' : formatInr(d.adjusted) }}</td>
                                 <td class="text-end text-nowrap">{{ d.paid === '0.00' ? '—' : formatInr(d.paid) }}</td>
@@ -113,11 +118,13 @@
                                 <td>
                                     <span class="badge" :class="demandClass(d.status)">{{ $t(`fees.students.demandStatuses.${d.status}`) }}</span>
                                     <span class="d-block small text-body-secondary">{{ booksText(d) }}</span>
+                                    <span v-if="d.waiting" class="d-block small text-warning-emphasis">{{ $t(`fees.students.waiting.${d.waiting}`) }}</span>
                                 </td>
                                 <td class="text-end">
-                                    <button v-if="d.adjustments.length || d.status === 'cancelled'" type="button" class="btn btn-sm btn-outline-secondary" :aria-label="`${$t('fees.students.history')}: ${d.head.name} ${d.label}`" @click="history = d">
-                                        {{ $t('fees.students.history') }}
-                                    </button>
+                                    <AppDropdown v-if="dueActions(d).length" button-class="btn btn-sm btn-outline-secondary" :aria-label="`${$t('fees.students.actions')}: ${d.head.name} ${d.label}`" end>
+                                        <template #button>{{ $t('fees.students.actions') }}</template>
+                                        <button v-for="action in dueActions(d)" :key="action" type="button" class="dropdown-item" @click="dueAction(action, d)">{{ $t(`fees.students.dueActions.${action}`) }}</button>
+                                    </AppDropdown>
                                 </td>
                             </tr>
                         </tbody>
@@ -186,6 +193,19 @@
                 <p v-if="history.status === 'cancelled'" class="alert alert-secondary small">
                     {{ $t('fees.students.cancelledBecause', { date: formatDate(history.cancelled_at), reason: history.cancel_reason }) }}
                 </p>
+                <template v-if="history.requests.length">
+                    <h3 class="h6">{{ $t('fees.students.requestsTitle') }}</h3>
+                    <ul class="list-group list-group-flush mb-3">
+                        <li v-for="r in history.requests" :key="r.id" class="list-group-item px-0 d-flex gap-2">
+                            <span class="flex-grow-1">
+                                {{ $t(`fees.students.adjustmentKinds.${r.kind}`) }} · {{ $t(`fees.students.requestStatuses.${r.status}`) }}
+                                <span class="d-block small text-body-secondary">{{ formatDate(r.created_at) }} · {{ r.reason }}</span>
+                            </span>
+                            <span class="text-nowrap">{{ formatInr(r.amount) }}</span>
+                        </li>
+                    </ul>
+                    <h3 class="h6">{{ $t('fees.students.adjustmentsTitle') }}</h3>
+                </template>
                 <p v-if="!history.adjustments.length" class="small text-body-secondary mb-0">{{ $t('fees.students.noAdjustments') }}</p>
                 <ul v-else class="list-group list-group-flush">
                     <li v-for="a in history.adjustments" :key="a.id" class="list-group-item px-0 d-flex gap-2">
@@ -201,6 +221,48 @@
                 <button type="button" class="btn btn-outline-secondary" @click="history = null">{{ $t('common.close') }}</button>
             </template>
         </AppModal>
+
+        <AppDrawer :open="chargeForm !== null" :title="fee ? $t('fees.students.chargeTitle', { name: fee.student.name }) : ''" @close="chargeForm = null">
+            <form v-if="chargeForm" id="charge-form" novalidate @submit.prevent="saveCharge">
+                <FormErrors :errors="errors" />
+                <p class="small text-body-secondary">{{ $t('fees.students.chargeHelp') }}</p>
+                <p v-if="!fee.charge_heads.length" class="alert alert-warning small">{{ $t('fees.students.noChargeHeads') }}</p>
+                <SelectField v-model="chargeForm.head" :label="$t('fees.students.chargeHead')" :options="fee.charge_heads.map((h) => ({ value: h.id, label: h.name }))" :placeholder="$t('fees.choose')" :error="errors.head" required />
+                <TextField v-model="chargeForm.label" :label="$t('fees.students.chargeLabel')" :hint="$t('fees.students.chargeLabelHint')" :error="errors.label" :maxlength="60" required />
+                <InrField v-model="chargeForm.amount" :label="$t('fees.students.chargeAmount')" :error="errors.amount" required />
+                <DateField v-model="chargeForm.due_on" :label="$t('fees.structures.dueOn')" :min="today" :error="errors.due_on" required />
+                <TextField v-model="chargeForm.reason" :label="$t('fees.students.chargeReason')" :error="errors.reason" :maxlength="300" required />
+            </form>
+            <template #footer>
+                <button type="submit" form="charge-form" class="btn btn-primary" :disabled="busy">{{ $t('fees.students.addCharge') }}</button>
+                <button type="button" class="btn btn-outline-secondary" @click="chargeForm = null">{{ $t('common.cancel') }}</button>
+            </template>
+        </AppDrawer>
+
+        <AppDrawer :open="waiverForm !== null" :title="waiverForm ? $t(`fees.students.waiverTitles.${waiverForm.kind}`, { due: waiverForm.name }) : ''" @close="waiverForm = null">
+            <form v-if="waiverForm" id="waiver-form" novalidate @submit.prevent="saveWaiver">
+                <FormErrors :errors="errors" />
+                <p class="small text-body-secondary">{{ $t(`fees.students.waiverHelp.${waiverForm.kind}`, { amount: formatInr(waiverForm.max) }) }}</p>
+                <InrField v-model="waiverForm.amount" :label="$t('fees.students.waiverAmount')" :error="errors.amount || errors.kind" required />
+                <TextField v-model="waiverForm.reason" :label="$t('fees.students.waiverReason')" :error="errors.reason" :maxlength="300" required />
+            </form>
+            <template #footer>
+                <button type="submit" form="waiver-form" class="btn btn-primary" :disabled="busy">{{ $t(`fees.students.dueActions.${waiverForm ? waiverForm.kind : 'waiver'}`) }}</button>
+                <button type="button" class="btn btn-outline-secondary" @click="waiverForm = null">{{ $t('common.cancel') }}</button>
+            </template>
+        </AppDrawer>
+
+        <AppDrawer :open="cancelForm !== null" :title="cancelForm ? $t('fees.students.cancelTitle', { due: cancelForm.name }) : ''" @close="cancelForm = null">
+            <form v-if="cancelForm" id="cancel-form" novalidate @submit.prevent="saveCancel">
+                <FormErrors :errors="errors" />
+                <p class="small text-body-secondary">{{ $t('fees.students.cancelHelp') }}</p>
+                <TextField v-model="cancelForm.reason" :label="$t('fees.students.cancelReason')" :error="errors.reason || errors.demand" :maxlength="300" required />
+            </form>
+            <template #footer>
+                <button type="submit" form="cancel-form" class="btn btn-danger" :disabled="busy">{{ $t('fees.students.dueActions.cancel') }}</button>
+                <button type="button" class="btn btn-outline-secondary" @click="cancelForm = null">{{ $t('common.cancel') }}</button>
+            </template>
+        </AppDrawer>
 
         <AppDrawer :open="form !== null" :title="form ? $t('fees.students.optionTitle', { head: form.name }) : ''" @close="form = null">
             <form v-if="form" id="option-form" novalidate @submit.prevent="saveOption">
@@ -253,7 +315,7 @@
 
 <script>
 import { errorMessage } from '@/api/client';
-import { endConcession, fetchStudentFee, giveConcession, saveFeeOption } from '@/api/fees';
+import { addCharge, askWaiver, cancelCharge, endConcession, fetchStudentFee, giveConcession, saveFeeOption } from '@/api/fees';
 import EmptyState from '@/components/feedback/EmptyState.vue';
 import ErrorState from '@/components/feedback/ErrorState.vue';
 import LoadingState from '@/components/feedback/LoadingState.vue';
@@ -266,6 +328,7 @@ import AppDrawer from '@/components/layout/AppDrawer.vue';
 import AppModal from '@/components/layout/AppModal.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import StatCard from '@/components/layout/StatCard.vue';
+import AppDropdown from '@/components/ui/AppDropdown.vue';
 import { useSessionStore } from '@/stores/session';
 import { formatDate, formatInr } from '@/utils/format';
 import { notifySuccess } from '@/utils/notify';
@@ -278,14 +341,26 @@ import { notifySuccess } from '@/utils/notify';
  */
 export default {
     name: 'StudentFeePage',
-    components: { AppDrawer, AppModal, DateField, EmptyState, ErrorState, FormErrors, InrField, LoadingState, PageHeader, SelectField, StatCard, TextField },
+    components: { AppDrawer, AppDropdown, AppModal, DateField, EmptyState, ErrorState, FormErrors, InrField, LoadingState, PageHeader, SelectField, StatCard, TextField },
     props: { id: { type: String, required: true } },
     data() {
-        return { fee: null, loading: true, error: null, form: null, concessionForm: null, endForm: null, history: null, showCancelled: false, errors: {}, busy: false };
+        return { fee: null, loading: true, error: null, form: null, concessionForm: null, endForm: null, history: null, showCancelled: false, chargeForm: null, waiverForm: null, cancelForm: null, errors: {}, busy: false };
     },
     computed: {
         canManage() {
             return useSessionStore().can('fees.plan.manage');
+        },
+        canCharge() {
+            return useSessionStore().can('fees.charge.create');
+        },
+        canWaive() {
+            return useSessionStore().can('fees.waiver.request');
+        },
+        canWriteOff() {
+            return useSessionStore().can('fees.write_off.request');
+        },
+        today() {
+            return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
         },
         canConcede() {
             return useSessionStore().can('fees.concession.request');
@@ -340,6 +415,68 @@ export default {
         },
         concessionText(c) {
             return c.mode === 'percent' ? this.$t('fees.concessions.percent', { value: Number(c.value) }) : this.$t('fees.concessions.fixedEach', { amount: formatInr(c.value) });
+        },
+        dueActions(d) {
+            const actions = [];
+            if (d.adjustments.length || d.requests.length || d.status === 'cancelled') actions.push('history');
+            const open = d.status !== 'cancelled' && Number(d.outstanding) > 0 && !d.waiting && !this.fee.year.closed;
+            if (open && this.canWaive && ['fine', 'charge'].includes(d.head_kind)) actions.push('waiver');
+            if (open && this.canWriteOff) actions.push('write_off');
+            if (d.by_hand && d.status !== 'cancelled' && d.paid === '0.00' && this.canCharge) actions.push('cancel');
+            return actions;
+        },
+        dueAction(action, d) {
+            this.errors = {};
+            const name = `${d.head.name} ${d.label}`;
+            if (action === 'history') this.history = d;
+            else if (action === 'cancel') this.cancelForm = { id: d.id, name, label: d.label, reason: '' };
+            else this.waiverForm = { id: d.id, kind: action, name, max: d.outstanding, amount: d.outstanding, reason: '' };
+        },
+        startCharge() {
+            this.errors = {};
+            this.chargeForm = { head: this.fee.charge_heads[0]?.id || '', label: '', amount: '', due_on: this.today, reason: '' };
+        },
+        async saveCharge() {
+            this.busy = true;
+            this.errors = {};
+            try {
+                this.fee = (await addCharge(this.id, this.chargeForm)).data;
+                notifySuccess(this.$t('fees.students.chargeAdded', { label: this.chargeForm.label }));
+                this.chargeForm = null;
+            } catch (error) {
+                this.showErrors(error);
+            } finally {
+                this.busy = false;
+            }
+        },
+        async saveWaiver() {
+            const form = this.waiverForm;
+            this.busy = true;
+            this.errors = {};
+            try {
+                const answer = await askWaiver(form.id, { kind: form.kind, amount: form.amount, reason: form.reason });
+                this.fee = answer.data;
+                this.waiverForm = null;
+                notifySuccess(answer.waiver.status === 'approved' ? this.$t(`fees.students.waiverDone.${form.kind}`) : this.$t('fees.students.waiverWaiting'));
+            } catch (error) {
+                this.showErrors(error);
+            } finally {
+                this.busy = false;
+            }
+        },
+        async saveCancel() {
+            const form = this.cancelForm;
+            this.busy = true;
+            this.errors = {};
+            try {
+                this.fee = (await cancelCharge(form.id, form.reason)).data;
+                this.cancelForm = null;
+                notifySuccess(this.$t('fees.students.chargeCancelled', { label: form.label }));
+            } catch (error) {
+                this.showErrors(error);
+            } finally {
+                this.busy = false;
+            }
         },
         demandClass(status) {
             return { open: 'text-bg-primary', part_paid: 'text-bg-warning', paid: 'text-bg-success', waived: 'text-bg-info', cancelled: 'text-bg-secondary' }[status];

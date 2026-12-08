@@ -3,7 +3,9 @@
 namespace App\Modules\Fees\Http\Controllers;
 
 use App\Modules\Fees\Actions\SaveLateFeeRule;
+use App\Modules\Fees\Demands\LateFeeAssessment;
 use App\Modules\Fees\Enums\FeeHeadKind;
+use App\Modules\Fees\Http\Requests\AssessLateFeesRequest;
 use App\Modules\Fees\Http\Requests\SaveLateFeeRuleRequest;
 use App\Modules\Fees\Models\FeeHead;
 use App\Modules\Fees\Models\LateFeeRule;
@@ -12,6 +14,7 @@ use App\Modules\SchoolSetup\Models\AcademicYear;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Fees → Late fee rules (decision 114): a year's rules, each with what a payment so many days late
@@ -55,6 +58,23 @@ class LateFeeRuleController
     public function restore(string $rule, SaveLateFeeRule $save): JsonResponse
     {
         return $this->page($save->restore($this->rule($rule))->academicYear);
+    }
+
+    /** Charges the late fees of the year's overdue installments as they stand today (decision 117). */
+    public function assess(AssessLateFeesRequest $request, LateFeeAssessment $assessment): JsonResponse
+    {
+        $year = AcademicYear::query()->where('ulid', (string) $request->validated('year'))->firstOrFail();
+        if ($year->isClosed()) {
+            throw ValidationException::withMessages(['year' => __('fees.year_closed', ['year' => $year->name])]);
+        }
+        if (! LateFeeRule::query()->active()->where('academic_year_id', $year->id)->exists()) {
+            throw ValidationException::withMessages(['year' => __('fees.late_fee_no_rules')]);
+        }
+        $done = $assessment->run($year);
+        /** @var array<string, mixed> $page */
+        $page = $this->page($year)->getData(true);
+
+        return response()->json([...$page, 'assessed' => $done]);
     }
 
     /** @param  Collection<int, AcademicYear>|null  $years */

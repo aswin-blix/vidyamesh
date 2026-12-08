@@ -177,3 +177,23 @@ export async function updateLateFeeRule(id, body) {
 export async function archiveLateFeeRule(id, restore = false) {
     return (await client.post(`/fees/late-fee-rules/${id}/${restore ? 'restore' : 'archive'}`)).data;
 }
+
+/** Charges the late fees of a year's overdue installments as they stand today: the rules page, with `assessed: { raised, changed }`. */
+export async function assessLateFees(year) {
+    return (await client.post('/fees/late-fees/assess', { year })).data;
+}
+
+/** Adds a charge to a student by hand (decision 117): `{ head, label, amount, due_on, reason }`; answers the student's fees. */
+export async function addCharge(enrollment, body) {
+    return (await client.post(`/fees/students/${enrollment}/charges`, body)).data;
+}
+
+/** Cancels a charge added by hand while nothing is paid on it; answers the student's fees. */
+export async function cancelCharge(due, reason) {
+    return (await client.post(`/fees/dues/${due}/cancel`, { reason })).data;
+}
+
+/** Asks to waive or write off part of a due: `{ kind: 'waiver'|'write_off', amount, reason }`; answers the student's fees and `waiver: { id, status }`. */
+export async function askWaiver(due, body) {
+    return (await client.post(`/fees/dues/${due}/waivers`, body)).data;
+}

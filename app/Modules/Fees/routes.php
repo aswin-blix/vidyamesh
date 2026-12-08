@@ -53,6 +53,11 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->prefix('fees')->name('f
     // Concessions and their kinds; late fee rules (decision 114).
     Route::post('/students/{enrollment}/concessions', [StudentFeesController::class, 'giveConcession'])->middleware('can:fees.concession.request')->name('students.concessions');
     Route::post('/concessions/{concession}/end', [StudentFeesController::class, 'endConcession'])->middleware('can:fees.concession.request')->name('concessions.end');
+    // Charges, late fees, waivers and write-offs (decision 117).
+    Route::post('/students/{enrollment}/charges', [StudentFeesController::class, 'addCharge'])->middleware('can:fees.charge.create')->name('students.charges');
+    Route::post('/dues/{demand}/cancel', [StudentFeesController::class, 'cancelCharge'])->middleware('can:fees.charge.create')->name('dues.cancel');
+    Route::post('/dues/{demand}/waivers', [StudentFeesController::class, 'askWaiver'])->name('dues.waivers');
+    Route::post('/late-fees/assess', [LateFeeRuleController::class, 'assess'])->middleware('can:fees.late_fee.assess')->name('late_fees.assess');
     Route::get('/concessions', [ConcessionController::class, 'index'])->middleware('can:fees.concession.view')->name('concessions');
     Route::get('/late-fee-rules', [LateFeeRuleController::class, 'index'])->middleware('can:fees.setup.view')->name('late_fees');
     Route::middleware('can:fees.setup.manage')->group(function () {

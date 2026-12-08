@@ -20,4 +20,12 @@ return [
     // Vice Principal V, School Admin VC); the Principal approves above ₹5,000 in My approvals.
     'fees.concession.view' => ['levels' => ['school']],
     'fees.concession.request' => ['levels' => ['school']],
+    // Charges, late fees, waivers and write-offs (decision 117). Document 08, "Charges to a student"
+    // (Accountant VC) and Section 4: a waiver (the Accountant approves above ₹500; the Cashier asks
+    // from M4, with the counter) and a write-off (the Accountant asks, the Principal approves).
+    // Neither is done on someone's behalf in a support session.
+    'fees.charge.create' => ['levels' => ['school']],
+    'fees.late_fee.assess' => ['levels' => ['school']],
+    'fees.waiver.request' => ['levels' => ['school'], 'impersonation' => false],
+    'fees.write_off.request' => ['levels' => ['school'], 'impersonation' => false],
 ];

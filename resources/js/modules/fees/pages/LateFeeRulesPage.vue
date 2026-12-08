@@ -1,8 +1,9 @@
 <template>
     <div>
         <PageHeader :title="$t('fees.lateFees.title')" :subtitle="$t('fees.lateFees.intro')">
-            <template v-if="canManage && meta && !yearClosed" #actions>
-                <button type="button" class="btn btn-primary" :disabled="!meta.fine_heads.length" @click="startRule(null)">{{ $t('fees.lateFees.add') }}</button>
+            <template v-if="(canManage || canAssess) && meta && !yearClosed" #actions>
+                <button v-if="canAssess && rules.some((r) => !r.archived)" type="button" class="btn btn-outline-primary" :disabled="busy" @click="assess">{{ $t('fees.lateFees.assess') }}</button>
+                <button v-if="canManage" type="button" class="btn btn-primary" :disabled="!meta.fine_heads.length" @click="startRule(null)">{{ $t('fees.lateFees.add') }}</button>
             </template>
         </PageHeader>
 
@@ -103,7 +104,7 @@
 
 <script>
 import { errorMessage } from '@/api/client';
-import { archiveLateFeeRule, createLateFeeRule, fetchLateFeeRules, updateLateFeeRule } from '@/api/fees';
+import { archiveLateFeeRule, assessLateFees, createLateFeeRule, fetchLateFeeRules, updateLateFeeRule } from '@/api/fees';
 import EmptyState from '@/components/feedback/EmptyState.vue';
 import ErrorState from '@/components/feedback/ErrorState.vue';
 import LoadingState from '@/components/feedback/LoadingState.vue';
@@ -114,6 +115,7 @@ import TextField from '@/components/form/TextField.vue';
 import AppDrawer from '@/components/layout/AppDrawer.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import { useSessionStore } from '@/stores/session';
+import { confirmAction } from '@/utils/confirm';
 import { formatInr } from '@/utils/format';
 import { notifyError, notifySuccess } from '@/utils/notify';
 
@@ -136,6 +138,9 @@ export default {
     computed: {
         canManage() {
             return useSessionStore().can('fees.setup.manage');
+        },
+        canAssess() {
+            return useSessionStore().can('fees.late_fee.assess');
         },
         yearClosed() {
             return Boolean(this.meta?.years.find((y) => y.id === this.year)?.closed);
@@ -170,6 +175,24 @@ export default {
             this.rules = answer.data;
             this.meta = answer.meta;
             this.year = answer.meta.year || '';
+        },
+        async assess() {
+            const name = this.meta.years.find((y) => y.id === this.year)?.name;
+            const ok = await confirmAction({
+                title: this.$t('fees.lateFees.assessTitle', { year: name }), message: this.$t('fees.lateFees.assessMessage'), confirmLabel: this.$t('fees.lateFees.assessConfirm'),
+            });
+            if (!ok) return;
+            this.busy = true;
+            try {
+                const answer = await assessLateFees(this.year);
+                this.show(answer);
+                const { raised, changed } = answer.assessed;
+                notifySuccess(raised + changed ? this.$t('fees.lateFees.assessed', { raised, changed }) : this.$t('fees.lateFees.assessNone'));
+            } catch (error) {
+                notifyError(error.response?.data?.errors?.year?.[0] || errorMessage(error) || this.$t('errors.generic'));
+            } finally {
+                this.busy = false;
+            }
         },
         describe(rule) {
             const parts = [];

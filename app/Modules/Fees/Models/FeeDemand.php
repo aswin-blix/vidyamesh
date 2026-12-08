@@ -54,6 +54,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read FeeHead $head
  * @property-read LegalEntity $legalEntity
  * @property-read Collection<int, DemandAdjustment> $adjustments
+ * @property-read Collection<int, DemandWaiver> $waivers
  */
 class FeeDemand extends Model implements TenantOwnedModel
 {
@@ -100,6 +101,12 @@ class FeeDemand extends Model implements TenantOwnedModel
     public function adjustments(): HasMany
     {
         return $this->hasMany(DemandAdjustment::class)->orderBy('id');
+    }
+
+    /** @return HasMany<DemandWaiver, $this> */
+    public function waivers(): HasMany
+    {
+        return $this->hasMany(DemandWaiver::class)->orderBy('id');
     }
 
     /** What is still to pay. */

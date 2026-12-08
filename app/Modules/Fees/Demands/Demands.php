@@ -12,26 +12,31 @@ use App\Modules\Fees\Enums\ConcessionStatus;
 use App\Modules\Fees\Enums\DemandSource;
 use App\Modules\Fees\Enums\DemandStatus;
 use App\Modules\Fees\Models\DemandAdjustment;
+use App\Modules\Fees\Models\DemandWaiver;
 use App\Modules\Fees\Models\FeeDemand;
+use App\Modules\Fees\Models\FeeHead;
 use App\Modules\Fees\Models\FeeStructureItem;
 use App\Modules\Fees\Models\StudentConcession;
 use App\Modules\Fees\Models\StudentFeeOption;
 use App\Modules\Fees\Models\StudentFeePlan;
 use App\Modules\Fees\Plans\EnrollmentFacts;
 use App\Modules\Fees\Plans\PlanCharges;
+use App\Modules\Fees\Support\FeeDay;
 use App\Modules\SchoolSetup\Models\AcademicYear;
 use App\Modules\SchoolSetup\Models\LegalEntity;
 use App\Modules\Students\Models\StudentEnrollment;
 use App\Platform\Tenancy\Tenancy;
 use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 /**
  * Each student's dues (decision 116; document 10, Section 3): the only writer of `fee_demands`
- * and `demand_adjustments`.
+ * and `demand_adjustments`. Charges, late fees, waivers and write-offs (decision 117) come in
+ * through it too.
  *
  * A demand is raised for every installment the student's fee plans charge (`PlanCharges`), and
  * each approved concession that reduces it is an adjustment. Run after the plans are brought in
@@ -103,7 +108,7 @@ final class Demands
      */
     public function accrueDue(?array $only = null): int
     {
-        $today = CarbonImmutable::now('Asia/Kolkata')->startOfDay();
+        $today = FeeDay::today();
         $due = FeeDemand::query()->whereNull('accrued_at')->where('status', '<>', DemandStatus::Cancelled->value)
             ->where('accrual_on', '<=', $today->toDateString())
             ->when($only !== null, fn ($q) => $q->whereIn('student_enrollment_id', $only))
@@ -120,6 +125,84 @@ final class Demands
         }
 
         return $done;
+    }
+
+    /**
+     * Raises a due that is not an installment of a structure: a charge (decision 117), a late
+     * fee, later an arrear or opening balance. Once for its source while it lives: the same head
+     * and amount again answers the due there is; another replaces it while nothing is paid or
+     * taken off.
+     *
+     * @param  array{student_id: int, student_enrollment_id: int, academic_year_id: int, head: FeeHead, label: string, accrual_on: CarbonImmutable, due_on: CarbonImmutable, amount: string, source: DemandSource, source_model: Model}  $due
+     */
+    public function raiseOther(array $due): FeeDemand
+    {
+        return DB::transaction(function () use ($due) {
+            $source = $due['source_model'];
+            $live = FeeDemand::query()->where('source_type', $source->getMorphClass())->where('source_id', $source->getKey())
+                ->where('student_enrollment_id', $due['student_enrollment_id'])->where('status', '<>', DemandStatus::Cancelled->value)
+                ->with(['adjustments', 'student', 'legalEntity', 'head.account'])->lockForUpdate()->first();
+            if ($live !== null) {
+                if ($live->fee_head_id === $due['head']->id && BigDecimal::of($live->amount)->isEqualTo($due['amount'])) {
+                    return $live;
+                }
+                if (BigDecimal::of($live->paid_amount)->isPositive() || $live->liveAdjustments()->isNotEmpty()) {
+                    throw ValidationException::withMessages(['amount' => __('fees.due_settled_in_part')]);
+                }
+                $this->cancel($live, __('fees.demand_amount_changed', ['from' => $live->amount, 'to' => $due['amount']]));
+            }
+
+            $demand = FeeDemand::query()->create([
+                'student_id' => $due['student_id'], 'student_enrollment_id' => $due['student_enrollment_id'], 'academic_year_id' => $due['academic_year_id'],
+                'fee_head_id' => $due['head']->id, 'legal_entity_id' => $due['head']->legal_entity_id, 'label' => mb_substr($due['label'], 0, 60),
+                'accrual_on' => $due['accrual_on']->toDateString(), 'due_on' => $due['due_on']->toDateString(), 'amount' => $due['amount'],
+                'source' => $due['source'], 'source_type' => $source->getMorphClass(), 'source_id' => $source->getKey(),
+            ]);
+            $demand = $demand->refresh()->load(['adjustments', 'student', 'legalEntity', 'head.account']);
+            if ($demand->accrual_on->lte($this->today())) {
+                $this->accrue($demand, $this->booksStart($demand->legalEntity));
+            }
+
+            return $demand;
+        });
+    }
+
+    /** No longer owed, while nothing is paid on it: its adjustments and its entry are reversed. */
+    public function cancelDue(FeeDemand $demand, string $reason): void
+    {
+        DB::transaction(function () use ($demand, $reason) {
+            $demand = FeeDemand::query()->with(['adjustments', 'student', 'legalEntity', 'head.account'])->lockForUpdate()->findOrFail($demand->id);
+            if ($demand->status === DemandStatus::Cancelled) {
+                return;
+            }
+            if (BigDecimal::of($demand->paid_amount)->isPositive()) {
+                throw ValidationException::withMessages(['demand' => __('fees.due_paid_cannot_cancel')]);
+            }
+            $this->cancel($demand, $reason);
+        });
+    }
+
+    /** An approved waiver or write-off becomes an adjustment of its due (decision 117). */
+    public function waive(DemandWaiver $waiver, int $approvalRequestId): void
+    {
+        DB::transaction(fn () => $this->waiveNow($waiver, $approvalRequestId));
+    }
+
+    private function waiveNow(DemandWaiver $waiver, int $approvalRequestId): void
+    {
+        $demand = FeeDemand::query()->with(['adjustments', 'student', 'legalEntity', 'head.account'])->lockForUpdate()->findOrFail($waiver->fee_demand_id);
+        if ($demand->status === DemandStatus::Cancelled || BigDecimal::of($waiver->amount)->isGreaterThan($demand->outstanding())) {
+            throw ValidationException::withMessages(['amount' => __('fees.waiver_more_than_left', ['amount' => $demand->outstanding()])]);
+        }
+        $adjustment = DemandAdjustment::query()->create([
+            'fee_demand_id' => $demand->id, 'kind' => $waiver->kind, 'amount' => (string) $waiver->amount,
+            'reason' => mb_substr($waiver->reason, 0, 300), 'approval_request_id' => $approvalRequestId, 'created_by' => $waiver->requested_by,
+        ]);
+        $demand->adjustments->push($adjustment);
+        if ($demand->accrual_entry_id !== null) {
+            $this->postings->record($this->reducedEvent($demand, $adjustment, $this->today()));
+        }
+        $this->restate($demand);
     }
 
     /**
@@ -179,6 +262,19 @@ final class Demands
      */
     private function applyConcessions(FeeDemand $demand, array $wanted): void
     {
+        // Never more than what payments, waivers and write-offs leave: a concession grown later
+        // cannot take the due below nothing.
+        $room = BigDecimal::of($demand->amount)->minus($demand->paid_amount)->minus($demand->liveAdjustments()
+            ->where('kind', '!=', AdjustmentKind::Concession)->reduce(fn (BigDecimal $sum, DemandAdjustment $a) => $sum->plus($a->amount), BigDecimal::zero()));
+        foreach ($wanted as $concessionId => $amount) {
+            $take = BigDecimal::max(BigDecimal::zero(), BigDecimal::min(BigDecimal::of($amount), $room));
+            $room = $room->minus($take);
+            if ($take->isZero()) {
+                unset($wanted[$concessionId]);
+            } else {
+                $wanted[$concessionId] = (string) $take->toScale(2);
+            }
+        }
         $live = $demand->liveAdjustments()->where('kind', AdjustmentKind::Concession)->keyBy('student_concession_id');
         $changed = false;
 
@@ -237,7 +333,7 @@ final class Demands
         $demand->adjustments->push($reversal);
         if ($demand->accrual_entry_id !== null) {
             $this->postings->reverse($this->reducedEvent($demand, $adjustment, $this->today()), $this->today(),
-                __('fees.adjustment_reversed_narration', $this->words($demand)));
+                __('fees.adjustment_reversed_narration', [...$this->words($demand), 'what' => __("fees.adjustment_narrations.{$adjustment->kind->value}", $this->words($demand))]));
         }
     }
 
@@ -313,7 +409,7 @@ final class Demands
 
     private function reducedEvent(FeeDemand $demand, DemandAdjustment $adjustment, CarbonImmutable $date): FeesReduced
     {
-        return new FeesReduced($demand->legalEntity, $date, $adjustment, __('fees.adjustment_narration', $this->words($demand)), $demand->student,
+        return new FeesReduced($demand->legalEntity, $date, $adjustment, __("fees.adjustment_narrations.{$adjustment->kind->value}", $this->words($demand)), $demand->student,
             $adjustment->kind->reduction(), (string) $adjustment->amount);
     }
 
@@ -327,6 +423,6 @@ final class Demands
 
     private function today(): CarbonImmutable
     {
-        return CarbonImmutable::now('Asia/Kolkata')->startOfDay();
+        return FeeDay::today();
     }
 }
