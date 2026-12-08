@@ -227,7 +227,7 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 ### M4 – Counter collection
 - [x] Cashier screen (search, family payment, part payment, multiple modes) _(decision 120, part A)_
 - [x] Receipts per series, PDF and share; cancellation with approval _(decisions 120 and 121, parts A and B)_
-- [ ] Cheque register and bounce; day-end closing
+- [ ] Cheque register and bounce; day-end closing _(cheque register, deposit, clearing and bounce with a charge built, decision 122, part C; day-end closing is part D)_
 
 ### M5 – Online collection
 - [ ] Gateway abstraction with Razorpay; per-school merchant keys (encrypted)

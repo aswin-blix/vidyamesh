@@ -105,7 +105,7 @@ Every password is `Vidyamesh-Demo-2027`.
 |---|---|---|---|
 | Priya Raghavan | Chennai | `9876543210` or `priya@srividya.example` | School Admin at Chennai: admits students, and try **Manage roles**; Class Teacher at Madurai (choose **Open** next to Madurai) |
 | Divya Krishnan | Chennai | `divya@srividya.example` | Class Teacher at Chennai and a Languages teacher: sees only the students of the sections she teaches, her class's guardians, and her own staff record (profile menu → My staff record) (decision 103) |
-| Karthik Subramanian | Chennai | `karthik@srividya.example` | Accountant at Chennai: sees students and staff, and staff PAN and bank accounts (decision 101); keeps the books of account (decision 110) and sets up fee heads and structures (decisions 111 and 112) |
+| Karthik Subramanian | Chennai | `karthik@srividya.example` | Accountant at Chennai: sees students and staff, and staff PAN and bank accounts (decision 101); keeps the books of account (decision 110) and sets up fee heads and structures (decisions 111 and 112); deposits cheques in **Cheques** and records them cleared or bounced, with the ₹500 bounce charge (decision 122) |
 | Meenakshi Sundaram | Chennai | `meenakshi@srividya.example` | Principal at Chennai: also sees and changes students' medical details; approves locking a month of the books and fee structures in **My approvals** |
 | Selvi Rajan | Chennai | `selvi@srividya.example` | Cashier at Chennai: opens a counter session in **Collect fees**, takes payments and issues receipts, and sees the receipts of their own sessions (decision 120), and asks to cancel one, which Karthik approves in **My approvals** (decision 121). Karthik can take fees too, and choose which dues a payment settles |
 | Mary Joseph | Chennai | `mary@srividya.example` | Nurse at Chennai: the basic view of students (name, photo, class, roll) with their medical details |
@@ -118,7 +118,7 @@ A person signs in only at a school where they are a member. For example, Divya a
 
 **One-time codes:** no SMS provider is set up, so sign-in and sign-up codes are written to `storage/logs/laravel.log`. Search it for the newest code. The queue worker (terminal 3) must be running.
 
-**Emails** (password reset, sign-up, welcome, and the receipt sent to a guardian who has an email address) arrive in Mailpit at http://localhost:58025.
+**Emails** (password reset, sign-up, welcome, and the receipt or bounced-cheque message sent to a guardian who has an email address) arrive in Mailpit at http://localhost:58025.
 
 ### What the demo schools hold
 

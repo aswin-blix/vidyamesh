@@ -79,6 +79,16 @@ Each student's year has fee plans (`student_fee_plans`, decision 113): an approv
 - It is refused while the advance the payment left has been used since (the balance is less than it), and when it paid a due before the due accrued and the due has accrued since (reversing it would need the accrual entry moved): the Accountant corrects those by hand.
 - The family is told of every counter payment by message (`fees.receipt_issued`, transactional: email, SMS, WhatsApp as each can be reached) to the guardian who paid, or else those who pay the student's fees, with the link where anyone can check the receipt. It can be sent again from the receipts list.
 
+### 3.6a Cheques and demand drafts
+Built in Phase 4a M4 part C (decision 122).
+- Every payment by cheque or draft has a row in the cheque register, written with the payment. The counter asks for the bank it is drawn on and the date on it. A cheque may be post-dated up to 90 days. A cheque dated more than three months before the day it is received is stale and is refused. The number is the payment's reference, and the receipt prints the bank and date with "subject to realisation".
+- The money goes to **Cheques in Hand** when it is received (Section 5). The dues are settled at once, as for any payment.
+- **Deposit:** the Accountant (`fees.cheque.manage`) deposits cheques in hand into a bank account of their entity on a day. A cheque can be deposited from its own date and from the day it was received. Nothing is posted, because the money stays in Cheques in Hand until it clears. A cheque cannot be deposited while a cancellation of its receipt waits for approval.
+- **Cleared:** on or after the deposit day, the `ChequeCleared` entry moves the amount from Cheques in Hand to the bank account. Its source is the cheque, and it is posted only when the payment is in the books.
+- **Bounced:** on or after the deposit day, with the bank's reason. The payment is taken back exactly as for a cancelled receipt (`Fees\Payments\Reversals`): allocations, advance and journal entries reversed on the bounce day. The receipt and its document are cancelled with "Cheque … bounced: reason". The school's bounce charge (`fee_settings`: a fine or charge head, usually "Cheque Bounce Charge" on 4310, and an amount) is raised on the student the payment was for, through the charge posting API. The Accountant can change the amount, or charge nothing, for one cheque. The family is told (message `fees.cheque_bounced`, transactional: email, SMS, WhatsApp) with what is now due.
+- **Refusals:** a bounce is refused in the same rare cases as a cancellation (the advance it left has been used, or a due it paid early has accrued since); the Accountant then corrects it by hand. A receipt whose cheque is in the bank cannot be cancelled; it waits for the bank. Once the cheque has cleared, the money is given back as a refund (M6). A receipt cancelled while its cheque is in hand returns the cheque.
+- **Who sees:** those who see every receipt (`fees.cheque.view`: Accountant, Principal, Auditor) see every cheque. A Cashier sees the cheques of their own sessions.
+
 ### 3.7 Rounding
 - All amounts are in rupees and paise: `NUMERIC(14,2)` in the database, `brick/money` in PHP, decimal strings in the API (decision 62). Never floats.
 - When a yearly amount is split into installments, each is rounded down to the rupee and the remainder is added to the last installment.
@@ -318,7 +328,7 @@ Every night at 04:00 IST, after the accruals and the advances, `Fees\Controls\Fe
 3. **Fees Received in Advance (accrual), per student:** money put in the books on dues not yet accrued.
 4. **Advance Fees from Students, per student:** advance credits less debits put in the books.
 5. **Caution Deposits:** deposit dues put in the books (accrual), or money put in the books on them (cash). Refunds join with M6.
-6. **Cheques in Hand:** cheques and drafts put in the books. Clearing and bounces join with the counter (M4).
+6. **Cheques in Hand:** cheques and drafts put in the books, less those cleared since (decision 122). A bounced one is taken back with its payment.
 7. **Money received:** what the payment entries debit equals the payments put in the books.
 8. **Cached totals:** each due's `paid_amount` and `adjusted_amount` equal the sums of its allocations and live adjustments.
 
