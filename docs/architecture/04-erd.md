@@ -318,6 +318,8 @@ erDiagram
     concession_types ||--o{ student_concessions : of_kind
     academic_years ||--o{ late_fee_rules : has
     payments ||--o{ payment_allocations : split_into
+    student_advance_entries ||--o{ payment_allocations : applied_as
+    payments ||--o| student_advance_entries : leaves
     fee_demands ||--o{ payment_allocations : settled_by
     payments ||--o{ receipts : issues
     payments ||--o| cheques : by
@@ -344,10 +346,11 @@ erDiagram
 | `concession_types` | S | name (unique among those not archived), kind (sibling, staff_ward, merit, rte, need, other), default_mode (percent, fixed) and default_value, both or neither, archived_at. The approval threshold is the `fees.concession` workflow's (decision 114) |
 | `student_concessions` | S | student_enrollment_id, concession_type_id, fee_head_id (null = every recurring and one-time head; never a deposit, fine or charge), mode (percent up to 100, or fixed off each installment), value, valid_from, valid_to, reason, status (waiting, approved, rejected, withdrawn; asked as waiting, decided once), requested_by, decided_at, ended_on and end_reason (an approved one ended once). Everything else is final; never deleted; the approval request links to it as its subject (decision 114) |
 | `late_fee_rules` | S | academic_year_id, name (unique in the year among those not archived), heads (jsonb list of fee head IDs; empty = all; one rule a head a year), mode (flat, per_day, slab), amount (flat and per_day), slabs (jsonb: days late exceeded, amount), grace_days, cap_amount, fee_head_id (a fine head), archived_at; never deleted (decision 114) |
-| `payments` | S | payer_guardian_id, family_id, legal_entity_id, amount, mode (cash, upi_qr, cheque, dd, neft, pos, online, challan, advance), reference_no, instrument (jsonb), status (pending, success, failed, bounced, cancelled), received_on, collected_by, cashier_session_id, idempotency_key (unique per school), remarks, journal_entry_id |
-| `payment_allocations` | S (imm.) | payment_id, fee_demand_id, student_id, amount |
+| `payments` | S (imm.) | legal_entity_id, student_id (whom it was for; a family's first child, who keeps what is left over), payer_guardian_id (required for a family), amount (> 0), mode (cash, upi_qr, cheque, dd, neft, pos, challan; online with M5), bank_account_id (the entity's, exactly for upi_qr, neft, pos, challan), reference_no (all but cash), received_on, idempotency_key (unique per school), remarks, in_books (false before the entity's books start), collected_by, created_at. Its journal entries are found by source, one a student. Never changed or deleted; status, cheque and cashier session come with the counter (M4). Written only by `Payments` (decision 118) |
+| `payment_allocations` | S (imm.) | payment_id or advance_entry_id (exactly one: money from a payment, or the advance balance), fee_demand_id (a live due of that student and the payment's entity), student_id, amount (> 0), before_accrual (held as Fees Received in Advance until the due accrues), created_at. `fee_demands.paid_amount` is their sum (decision 118) |
 | `receipts` | S (imm. except status) | payment_id, student_id, legal_entity_id, fiscal_year_id, series_key, receipt_no (unique per school, entity, series, fiscal year), amount, issued_at, issued_by, snapshot (jsonb: everything printed), verification_code, status (issued, cancelled), cancel_reason, cancelled_by, cancelled_at, approval_request_id |
-| `student_advance_entries` | S (imm.) | student_id, legal_entity_id, kind (credit, debit), amount, payment_id, fee_demand_id, balance_after |
+| `student_advance_entries` | S (imm.) | student_id, legal_entity_id, kind (credit: left over from a payment, which it names; debit: applied to dues, which its allocations name), amount (> 0), payment_id, balance_after (the one before ± amount, never below nothing; the database checks), in_books, created_by, created_at (decision 118) |
+| `fee_settings` | S | allocation_order (due_date: oldest due date first, then fee head priority; priority: the other way round), updated_by; one row a school, the defaults until saved (decision 118) |
 | `refunds` | S | student_id, payment_id, legal_entity_id, amount, kind (fee, deposit, advance, excess), mode, reference_no, reason, status (requested, approved, paid, rejected), approval_request_id, paid_on, journal_entry_id |
 | `cheques` | S | payment_id, cheque_no, bank_name, cheque_date, deposit_on, deposited_bank_account_id, status (received, deposited, cleared, bounced, returned), bounce_reason, bounce_charge_demand_id |
 | `cashier_sessions` | S | cashier_user_id, legal_entity_id, opened_at, closed_at, opening_cash, expected_cash, counted_cash, variance, denominations (jsonb), deposit_slip_file_id, status, closed_by |

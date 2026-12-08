@@ -67,6 +67,7 @@ Each student's year has fee plans (`student_fee_plans`, decision 113): an approv
 - A **family payment** is allocated across siblings by the same rule, treating all their demands as one list. Receipts are issued per student or as one family receipt, by school setting.
 - Money left after all open demands are settled goes to the student's **advance balance**. It is applied automatically to the next demand when that demand becomes due.
 - Allocation runs inside a transaction that locks the student's (or family's) open demands in a fixed order, so two cashiers or a cashier and a webhook cannot both settle the same demand.
+- Built in Phase 4a M3 part C (decision 118): `Fees\Payments\Payments` records a payment for one entity, holding the students' rows and then their open dues; applies the advance balance first; settles the dues fallen due by the day received in the school's order (`fee_settings`), or as chosen; keeps the rest as the first student's advance; and posts one `PaymentReceived` a student. An idempotency key makes a second submit answer the same payment. A nightly run (03:15) applies advance balances to dues that have fallen due. Money received before the entity's books start is in the opening balances and posts nothing. The counter (M4) and the gateway (M5) call it; receipts come with the counter.
 
 ### 3.6 Receipts
 - Numbered per legal entity, series, and financial year from `number_sequences`: `Sequences::next($key, entity: $legalEntityId, period: $financialYear)` inside the payment's transaction, with the series reset per period (decision 55). `number_sequences.legal_entity_id` has a foreign key to `legal_entities`, composite with the organization (decision 79).
@@ -317,7 +318,7 @@ A scheduled job runs these for every legal entity and raises an alert to the pla
 8. **Cached totals:** `fee_demands.paid_amount` and `adjusted_amount` equal the sums of their child rows.
 9. **Receipt series:** no gaps and no duplicates within a series and financial year.
 
-Each check is also an automated test that runs after the seeders and after the worked examples above.
+Each check is also an automated test that runs after the seeders and after the worked examples above. Built with Phase 4a M3 part D, with the opening balances: until they are in the books, an entity whose books start after its first fees differs on every check (decision 118).
 
 ## 10. Day-end closing
 
