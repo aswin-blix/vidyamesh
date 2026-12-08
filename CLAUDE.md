@@ -81,7 +81,7 @@ Tests run on the PostgreSQL database `vidyamesh_test`, never SQLite, with the re
 ## Messaging in practice
 
 - A module declares each message in its provider: `MessageTemplates::define(new TemplateDefinition(key, MessageCategory::Service, ['name', 'amount'], [Channel::InApp, Channel::Email, …]))`, with default wording in `lang/{en,ta,hi}/message_templates.php` under the key, per channel (`{{ name }}` placeholders). Add the name under `messaging.template_names` in `lang/en/messaging.php`.
-- Send with `app(Messaging::class)->toUsers($userIds)` (or `toMembers($membershipIds)`, or `to($recipients)` for a module's own `MessageRecipient`) `->about($record)->template($key, $variables)->send();` Never call a channel driver or `Mail` from a module.
+- Send with `app(Messaging::class)->toUsers($userIds)` (or `toMembers($membershipIds)`, or `to($recipients)` for a module's own `MessageRecipient`; a guardian is `Recipients::find('guardian', $guardianId)`) `->about($record)->template($key, $variables)->send();` Never call a channel driver or `Mail` from a module.
 - Transactional messages cannot be switched off; service and promotional ones can, per channel. Quiet hours hold everything but in-app unless the priority is `Emergency`.
 - SMS, WhatsApp and calls are charged to the school's credit and need the school's approved provider template; without either, the pipeline skips the channel and logs why.
 - Push goes with every in-app message, in the in-app wording; device tokens are set only through `DeviceRegistry`. Live updates use private channels named by school (`school.{school}.user.{user}`, public IDs) and authorised in `PersonalChannel`; a new channel kind needs the same check. Broadcast only IDs; screens fetch the record through the API.

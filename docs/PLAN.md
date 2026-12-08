@@ -226,7 +226,7 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 
 ### M4 – Counter collection
 - [x] Cashier screen (search, family payment, part payment, multiple modes) _(decision 120, part A)_
-- [ ] Receipts per series, PDF and share; cancellation with approval
+- [x] Receipts per series, PDF and share; cancellation with approval _(decisions 120 and 121, parts A and B)_
 - [ ] Cheque register and bounce; day-end closing
 
 ### M5 – Online collection
