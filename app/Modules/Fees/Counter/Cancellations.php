@@ -2,45 +2,30 @@
 
 namespace App\Modules\Fees\Counter;
 
-use App\Modules\Books\Contracts\Posting\PaymentReceived;
-use App\Modules\Books\Contracts\Postings;
-use App\Modules\Fees\Demands\Demands;
-use App\Modules\Fees\Enums\AdvanceEntryKind;
 use App\Modules\Fees\FeesServiceProvider;
-use App\Modules\Fees\Models\FeeDemand;
-use App\Modules\Fees\Models\Payment;
-use App\Modules\Fees\Models\PaymentAllocation;
-use App\Modules\Fees\Models\PaymentReversal;
+use App\Modules\Fees\Models\Cheque;
 use App\Modules\Fees\Models\Receipt;
 use App\Modules\Fees\Models\ReceiptCancellation;
-use App\Modules\Fees\Models\StudentAdvanceEntry;
-use App\Modules\Fees\Payments\Advances;
+use App\Modules\Fees\Payments\Reversals;
 use App\Modules\Fees\Support\FeeDay;
-use App\Modules\Students\Models\Student;
 use App\Platform\Approvals\Approvals;
 use App\Platform\Documents\Documents;
-use App\Platform\Documents\Rendering\DocumentFilters;
-use App\Platform\Tenancy\Tenancy;
-use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
  * Cancelling a receipt (decision 121; document 10, Section 3.6): asked with a reason, approved by
- * the Accountant (workflow `fees.receipt_cancellation`), and only then is the payment taken back,
- * in one transaction holding the students' rows: each allocation reversed by a row of the
- * opposite sign, the dues' paid amounts and statuses following; what it left as advance taken
- * back; its journal entries reversed on the day; the receipt and its document cancelled with the
- * reason. The number is never used again.
+ * the Accountant (workflow `fees.receipt_cancellation`), and only then is the payment taken back
+ * (`Reversals`) and the receipt and its document cancelled with the reason, in one transaction.
+ * A cheque still in hand is returned; one already deposited cannot be cancelled (decision 122).
+ * The number is never used again.
  */
 final class Cancellations
 {
     public function __construct(
         private readonly Approvals $approvals,
-        private readonly Demands $demands,
-        private readonly Postings $postings,
+        private readonly Reversals $reversals,
         private readonly Documents $documents,
-        private readonly Tenancy $tenancy,
     ) {}
 
     public function ask(Receipt $receipt, string $reason, int $userId): ReceiptCancellation
@@ -71,40 +56,14 @@ final class Cancellations
     public function cancel(ReceiptCancellation $cancellation): void
     {
         DB::transaction(function () use ($cancellation) {
-            $receipt = Receipt::query()->with(['payment', 'document'])->lockForUpdate()->findOrFail($cancellation->receipt_id);
-            $payment = $receipt->payment;
-            $allocations = PaymentAllocation::query()->where('payment_id', $payment->id)->whereNull('reverses_allocation_id')->orderBy('id')->get();
-            $ids = $allocations->pluck('student_id')->push($payment->student_id)->unique()->sort()->values();
-            $students = Student::query()->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $receipt = Receipt::query()->with(['payment.legalEntity', 'document'])->lockForUpdate()->findOrFail($cancellation->receipt_id);
+            $cheque = Cheque::query()->where('payment_id', $receipt->payment_id)->lockForUpdate()->first();
             $this->check($receipt);
 
-            $today = FeeDay::today();
-            $userId = (int) $this->tenancy->require()->userId;
-            PaymentReversal::query()->create([
-                'payment_id' => $payment->id, 'receipt_cancellation_id' => $cancellation->id, 'reversed_on' => $today->toDateString(), 'created_by' => $userId,
-            ]);
-            $dues = FeeDemand::query()->whereIn('id', $allocations->pluck('fee_demand_id'))->with('adjustments')->lockForUpdate()->get()->keyBy('id');
-            foreach ($allocations as $a) {
-                PaymentAllocation::query()->create([
-                    'payment_id' => $payment->id, 'fee_demand_id' => $a->fee_demand_id, 'student_id' => $a->student_id,
-                    'amount' => (string) BigDecimal::of($a->amount)->negated()->toScale(2), 'before_accrual' => $a->before_accrual, 'reverses_allocation_id' => $a->id,
-                ]);
-                $this->demands->settle($dues[$a->fee_demand_id], (string) BigDecimal::of($a->amount)->negated()->toScale(2));
-            }
-            $credit = StudentAdvanceEntry::query()->where('payment_id', $payment->id)->where('kind', AdvanceEntryKind::Credit->value)->first();
-            if ($credit !== null) {
-                StudentAdvanceEntry::query()->create([
-                    'student_id' => $credit->student_id, 'legal_entity_id' => $credit->legal_entity_id, 'kind' => AdvanceEntryKind::Reversal, 'amount' => (string) $credit->amount,
-                    'payment_id' => $payment->id, 'in_books' => $credit->in_books, 'created_by' => $userId,
-                    'balance_after' => (string) BigDecimal::of(Advances::balance($credit->student_id, $credit->legal_entity_id))->minus($credit->amount)->toScale(2),
-                ]);
-            }
-            if ($payment->in_books) {
-                foreach ($ids as $id) {
-                    $this->reverseEntry($payment, $students[$id], __('fees.receipt_cancel.narration', ['number' => $receipt->receipt_no, 'reason' => $cancellation->reason]));
-                }
-            }
-
+            $this->reversals->reverse($receipt->payment, FeeDay::today(), __('fees.receipt_cancel.narration', ['number' => $receipt->receipt_no, 'reason' => $cancellation->reason]),
+                'fees.receipt_cancel', cancellation: $cancellation);
+            // A cheque still in hand goes back to the family (decision 122).
+            $cheque?->forceFill(['status' => Cheque::RETURNED])->save();
             $receipt->forceFill(['status' => Receipt::CANCELLED])->save();
             $this->documents->cancel($receipt->document, $cancellation->reason);
             $this->decide($cancellation, ReceiptCancellation::APPROVED);
@@ -119,36 +78,23 @@ final class Cancellations
     }
 
     /**
-     * What makes a receipt impossible to cancel now: already cancelled; the advance it left used
-     * since; or money it paid on a due before the due fell into the books, which has since happened
-     * (taking it back would need the accrual moved, so the Accountant does it by hand).
+     * What makes a receipt impossible to cancel now: already cancelled; a cheque that is no longer
+     * in hand (decision 122: deposited, it clears or bounces; cleared, the money is given back as a
+     * refund); or what `Reversals` refuses.
      */
     private function check(Receipt $receipt): void
     {
         $payment = $receipt->payment;
-        if ($receipt->status !== Receipt::ISSUED || PaymentReversal::query()->where('payment_id', $payment->id)->exists()) {
+        if ($receipt->status !== Receipt::ISSUED) {
             throw ValidationException::withMessages(['reason' => __('fees.receipt_cancel.already_cancelled')]);
         }
-        $credit = StudentAdvanceEntry::query()->where('payment_id', $payment->id)->where('kind', AdvanceEntryKind::Credit->value)->first();
-        if ($credit !== null && BigDecimal::of(Advances::balance($credit->student_id, $credit->legal_entity_id))->isLessThan($credit->amount)) {
-            throw ValidationException::withMessages(['reason' => __('fees.receipt_cancel.advance_used', ['amount' => DocumentFilters::inr((string) $credit->amount)])]);
+        $cheque = Cheque::query()->where('payment_id', $payment->id)->first();
+        if ($cheque !== null && $cheque->status !== Cheque::RECEIVED) {
+            throw ValidationException::withMessages(['reason' => __("fees.receipt_cancel.cheque_{$cheque->status}")]);
         }
-        if ($payment->in_books && PaymentAllocation::query()->where('payment_id', $payment->id)->where('before_accrual', true)
-            ->whereHas('demand', fn ($q) => $q->whereNotNull('accrual_entry_id'))->exists()) {
-            throw ValidationException::withMessages(['reason' => __('fees.receipt_cancel.accrued_since')]);
-        }
-    }
-
-    /** The payment's entry for this student reversed: a family's entries name the student, a single payment's does not. */
-    private function reverseEntry(Payment $payment, Student $student, string $narration): void
-    {
-        $today = FeeDay::today();
-        foreach ([$student->ulid, null] as $occasion) {
-            $event = new PaymentReceived($payment->legalEntity, $payment->received_on, $payment, $narration, $student,
-                $payment->mode->paidInto($payment->bank_account_id), [], '0.00', $occasion);
-            if ($this->postings->reverse($event, $today, $narration) !== null) {
-                return;
-            }
+        $refusal = $this->reversals->refusal($payment, 'fees.receipt_cancel');
+        if ($refusal !== null) {
+            throw ValidationException::withMessages(['reason' => $refusal]);
         }
     }
 }

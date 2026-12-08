@@ -21,6 +21,12 @@ enum PaymentMode: string
         return in_array($this, [self::UpiQr, self::Neft, self::Pos, self::Challan], true);
     }
 
+    /** A cheque or demand draft, which goes into the cheque register until it clears (decision 122). */
+    public function isCheque(): bool
+    {
+        return $this === self::Cheque || $this === self::Dd;
+    }
+
     /** Where the books put the money: the counter's cash, cheques (and drafts) in hand until cleared, or the bank. */
     public function paidInto(?int $bankAccountId): PaidInto
     {

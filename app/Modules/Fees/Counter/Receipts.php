@@ -13,6 +13,7 @@ use App\Platform\Documents\DataField;
 use App\Platform\Documents\Documents;
 use App\Platform\Documents\Rendering\DocumentFilters;
 use App\Platform\Identity\Store\UserDirectory;
+use App\Platform\Messaging\Contracts\MessageRecipient;
 use App\Platform\Messaging\Messaging;
 use App\Platform\Messaging\Recipients;
 use App\Platform\Sequences\Sequences;
@@ -58,6 +59,8 @@ final class Receipts
             $f('receipt.mode', 'Cheque'),
             $f('receipt.reference', '004512'),
             $f('receipt.bank', null),
+            $f('receipt.cheque_bank', 'Indian Bank'),
+            $f('receipt.cheque_date', '2026-12-08'),
             $f('receipt.advance', '0.00'),
             $f('receipt.remarks', null),
             $f('receipt.cashier', 'Karthik Subramanian'),
@@ -106,9 +109,7 @@ final class Receipts
     {
         $receipt->loadMissing(['payment.legalEntity', 'payment.allocations.demand.student', 'student', 'document']);
         $payment = $receipt->payment;
-        $guardians = $payment->payer_guardian_id !== null ? [$payment->payer_guardian_id]
-            : GuardianLink::query()->active()->where('student_id', $receipt->student_id)->where('is_fee_payer', true)->pluck('guardian_id')->unique()->values()->all();
-        $recipients = array_values(array_filter(array_map(fn (int $id) => Recipients::find('guardian', $id), $guardians)));
+        $recipients = $this->recipients($payment);
         if ($recipients === []) {
             return 0;
         }
@@ -125,6 +126,19 @@ final class Receipts
         ])->send();
 
         return count($recipients);
+    }
+
+    /**
+     * Who hears about a payment: the guardian who paid, or else every guardian who pays the student's fees.
+     *
+     * @return list<MessageRecipient>
+     */
+    public function recipients(Payment $payment): array
+    {
+        $guardians = $payment->payer_guardian_id !== null ? [$payment->payer_guardian_id]
+            : GuardianLink::query()->active()->where('student_id', $payment->student_id)->where('is_fee_payer', true)->pluck('guardian_id')->unique()->values()->all();
+
+        return array_values(array_filter(array_map(fn (int $id) => Recipients::find('guardian', $id), $guardians)));
     }
 
     /** @return array<string, mixed> what the receipt prints */
@@ -146,6 +160,9 @@ final class Receipts
                 'mode' => __("fees.receipt.modes.{$payment->mode->value}"),
                 'reference' => $payment->reference_no,
                 'bank' => $payment->bankAccount === null ? null : "{$payment->bankAccount->bank_name} {$payment->bankAccount->maskedNumber()}",
+                // A cheque or draft: the bank it is drawn on and its date, subject to realisation (decision 122).
+                'cheque_bank' => $payment->cheque?->bank_name,
+                'cheque_date' => $payment->cheque?->cheque_date->toDateString(),
                 'advance' => (string) $payment->advanceEntries->reduce(fn (BigDecimal $sum, $e) => $sum->plus((string) $e->amount), BigDecimal::zero())->toScale(2),
                 'remarks' => $payment->remarks,
                 'cashier' => $cashier?->name,

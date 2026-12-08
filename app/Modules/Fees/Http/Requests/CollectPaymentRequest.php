@@ -20,6 +20,9 @@ class CollectPaymentRequest extends FormRequest
             'mode' => ['required', Rule::enum(PaymentMode::class)],
             'bank_account' => ['nullable', 'string', 'size:26'],
             'reference' => ['nullable', 'string', 'max:60'],
+            // A cheque or draft: the bank it is drawn on and the date on it (decision 122).
+            'cheque_bank' => ['nullable', 'required_if:mode,cheque,dd', 'string', 'max:100'],
+            'cheque_date' => ['nullable', 'date_format:Y-m-d'],
             'payer' => ['nullable', 'string', 'size:26'],
             'remarks' => ['nullable', 'string', 'max:300'],
             'allocate' => ['nullable', 'array', 'max:200'],
@@ -28,5 +31,11 @@ class CollectPaymentRequest extends FormRequest
             'key' => ['required', 'string', 'min:10', 'max:80'],
             'language' => ['nullable', Rule::in(['en', 'ta', 'hi'])],
         ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return ['cheque_bank.required_if' => __('fees.cheque.bank_needed')];
     }
 }

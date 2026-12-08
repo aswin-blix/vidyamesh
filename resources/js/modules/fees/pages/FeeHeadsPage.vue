@@ -74,6 +74,24 @@
                             <p class="small text-body-secondary mt-2 mb-0">{{ $t('fees.heads.orderHelp') }}</p>
                         </div>
                     </div>
+                    <div v-if="heads.length" class="card mt-3">
+                        <div class="card-header"><h2 class="h6 mb-0">{{ $t('fees.heads.bounceTitle') }}</h2></div>
+                        <div class="card-body">
+                            <form v-if="canManage" class="row g-2 align-items-end" novalidate @submit.prevent="saveBounce">
+                                <div class="col-sm-6">
+                                    <SelectField v-model="bounce.head" class="mb-0" :label="$t('fees.heads.bounceHead')" :options="bounceHeadOptions" :error="errors.bounce_fee_head" />
+                                </div>
+                                <div class="col-sm-4">
+                                    <InrField v-if="bounce.head" v-model="bounce.charge" :label="$t('fees.heads.bounceCharge')" :error="errors.bounce_charge" required />
+                                </div>
+                                <div class="col-sm-2">
+                                    <button type="submit" class="btn btn-outline-primary" :disabled="busy">{{ $t('fees.heads.bounceSave') }}</button>
+                                </div>
+                            </form>
+                            <p v-else class="mb-0">{{ savedBounce.head ? $t('fees.heads.bounceIs', { amount: formatInr(savedBounce.charge), head: headName(savedBounce.head) }) : $t('fees.heads.bounceNone') }}</p>
+                            <p class="small text-body-secondary mt-2 mb-0">{{ $t('fees.heads.bounceHelp') }}</p>
+                        </div>
+                    </div>
                 </template>
                 <template #groups>
                     <p class="small text-body-secondary">{{ $t('fees.groups.intro') }}</p>
@@ -176,12 +194,14 @@ import EmptyState from '@/components/feedback/EmptyState.vue';
 import ErrorState from '@/components/feedback/ErrorState.vue';
 import LoadingState from '@/components/feedback/LoadingState.vue';
 import FormErrors from '@/components/form/FormErrors.vue';
+import InrField from '@/components/form/InrField.vue';
 import SelectField from '@/components/form/SelectField.vue';
 import TextField from '@/components/form/TextField.vue';
 import AppDrawer from '@/components/layout/AppDrawer.vue';
 import AppTabs from '@/components/layout/AppTabs.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import { useSessionStore } from '@/stores/session';
+import { formatInr } from '@/utils/format';
 import { notifyError, notifySuccess } from '@/utils/notify';
 
 function fieldErrors(error, fallback) {
@@ -199,9 +219,9 @@ const GST_RATES = ['0', '5', '12', '18'];
  */
 export default {
     name: 'FeeHeadsPage',
-    components: { AppDrawer, AppTabs, EmptyState, ErrorState, FormErrors, LoadingState, PageHeader, SelectField, TextField },
+    components: { AppDrawer, AppTabs, EmptyState, ErrorState, FormErrors, InrField, LoadingState, PageHeader, SelectField, TextField },
     data() {
-        return { tab: 'heads', heads: [], groups: [], order: 'due_date', savedOrder: 'due_date', meta: null, loading: true, error: null, busy: false, errors: {}, headForm: null, groupForm: null, usualForm: null };
+        return { tab: 'heads', heads: [], groups: [], order: 'due_date', savedOrder: 'due_date', bounce: { head: '', charge: null }, savedBounce: { head: '', charge: null }, meta: null, loading: true, error: null, busy: false, errors: {}, headForm: null, groupForm: null, usualForm: null };
     },
     computed: {
         canManage() {
@@ -224,6 +244,10 @@ export default {
         },
         groupOptions() {
             return this.groups.filter((g) => !g.archived || g.id === this.headForm?.group).map((g) => ({ value: g.id, label: g.name }));
+        },
+        bounceHeadOptions() {
+            const heads = this.heads.filter((h) => !h.archived && (h.kind === 'fine' || h.kind === 'charge'));
+            return [{ value: '', label: this.$t('fees.heads.bounceNoCharge') }, ...heads.map((h) => ({ value: h.id, label: h.name }))];
         },
         orderOptions() {
             return ['due_date', 'priority'].map((o) => ({ value: o, label: this.$t(`fees.heads.orders.${o}`) }));
@@ -265,14 +289,26 @@ export default {
             this.heads = answer.data.heads;
             this.groups = answer.data.groups;
             this.order = this.savedOrder = answer.data.allocation_order;
+            this.savedBounce = { head: answer.data.bounce_fee_head || '', charge: answer.data.bounce_charge };
+            this.bounce = { ...this.savedBounce };
             this.meta = answer.meta;
         },
-        async saveOrder() {
+        formatInr,
+        headName(id) {
+            return this.heads.find((h) => h.id === id)?.name || '';
+        },
+        saveOrder() {
+            return this.saveSettings({ allocation_order: this.order, bounce_fee_head: this.savedBounce.head || null, bounce_charge: this.savedBounce.head ? this.savedBounce.charge : null }, 'fees.heads.orderSaved');
+        },
+        saveBounce() {
+            return this.saveSettings({ allocation_order: this.savedOrder, bounce_fee_head: this.bounce.head || null, bounce_charge: this.bounce.head ? this.bounce.charge : null }, 'fees.heads.bounceSaved');
+        },
+        async saveSettings(body, saved) {
             this.busy = true;
             this.errors = {};
             try {
-                this.show(await saveFeeSettings({ allocation_order: this.order }));
-                notifySuccess(this.$t('fees.heads.orderSaved'));
+                this.show(await saveFeeSettings(body));
+                notifySuccess(this.$t(saved));
             } catch (error) {
                 this.errors = fieldErrors(error, this.$t('errors.generic'));
             } finally {

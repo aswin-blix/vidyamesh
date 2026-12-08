@@ -28,6 +28,7 @@ final class UsualFeeHeads
             'activity' => $head('Activity Fee', 'Activities', FeeHeadKind::Recurring, '4190', 60, optional: true),
             'transport' => $head('Transport Fee', 'Transport', FeeHeadKind::Recurring, '4130', 70, optional: true, proRated: true),
             'late_fee' => $head('Late Fee', 'Fines', FeeHeadKind::Fine, '4210', 90),
+            'cheque_bounce' => $head('Cheque Bounce Charge', 'Fines', FeeHeadKind::Fine, '4310', 95),
         ];
     }
 }

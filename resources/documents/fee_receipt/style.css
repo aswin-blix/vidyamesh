@@ -16,3 +16,4 @@ table.lines .amount { text-align: right; white-space: nowrap; }
 .signs .stamp img { display: block; margin: 0 auto 1mm; }
 .foot { display: flex; align-items: center; gap: 3mm; margin-top: 3mm; font-size: 7.5pt; color: #444; }
 .code { font-family: monospace; letter-spacing: 1px; }
+.note { font-size: 8pt; font-style: italic; }

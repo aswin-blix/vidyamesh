@@ -216,7 +216,8 @@
                                 </td>
                                 <td class="text-end text-nowrap fw-semibold">
                                     <s v-if="p.cancelled_on">{{ formatInr(p.amount) }}</s><template v-else>{{ formatInr(p.amount) }}</template>
-                                    <span v-if="p.cancelled_on" class="d-block small fw-normal">{{ $t('fees.students.receiptCancelledOn', { date: formatDate(p.cancelled_on) }) }}</span>
+                                    <span v-if="p.cancelled_on" class="d-block small fw-normal">{{ $t(p.bounced ? 'fees.students.chequeBouncedOn' : 'fees.students.receiptCancelledOn', { date: formatDate(p.cancelled_on) }) }}</span>
+                                    <span v-else-if="p.cheque_status === 'received' || p.cheque_status === 'deposited'" class="d-block small fw-normal text-body-secondary">{{ $t('fees.students.chequeNotCleared') }}</span>
                                 </td>
                             </tr>
                         </tbody>

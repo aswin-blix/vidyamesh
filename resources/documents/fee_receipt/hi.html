@@ -26,7 +26,8 @@
     <tfoot><tr>{% if students|length > 1 %}<td></td>{% endif %}<th>कुल</th><th class="amount">{{ receipt.amount|inr }}</th></tr></tfoot>
 </table>
 <p class="words">राशि शब्दों में: {{ receipt.amount|words }}</p>
-<p>भुगतान का तरीका: {{ receipt.mode }}{% if receipt.reference %} · संदर्भ {{ receipt.reference }}{% endif %}{% if receipt.bank %} · खाते में {{ receipt.bank }}{% endif %}</p>
+<p>भुगतान का तरीका: {{ receipt.mode }}{% if receipt.reference %} · संदर्भ {{ receipt.reference }}{% endif %}{% if receipt.bank %} · खाते में {{ receipt.bank }}{% endif %}{% if receipt.cheque_date %} · {% if receipt.cheque_bank %}{{ receipt.cheque_bank }}, {% endif %}दिनांक {{ receipt.cheque_date|date }}{% endif %}</p>
+{% if receipt.cheque_date %}<p class="note">चेक या ड्राफ्ट से भुगतान, राशि प्राप्त होने के अधीन है।</p>{% endif %}
 {% if receipt.remarks %}<p>टिप्पणी: {{ receipt.remarks }}</p>{% endif %}
 
 <div class="signs">

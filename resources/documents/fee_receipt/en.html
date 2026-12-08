@@ -26,7 +26,8 @@
     <tfoot><tr>{% if students|length > 1 %}<td></td>{% endif %}<th>Total</th><th class="amount">{{ receipt.amount|inr }}</th></tr></tfoot>
 </table>
 <p class="words">Amount in words: {{ receipt.amount|words }}</p>
-<p>Paid by: {{ receipt.mode }}{% if receipt.reference %} · Ref. {{ receipt.reference }}{% endif %}{% if receipt.bank %} · into {{ receipt.bank }}{% endif %}</p>
+<p>Paid by: {{ receipt.mode }}{% if receipt.reference %} · Ref. {{ receipt.reference }}{% endif %}{% if receipt.bank %} · into {{ receipt.bank }}{% endif %}{% if receipt.cheque_date %} · {% if receipt.cheque_bank %}{{ receipt.cheque_bank }}, {% endif %}dated {{ receipt.cheque_date|date }}{% endif %}</p>
+{% if receipt.cheque_date %}<p class="note">Payment by cheque or draft is subject to realisation.</p>{% endif %}
 {% if receipt.remarks %}<p>Remarks: {{ receipt.remarks }}</p>{% endif %}
 
 <div class="signs">

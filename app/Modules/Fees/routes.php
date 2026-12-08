@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Fees\Http\Controllers\ChequeController;
 use App\Modules\Fees\Http\Controllers\ConcessionController;
 use App\Modules\Fees\Http\Controllers\CounterController;
 use App\Modules\Fees\Http\Controllers\FeeHeadController;
@@ -89,4 +90,12 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->prefix('fees')->name('f
     // Cancelling a receipt is asked and approved (decision 121); a receipt can be sent to the family again.
     Route::post('/receipts/{receipt}/cancellation', [ReceiptController::class, 'cancel'])->middleware('can:fees.receipt.cancel')->name('receipts.cancel');
     Route::post('/receipts/{receipt}/send', [ReceiptController::class, 'send'])->middleware('throttle:20,1')->name('receipts.send');
+
+    // The cheque register (decision 122): every cheque with fees.cheque.view, one's own sessions' with fees.payment.collect.
+    Route::get('/cheques', [ChequeController::class, 'index'])->name('cheques');
+    Route::middleware('can:fees.cheque.manage')->group(function () {
+        Route::post('/cheques/deposit', [ChequeController::class, 'deposit'])->name('cheques.deposit');
+        Route::post('/cheques/{cheque}/clear', [ChequeController::class, 'clear'])->name('cheques.clear');
+        Route::post('/cheques/{cheque}/bounce', [ChequeController::class, 'bounce'])->name('cheques.bounce');
+    });
 });

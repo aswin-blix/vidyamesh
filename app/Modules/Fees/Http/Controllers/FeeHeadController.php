@@ -19,6 +19,7 @@ use App\Modules\Fees\Support\UsualFeeHeads;
 use App\Modules\SchoolSetup\Models\BankAccount;
 use App\Modules\SchoolSetup\Models\LegalEntity;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Fees → Fee heads (decision 111): the school's fee groups and heads, with the entities, bank
@@ -52,6 +53,9 @@ class FeeHeadController
                 ])->all(),
                 // How payments settle dues (decision 118).
                 'allocation_order' => FeeSettings::current()->allocation_order->value,
+                // What a bounced cheque costs the family (decision 122).
+                'bounce_fee_head' => FeeSettings::current()->bounceHead?->ulid,
+                'bounce_charge' => FeeSettings::current()->bounce_charge,
             ],
             'meta' => [
                 'kinds' => array_map(fn (FeeHeadKind $k) => $k->value, FeeHeadKind::cases()),
@@ -176,7 +180,18 @@ class FeeHeadController
     public function saveSettings(SaveFeeSettingsRequest $request): JsonResponse
     {
         $settings = FeeSettings::query()->first() ?? new FeeSettings;
-        $settings->fill(['allocation_order' => AllocationOrder::from((string) $request->validated('allocation_order')), 'updated_by' => $request->user()?->id])->save();
+        $head = $request->validated('bounce_fee_head');
+        $bounceHead = empty($head) ? null : FeeHead::query()->active()->where('ulid', $head)
+            ->whereIn('kind', [FeeHeadKind::Fine->value, FeeHeadKind::Charge->value])->first();
+        if (! empty($head) && $bounceHead === null) {
+            throw ValidationException::withMessages(['bounce_fee_head' => __('fees.cheque.bounce_head_kind')]);
+        }
+        $settings->fill([
+            'allocation_order' => AllocationOrder::from((string) $request->validated('allocation_order')),
+            'bounce_fee_head_id' => $bounceHead?->id,
+            'bounce_charge' => $bounceHead === null ? null : (string) $request->validated('bounce_charge'),
+            'updated_by' => $request->user()?->id,
+        ])->save();
 
         return $this->index();
     }

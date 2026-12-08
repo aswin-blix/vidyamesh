@@ -247,3 +247,23 @@ export async function cancelReceipt(receipt, reason) {
 export async function sendReceipt(receipt) {
     return (await client.post(`/fees/receipts/${receipt}/send`)).data;
 }
+
+/** The cheque register (decision 122): `status` open (in hand or in the bank), cleared, bounced or returned; the last three between two days. `{ data, meta }`. */
+export async function fetchCheques(params) {
+    return (await client.get('/fees/cheques', { params })).data;
+}
+
+/** Deposits cheques in hand into one bank account on a day: `{ cheques, bank_account, date }`; answers `{ deposited }`. */
+export async function depositCheques(body) {
+    return (await client.post('/fees/cheques/deposit', body)).data;
+}
+
+/** Records a deposited cheque as cleared on a day. Answers the cheque. */
+export async function clearCheque(cheque, date) {
+    return (await client.post(`/fees/cheques/${cheque}/clear`, { date })).data;
+}
+
+/** Records a deposited cheque as bounced: `{ date, reason, charge }` (charge empty for the school's, "0" for none). Answers the cheque. */
+export async function bounceCheque(cheque, body) {
+    return (await client.post(`/fees/cheques/${cheque}/bounce`, body)).data;
+}

@@ -97,6 +97,8 @@ return [
     'fees.allocation.override' => 'Choose which dues a payment settles',
     'fees.receipt.view' => 'See every receipt and its PDF',
     'fees.receipt.cancel' => 'Ask to cancel a receipt (the Accountant approves)',
+    'fees.cheque.view' => 'See every cheque in the register',
+    'fees.cheque.manage' => 'Deposit cheques, and record them cleared or bounced',
     'accounting.period.lock' => 'Ask to lock a month of the books (the Principal approves)',
     'students.own.view' => 'See the students they teach: their class teacher sections, the sections they teach a subject in, and their batches',
     'guardians.own.view' => 'See the guardians of the sections they are class teacher of',

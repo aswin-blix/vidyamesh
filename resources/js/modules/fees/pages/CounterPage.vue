@@ -124,7 +124,15 @@
                                         <div class="col-sm-6">
                                             <TextField v-model="forms[e.id].reference" :label="$t('fees.counter.reference')" :error="forms[e.id].errors.reference" :maxlength="40" />
                                         </div>
-                                        <div class="col-sm-6">
+                                        <template v-if="isCheque(forms[e.id].mode)">
+                                            <div class="col-sm-6">
+                                                <TextField v-model="forms[e.id].cheque_bank" :label="$t('fees.counter.chequeBank')" :error="forms[e.id].errors.cheque_bank" :maxlength="100" required />
+                                            </div>
+                                            <div class="col-sm-6">
+                                                <DateField v-model="forms[e.id].cheque_date" :label="$t('fees.counter.chequeDate')" :hint="$t('fees.counter.chequeDateHint')" :error="forms[e.id].errors.cheque_date" required />
+                                            </div>
+                                        </template>
+                                        <div v-else class="col-sm-6">
                                             <SelectField v-model="forms[e.id].bank_account" :label="$t('fees.counter.bank')" :options="e.bank_accounts.map((b) => ({ value: b.id, label: b.label }))" :placeholder="$t('fees.counter.bankNone')" :hint="$t('fees.counter.bankHint')" :error="forms[e.id].errors.bank_account" />
                                         </div>
                                     </template>
@@ -160,13 +168,14 @@ import { collectPayment, fetchCounter, fetchCounterFamily, findCounterStudents, 
 import EmptyState from '@/components/feedback/EmptyState.vue';
 import ErrorState from '@/components/feedback/ErrorState.vue';
 import LoadingState from '@/components/feedback/LoadingState.vue';
+import DateField from '@/components/form/DateField.vue';
 import FormErrors from '@/components/form/FormErrors.vue';
 import InrField from '@/components/form/InrField.vue';
 import SelectField from '@/components/form/SelectField.vue';
 import TextField from '@/components/form/TextField.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import { useSessionStore } from '@/stores/session';
-import { formatDate, formatDateTime, formatInr } from '@/utils/format';
+import { formatDate, formatDateTime, formatInr, todayIso } from '@/utils/format';
 import { notifyError, notifySuccess } from '@/utils/notify';
 
 const MODES = ['cash', 'upi_qr', 'cheque', 'dd', 'neft', 'pos', 'challan'];
@@ -190,7 +199,7 @@ function newKey() {
  */
 export default {
     name: 'CounterPage',
-    components: { EmptyState, ErrorState, FormErrors, InrField, LoadingState, PageHeader, SelectField, TextField },
+    components: { DateField, EmptyState, ErrorState, FormErrors, InrField, LoadingState, PageHeader, SelectField, TextField },
     data() {
         return {
             session: null, canChoose: false, loading: true, error: null, busy: false, errors: {}, openingCash: null,
@@ -281,10 +290,13 @@ export default {
             this.forms = Object.fromEntries(family.entities.map((e) => [e.id, {
                 students: [...new Set(e.dues.map((d) => d.student).filter(Boolean))],
                 amount: e.due_now === '0.00' ? null : e.due_now,
-                mode: 'cash', reference: '', bank_account: '', payer: family.payers.length === 1 ? family.payers[0].id : '',
+                mode: 'cash', reference: '', bank_account: '', cheque_bank: '', cheque_date: todayIso(), payer: family.payers.length === 1 ? family.payers[0].id : '',
                 remarks: '', language, choose: false, allocate: {}, errors: {}, key: newKey(),
             }]));
             this.family = family;
+        },
+        isCheque(mode) {
+            return mode === 'cheque' || mode === 'dd';
         },
         childName(id) {
             return this.family.children.find((c) => c.id === id)?.name || '';
@@ -299,8 +311,10 @@ export default {
             try {
                 const { data } = await collectPayment({
                     students: form.students, entity: entity.id, amount: form.amount, mode: form.mode,
-                    bank_account: form.mode === 'cash' ? null : form.bank_account || null,
+                    bank_account: form.mode === 'cash' || this.isCheque(form.mode) ? null : form.bank_account || null,
                     reference: form.mode === 'cash' ? null : form.reference || null,
+                    cheque_bank: this.isCheque(form.mode) ? form.cheque_bank || null : null,
+                    cheque_date: this.isCheque(form.mode) ? form.cheque_date || null : null,
                     payer: form.payer || null, remarks: form.remarks || null, allocate: allocate && allocate.length ? allocate : null,
                     key: form.key, language: form.language,
                 });

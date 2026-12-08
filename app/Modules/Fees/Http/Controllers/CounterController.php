@@ -14,6 +14,7 @@ use App\Modules\Fees\Models\Payment;
 use App\Modules\Fees\Models\Receipt;
 use App\Modules\Fees\Payments\Advances;
 use App\Modules\Fees\Payments\Allocation;
+use App\Modules\Fees\Payments\ChequeDetails;
 use App\Modules\Fees\Support\FeeDay;
 use App\Modules\Guardians\Models\Guardian;
 use App\Modules\Guardians\Models\GuardianLink;
@@ -23,6 +24,7 @@ use App\Modules\Students\Enums\EnrollmentStatus;
 use App\Modules\Students\Models\Student;
 use App\Modules\Students\Models\StudentEnrollment;
 use Brick\Math\BigDecimal;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -127,7 +129,7 @@ class CounterController
 
     public function collect(CollectPaymentRequest $request): JsonResponse
     {
-        /** @var array{students: list<string>, entity: string, amount: string, mode: string, bank_account?: ?string, reference?: ?string, payer?: ?string, remarks?: ?string, allocate?: ?list<array{due: string, amount: string}>, key: string, language?: ?string} $input */
+        /** @var array{students: list<string>, entity: string, amount: string, mode: string, bank_account?: ?string, reference?: ?string, cheque_bank?: ?string, cheque_date?: ?string, payer?: ?string, remarks?: ?string, allocate?: ?list<array{due: string, amount: string}>, key: string, language?: ?string} $input */
         $input = $request->validated();
         if (! empty($input['allocate']) && ! $request->user()?->can('fees.allocation.override')) {
             throw ValidationException::withMessages(['allocate' => __('fees.counter.override_needed')]);
@@ -145,6 +147,8 @@ class CounterController
             array_map(fn (string $id) => $students[$id], $input['students']), $entity, $input['amount'], $mode, $input['key'],
             $bank, empty($input['reference']) ? null : trim($input['reference']), $payer, $input['remarks'] ?? null,
             empty($input['allocate']) ? null : $input['allocate'], $input['language'] ?? 'en',
+            $mode->isCheque() ? new ChequeDetails(trim((string) ($input['cheque_bank'] ?? '')) ?: null,
+                empty($input['cheque_date']) ? FeeDay::today() : CarbonImmutable::parse($input['cheque_date'])) : null,
         );
 
         return response()->json(['data' => ReceiptController::receipt($receipt->load(['payment.legalEntity', 'payment.allocations.demand.student', 'student', 'cancellations']))], 201);

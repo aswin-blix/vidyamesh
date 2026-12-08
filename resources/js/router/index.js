@@ -172,6 +172,13 @@ const appRoutes = [
         meta: { title: 'nav.feeReceipts', parent: 'home', nav: { icon: 'file', order: 36 }, permission: ['fees.receipt.view', 'fees.payment.collect'], feature: 'fees' },
     },
     {
+        // The cheque register (decision 122).
+        path: 'fees/cheques',
+        name: 'fee-cheques',
+        component: () => import('@/modules/fees/pages/ChequesPage.vue'),
+        meta: { title: 'nav.feeCheques', parent: 'home', nav: { icon: 'wallet', order: 37 }, permission: ['fees.cheque.view', 'fees.payment.collect'], feature: 'fees' },
+    },
+    {
         // Guardians (decision 94): the school's guardians and each one's family view.
         path: 'guardians',
         name: 'guardians',

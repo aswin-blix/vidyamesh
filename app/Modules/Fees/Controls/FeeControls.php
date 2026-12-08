@@ -8,7 +8,7 @@ use App\Modules\Books\Models\JournalLine;
 use App\Modules\Fees\Enums\AdvanceEntryKind;
 use App\Modules\Fees\Enums\DemandStatus;
 use App\Modules\Fees\Enums\FeeHeadKind;
-use App\Modules\Fees\Enums\PaymentMode;
+use App\Modules\Fees\Models\Cheque;
 use App\Modules\Fees\Models\DemandAdjustment;
 use App\Modules\Fees\Models\FeeDemand;
 use App\Modules\Fees\Models\FeeHead;
@@ -40,7 +40,8 @@ use Illuminate\Support\Facades\Log;
  * - Fees Received in Advance, a student at a time (accrual): money put in the books on dues not yet accrued.
  * - Advance Fees from Students, a student at a time: advance credits less debits put in the books.
  * - Caution Deposits: deposit dues put in the books (accrual), or money put in the books on them (cash).
- * - Cheques in Hand: cheques and drafts put in the books (none are cleared until the counter, M4).
+ * - Cheques in Hand: cheques and drafts put in the books, less those cleared since (decision 122);
+ *   a bounced one is taken back with its payment.
  * - Money received: what payments put in the books, against the payments recorded in the books.
  * - Each due's paid and taken-off amounts against its allocations and adjustments.
  *
@@ -156,12 +157,12 @@ final class FeeControls
             $add('advance_from_students', $e->student_id, $e->kind === AdvanceEntryKind::Credit ? BigDecimal::of($e->amount) : BigDecimal::of($e->amount)->negated());
         }
         // A cancelled receipt's payment and its reversal net to nothing in the books (decision 121).
-        $payments = Payment::query()->where('legal_entity_id', $entity->id)->where('in_books', true)->doesntHave('reversal')->get(['amount', 'mode']);
+        $payments = Payment::query()->where('legal_entity_id', $entity->id)->where('in_books', true)->doesntHave('reversal')->with('cheque')->get(['id', 'amount', 'mode']);
         $money = self::sum($payments->pluck('amount'));
-        $cheques = self::sum($payments->filter(fn (Payment $p) => in_array($p->mode, [PaymentMode::Cheque, PaymentMode::Dd], true))->pluck('amount'));
+        $cheques = self::sum($payments->filter(fn (Payment $p) => $p->mode->isCheque() && $p->cheque?->status !== Cheque::CLEARED)->pluck('amount'));
 
         // What the books say, from the entries Fees posted for this school.
-        $sources = [(new FeeDemand)->getMorphClass(), (new DemandAdjustment)->getMorphClass(), (new Payment)->getMorphClass(), (new StudentAdvanceEntry)->getMorphClass()];
+        $sources = [(new FeeDemand)->getMorphClass(), (new DemandAdjustment)->getMorphClass(), (new Payment)->getMorphClass(), (new StudentAdvanceEntry)->getMorphClass(), (new Cheque)->getMorphClass()];
         $entries = JournalEntry::query()->where('legal_entity_id', $entity->id)->where('school_id', $this->tenancy->require()->schoolId)
             ->whereIn('source_type', $sources)->pluck('source_type', 'id');
         // A reversing entry (a cancelled receipt, decision 121) gives money back: its credits count against what was received.

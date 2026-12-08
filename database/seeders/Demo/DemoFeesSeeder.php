@@ -13,17 +13,22 @@ use App\Modules\Fees\Actions\SaveFeeOption;
 use App\Modules\Fees\Actions\SaveFeeStructure;
 use App\Modules\Fees\Actions\SaveLateFeeRule;
 use App\Modules\Fees\Actions\StructureInstallments;
+use App\Modules\Fees\Counter\Cheques;
 use App\Modules\Fees\Counter\Receipts;
+use App\Modules\Fees\Enums\AllocationOrder;
 use App\Modules\Fees\Enums\DemandStatus;
 use App\Modules\Fees\Enums\InstallmentSchedule;
 use App\Modules\Fees\Enums\PaymentMode;
+use App\Modules\Fees\Models\Cheque;
 use App\Modules\Fees\Models\ConcessionType;
 use App\Modules\Fees\Models\FeeDemand;
 use App\Modules\Fees\Models\FeeHead;
+use App\Modules\Fees\Models\FeeSettings;
 use App\Modules\Fees\Models\FeeStructure;
 use App\Modules\Fees\Models\LateFeeRule;
 use App\Modules\Fees\Models\Payment;
 use App\Modules\Fees\Models\StudentFeeOption;
+use App\Modules\Fees\Payments\ChequeDetails;
 use App\Modules\Fees\Payments\PaymentRequest;
 use App\Modules\Fees\Payments\Payments;
 use App\Modules\Fees\Support\FeeDay;
@@ -70,6 +75,9 @@ class DemoFeesSeeder extends Seeder
         ['Classes 9 and 10', ['9', '10'], 'all', [['Tuition Fee', '56000', 'terms'], ['Examination Fee', '2400', 'terms'], ['Computer Fee', '3600', 'terms']]],
         ['Classes 11 and 12', ['11', '12'], 'all', [['Tuition Fee', '65000', 'terms'], ['Examination Fee', '2400', 'terms'], ['Computer Fee', '4200', 'terms']]],
     ];
+
+    /** Banks the families' cheques are drawn on. */
+    private const BANKS = ['Indian Bank', 'Canara Bank', 'HDFC Bank', 'Indian Overseas Bank', 'ICICI Bank'];
 
     public function run(Tenancy $tenancy): void
     {
@@ -123,6 +131,8 @@ class DemoFeesSeeder extends Seeder
         $tenancy->run($asAccountant, fn () => $this->payments());
         // Their receipts, numbered in the order they were paid (decision 120), and a cashier for the counter.
         $tenancy->run($asAccountant, fn () => $this->receipts());
+        // A ₹500 bounce charge, and the cheques taken more than a week ago deposited and cleared (decision 122).
+        $tenancy->run($asAccountant, fn () => $this->cheques());
         $this->cashier($trust, $chennai);
     }
 
@@ -203,6 +213,7 @@ class DemoFeesSeeder extends Seeder
                         default => null,
                     },
                     payer: $guardianId === null ? null : $guardians[$guardianId],
+                    cheque: $mode->isCheque() ? new ChequeDetails(self::BANKS[$i % count(self::BANKS)], CarbonImmutable::parse($date)->addDays($i % 6)->min($today)) : null,
                 ));
             }
         }
@@ -214,6 +225,39 @@ class DemoFeesSeeder extends Seeder
         $receipts = app(Receipts::class);
         foreach (Payment::query()->doesntHave('receipt')->orderBy('received_on')->orderBy('id')->get() as $payment) {
             DB::connection('tenant')->transaction(fn () => $receipts->issue($payment));
+        }
+    }
+
+    /**
+     * The trust charges ₹500 when a cheque bounces (the usual "Cheque Bounce Charge" fine head,
+     * added to a database loaded before it existed). Cheques received more than a week ago were
+     * deposited into the State Bank account the next day and cleared two days later; the rest are
+     * still in hand, for the Accountant to deposit.
+     */
+    private function cheques(): void
+    {
+        $entity = LegalEntity::query()->where('name', 'Sri Vidya Educational Trust')->firstOrFail();
+        $sbi = BankAccount::query()->where('legal_entity_id', $entity->id)->where('bank_name', 'like', 'State Bank%')->firstOrFail();
+        $head = FeeHead::query()->where('name', 'Cheque Bounce Charge')->first();
+        if ($head === null) {
+            app(AddUsualFeeHeads::class)->add($entity->ulid, $sbi->ulid, ['cheque_bounce']);
+            $head = FeeHead::query()->where('name', 'Cheque Bounce Charge')->firstOrFail();
+        }
+        $settings = FeeSettings::query()->first() ?? new FeeSettings(['allocation_order' => AllocationOrder::DueDate]);
+        if ($settings->bounce_fee_head_id === null) {
+            $settings->fill(['bounce_fee_head_id' => $head->id, 'bounce_charge' => '500.00'])->save();
+        }
+
+        $today = FeeDay::today();
+        $cheques = app(Cheques::class);
+        $old = Cheque::query()->with('payment')->where('status', Cheque::RECEIVED)
+            ->whereHas('payment', fn ($q) => $q->where('received_on', '<', $today->subDays(7)->toDateString()))->get();
+        foreach ($old->groupBy(fn (Cheque $c) => $c->payment->received_on->toDateString()) as $day => $group) {
+            $on = CarbonImmutable::parse($day)->addDay();
+            DB::connection('tenant')->transaction(fn () => $cheques->deposit($group, $sbi, $on));
+            foreach ($group as $cheque) {
+                DB::connection('tenant')->transaction(fn () => $cheques->clear($cheque, $on->addDays(2)));
+            }
         }
     }
 

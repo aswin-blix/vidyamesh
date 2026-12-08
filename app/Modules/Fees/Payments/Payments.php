@@ -8,6 +8,7 @@ use App\Modules\Books\Contracts\Postings;
 use App\Modules\Fees\Demands\Demands;
 use App\Modules\Fees\Enums\AdvanceEntryKind;
 use App\Modules\Fees\Enums\DemandStatus;
+use App\Modules\Fees\Models\Cheque;
 use App\Modules\Fees\Models\FeeDemand;
 use App\Modules\Fees\Models\FeeSettings;
 use App\Modules\Fees\Models\Payment;
@@ -28,7 +29,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Money received against a student's (or a family's) dues (decision 118; document 10, Section
- * 3.5): the only writer of `payments` and `payment_allocations` from a payment. In one
+ * 3.5): the only writer of `payments` and `payment_allocations` from a payment, and of a cheque's
+ * first line in the register (decision 122). In one
  * transaction, holding the students' rows: their advance balance is first applied to what has
  * fallen due; the payment settles dues in the school's order (or as chosen); what is left over is
  * a credit to the first student's advance balance; and the money goes into the books, one entry a
@@ -88,6 +90,12 @@ final class Payments
             'remarks' => $request->remarks, 'in_books' => $inBooks, 'collected_by' => $this->tenancy->require()->userId,
             'cashier_session_id' => $request->cashierSessionId,
         ]);
+        if ($request->mode->isCheque()) {
+            Cheque::query()->create([
+                'payment_id' => $payment->id, 'bank_name' => $request->cheque?->bankName,
+                'cheque_date' => ($request->cheque->chequeDate ?? $request->receivedOn)->toDateString(), 'status' => Cheque::RECEIVED,
+            ]);
+        }
 
         $lines = [];
         $left = $amount;
@@ -195,6 +203,11 @@ final class Payments
         }
         if ($request->reference === null && $request->mode->value !== 'cash') {
             throw ValidationException::withMessages(['reference' => __('fees.payment_reference_needed')]);
+        }
+        $dated = $request->cheque?->chequeDate;
+        if ($dated !== null && $request->mode->isCheque()
+            && ($dated->gt($request->receivedOn->addDays(90)) || $dated->lt($request->receivedOn->subMonthsNoOverflow(3)))) {
+            throw ValidationException::withMessages(['cheque_date' => __('fees.cheque_date_window')]);
         }
         $ids = array_map(fn (Student $s) => $s->id, $request->students);
         if ($ids === [] || count(array_unique($ids)) !== count($ids)) {

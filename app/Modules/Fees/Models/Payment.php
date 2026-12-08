@@ -47,6 +47,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property-read Collection<int, StudentAdvanceEntry> $advanceEntries
  * @property-read ?Receipt $receipt
  * @property-read ?PaymentReversal $reversal
+ * @property-read ?Cheque $cheque
  * @property-read ?CashierSession $cashierSession
  */
 class Payment extends Model implements TenantOwnedModel
@@ -106,13 +107,23 @@ class Payment extends Model implements TenantOwnedModel
     }
 
     /**
-     * Set when its receipt was cancelled and the money taken back (decision 121).
+     * Set when its receipt was cancelled or its cheque bounced, and the money taken back (decisions 121 and 122).
      *
      * @return HasOne<PaymentReversal, $this>
      */
     public function reversal(): HasOne
     {
         return $this->hasOne(PaymentReversal::class);
+    }
+
+    /**
+     * The payment's place in the cheque register, when it was by cheque or draft (decision 122).
+     *
+     * @return HasOne<Cheque, $this>
+     */
+    public function cheque(): HasOne
+    {
+        return $this->hasOne(Cheque::class);
     }
 
     /** @return BelongsTo<CashierSession, $this> */

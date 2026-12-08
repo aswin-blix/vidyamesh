@@ -39,4 +39,10 @@ return [
     'fees.allocation.override' => ['levels' => ['school'], 'sensitive' => true, 'impersonation' => false],
     'fees.receipt.view' => ['levels' => ['school']],
     'fees.receipt.cancel' => ['levels' => ['school'], 'impersonation' => false],
+    // The cheque register (decision 122). Document 08, "Cheques, day-end closing" (Accountant VEA,
+    // Cashier VC ses): every cheque is seen by those who see every receipt; a Cashier sees the
+    // cheques of their own sessions with fees.payment.collect. Depositing, clearing and bouncing
+    // are the Accountant's, never on someone's behalf.
+    'fees.cheque.view' => ['levels' => ['school']],
+    'fees.cheque.manage' => ['levels' => ['school'], 'impersonation' => false],
 ];

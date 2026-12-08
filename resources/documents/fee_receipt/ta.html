@@ -26,7 +26,8 @@
     <tfoot><tr>{% if students|length > 1 %}<td></td>{% endif %}<th>மொத்தம்</th><th class="amount">{{ receipt.amount|inr }}</th></tr></tfoot>
 </table>
 <p class="words">தொகை எழுத்தில்: {{ receipt.amount|words }}</p>
-<p>செலுத்திய முறை: {{ receipt.mode }}{% if receipt.reference %} · குறிப்பு {{ receipt.reference }}{% endif %}{% if receipt.bank %} · வங்கி {{ receipt.bank }}{% endif %}</p>
+<p>செலுத்திய முறை: {{ receipt.mode }}{% if receipt.reference %} · குறிப்பு {{ receipt.reference }}{% endif %}{% if receipt.bank %} · வங்கி {{ receipt.bank }}{% endif %}{% if receipt.cheque_date %} · {% if receipt.cheque_bank %}{{ receipt.cheque_bank }}, {% endif %}தேதி {{ receipt.cheque_date|date }}{% endif %}</p>
+{% if receipt.cheque_date %}<p class="note">காசோலை அல்லது வரைவோலை மூலம் செலுத்தியது பணமாக்கப்படுவதற்கு உட்பட்டது.</p>{% endif %}
 {% if receipt.remarks %}<p>குறிப்புகள்: {{ receipt.remarks }}</p>{% endif %}
 
 <div class="signs">

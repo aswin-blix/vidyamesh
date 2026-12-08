@@ -16,7 +16,8 @@ use Carbon\CarbonImmutable;
  * dues that have fallen due by `receivedOn` in the school's order. `idempotencyKey`: the same key
  * again answers the payment already recorded, so a second submit or a retried webhook records
  * nothing twice. `cashierSessionId`: the counter session it was taken in (decision 120), which
- * must be open; none for online payments and the demo's.
+ * must be open; none for online payments and the demo's. `cheque`: the bank and the date on a
+ * cheque or draft (decision 122); without it, the day received and no bank.
  */
 final readonly class PaymentRequest
 {
@@ -37,5 +38,6 @@ final readonly class PaymentRequest
         public ?string $remarks = null,
         public ?array $allocate = null,
         public ?int $cashierSessionId = null,
+        public ?ChequeDetails $cheque = null,
     ) {}
 }

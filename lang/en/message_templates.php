@@ -36,6 +36,11 @@ return [
             'sms' => ['body' => '{{ entity }}: received {{ amount }} on {{ date }} for {{ students }}. Receipt {{ number }}. Check: {{ link }}'],
             'whatsapp' => ['body' => 'Dear {{ name }}, {{ entity }} has received {{ amount }} on {{ date }} towards the fees of {{ students }}. Receipt number {{ number }}. Check it here: {{ link }}'],
         ],
+        'cheque_bounced' => [
+            'email' => ['subject' => 'Cheque {{ number }} was returned unpaid', 'body' => "Dear {{ name }},\n\nThe cheque {{ number }} for {{ amount }} given to {{ entity }} was returned unpaid by the bank on {{ date }} ({{ reason }}). Its receipt is cancelled, and the fees it paid are due again.\n\nAmount now due: {{ due }}. Please pay at the school's fee counter.\n\nThank you."],
+            'sms' => ['body' => '{{ entity }}: cheque {{ number }} for {{ amount }} was returned unpaid on {{ date }} ({{ reason }}). Amount now due: {{ due }}.'],
+            'whatsapp' => ['body' => 'Dear {{ name }}, the cheque {{ number }} for {{ amount }} given to {{ entity }} was returned unpaid on {{ date }} ({{ reason }}). Its receipt is cancelled. Amount now due: {{ due }}.'],
+        ],
         'controls_failed' => [
             'in_app' => ['subject' => 'The fee records and the books differ', 'body' => 'The nightly check of {{ date }} found {{ count }} differences between the fee records and the books: {{ checks }}. Vidyamesh has been told.'],
             'email' => ['subject' => 'The fee records and the books differ', 'body' => "The nightly check of {{ date }} found {{ count }} differences between the fee records and what Fees put in the books.\n\nChecks that differ: {{ checks }}\n\nThe Vidyamesh team has been told and will look into it. Please do not correct the books by hand until they reply."],

@@ -5,6 +5,7 @@ namespace App\Modules\Fees\Counter;
 use App\Modules\Fees\Enums\PaymentMode;
 use App\Modules\Fees\Models\CashierSession;
 use App\Modules\Fees\Models\Receipt;
+use App\Modules\Fees\Payments\ChequeDetails;
 use App\Modules\Fees\Payments\PaymentRequest;
 use App\Modules\Fees\Payments\Payments;
 use App\Modules\Fees\Support\FeeDay;
@@ -61,15 +62,16 @@ final class Counter
      * @param  list<array{due: string, amount: string}>|null  $allocate
      */
     public function collect(array $students, LegalEntity $entity, string $amount, PaymentMode $mode, string $key, ?BankAccount $bank = null,
-        ?string $reference = null, ?Guardian $payer = null, ?string $remarks = null, ?array $allocate = null, string $language = 'en'): Receipt
+        ?string $reference = null, ?Guardian $payer = null, ?string $remarks = null, ?array $allocate = null, string $language = 'en', ?ChequeDetails $cheque = null): Receipt
     {
         $session = $this->openSession() ?? throw ValidationException::withMessages(['session' => __('fees.counter.no_session')]);
 
         $already = Receipt::query()->whereHas('payment', fn ($q) => $q->where('idempotency_key', $key))->exists();
-        $receipt = DB::transaction(function () use ($students, $entity, $amount, $mode, $key, $bank, $reference, $payer, $remarks, $allocate, $language, $session) {
+        $receipt = DB::transaction(function () use ($students, $entity, $amount, $mode, $key, $bank, $reference, $payer, $remarks, $allocate, $language, $session, $cheque) {
             $payment = $this->payments->receive(new PaymentRequest(
                 students: $students, entity: $entity, amount: $amount, mode: $mode, receivedOn: FeeDay::today(), idempotencyKey: $key,
                 bankAccountId: $bank?->id, reference: $reference, payer: $payer, remarks: $remarks, allocate: $allocate, cashierSessionId: $session->id,
+                cheque: $mode->isCheque() ? $cheque : null,
             ));
 
             return $this->receipts->issue($payment, $language);

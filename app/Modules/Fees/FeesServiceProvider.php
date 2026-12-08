@@ -73,6 +73,8 @@ class FeesServiceProvider extends ModuleServiceProvider
 
     public const RECEIPT_MESSAGE = 'fees.receipt_issued';
 
+    public const CHEQUE_BOUNCED_MESSAGE = 'fees.cheque_bounced';
+
     protected function declarations(): void
     {
         $this->routes(__DIR__.'/routes.php');
@@ -109,6 +111,8 @@ class FeesServiceProvider extends ModuleServiceProvider
         // message that tells the family a payment was received (decision 121).
         Approvals::define(new WorkflowDefinition(self::RECEIPT_CANCELLATION_WORKFLOW, 'fees.receipt_cancellation_workflow', ReceiptCancellationHandler::class, [new StepDefinition('accountant')]));
         MessageTemplates::define(new TemplateDefinition(self::RECEIPT_MESSAGE, MessageCategory::Transactional, ['name', 'amount', 'number', 'date', 'students', 'entity', 'link'], [Channel::Email, Channel::Sms, Channel::WhatsApp]));
+        // A bounced cheque, with what is now to be paid (decision 122).
+        MessageTemplates::define(new TemplateDefinition(self::CHEQUE_BOUNCED_MESSAGE, MessageCategory::Transactional, ['name', 'amount', 'number', 'date', 'reason', 'due', 'entity'], [Channel::Email, Channel::Sms, Channel::WhatsApp]));
 
         // Differences the nightly controls find, for the people who manage the books (decision 119).
         MessageTemplates::define(new TemplateDefinition('fees.controls_failed', MessageCategory::Service, ['count', 'date', 'checks'], [Channel::InApp, Channel::Email]));

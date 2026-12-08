@@ -10,19 +10,22 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A payment taken back when its receipt was cancelled (decision 121): its allocations reversed by
+ * A payment taken back when its receipt was cancelled (decision 121) or its cheque bounced
+ * (decision 122): its allocations reversed by
  * rows of the opposite sign, the advance it left reversed, its journal entries reversed on this
  * day. One a payment; never changed or deleted.
  *
  * @property int $id
  * @property string $ulid
  * @property int $payment_id
- * @property int $receipt_cancellation_id
+ * @property ?int $receipt_cancellation_id
+ * @property ?int $cheque_id
  * @property CarbonImmutable $reversed_on
  * @property int $created_by
  * @property CarbonImmutable $created_at
  * @property-read Payment $payment
- * @property-read ReceiptCancellation $cancellation
+ * @property-read ?ReceiptCancellation $cancellation
+ * @property-read ?Cheque $cheque
  */
 class PaymentReversal extends Model implements TenantOwnedModel
 {
@@ -48,5 +51,11 @@ class PaymentReversal extends Model implements TenantOwnedModel
     public function cancellation(): BelongsTo
     {
         return $this->belongsTo(ReceiptCancellation::class, 'receipt_cancellation_id');
+    }
+
+    /** @return BelongsTo<Cheque, $this> */
+    public function cheque(): BelongsTo
+    {
+        return $this->belongsTo(Cheque::class);
     }
 }

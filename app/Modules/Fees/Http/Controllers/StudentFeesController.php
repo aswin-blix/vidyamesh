@@ -350,7 +350,7 @@ class StudentFeesController
         $year = $enrollment->academicYear;
         $student = $enrollment->student;
         $paymentIds = $demands->flatMap(fn (FeeDemand $d) => $d->allocations->pluck('payment_id'))->filter()->unique()->values()->all();
-        $payments = Payment::query()->with(['allocations.demand.head', 'allocations.demand.student', 'advanceEntries', 'payer', 'legalEntity', 'receipt', 'reversal'])
+        $payments = Payment::query()->with(['allocations.demand.head', 'allocations.demand.student', 'advanceEntries', 'payer', 'legalEntity', 'receipt', 'reversal', 'cheque'])
             ->where(fn ($q) => $q->whereIn('id', $paymentIds)->orWhere(fn ($q) => $q->where('student_id', $student->id)
                 ->whereBetween('received_on', [$year->starts_on->toDateString(), $year->ends_on->toDateString()])))
             ->orderByDesc('received_on')->orderByDesc('id')->get();
@@ -374,6 +374,9 @@ class StudentFeesController
                 // Its receipt (decision 120); the demo's earlier payments and online ones (M5) may have none.
                 'receipt' => $p->receipt === null ? null : ['id' => $p->receipt->ulid, 'number' => $p->receipt->receipt_no, 'status' => $p->receipt->status],
                 'cancelled_on' => $p->reversal?->reversed_on->toDateString(),
+                // A cheque's place in the register (decision 122): bounced, or not yet cleared.
+                'bounced' => $p->reversal?->cheque_id !== null,
+                'cheque_status' => $p->cheque?->status,
                 'settled' => $p->allocations->whereNull('reverses_allocation_id')->map(fn (PaymentAllocation $a) => [
                     'student' => $a->demand->student->full_name, 'mine' => $a->student_id === $student->id,
                     'head' => $a->demand->head->name, 'label' => $a->demand->label, 'amount' => (string) $a->amount,
