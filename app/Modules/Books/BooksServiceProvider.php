@@ -3,10 +3,12 @@
 namespace App\Modules\Books;
 
 use App\Modules\Books\Approvals\PeriodLockHandler;
+use App\Modules\Books\Contracts\Postings;
 use App\Modules\Books\Models\Account;
 use App\Modules\Books\Models\AccountMapping;
 use App\Modules\Books\Models\FiscalPeriod;
 use App\Modules\Books\Models\FiscalYear;
+use App\Modules\Books\Posting\BookPostings;
 use App\Platform\Approvals\Approvals;
 use App\Platform\Approvals\StepDefinition;
 use App\Platform\Approvals\WorkflowDefinition;
@@ -31,5 +33,7 @@ class BooksServiceProvider extends ModuleServiceProvider
         AuditSubjects::register('fiscal_period', FiscalPeriod::class);
         AuditSubjects::register('account', Account::class);
         AuditSubjects::register('account_mapping', AccountMapping::class);
+        // How Fees and later modules post to the books (decision 115).
+        $this->contract(Postings::class, BookPostings::class, whenOff: BookPostings::class);
     }
 }

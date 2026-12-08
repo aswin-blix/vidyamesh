@@ -85,7 +85,9 @@ final class Journal
     {
         $entry->loadMissing('lines.account');
         $entity = LegalEntity::query()->findOrFail($entry->legal_entity_id);
-        $lines = $entry->lines->map(fn (JournalLine $l) => new Line($l->account, $l->credit, $l->debit, null, $l->narration))->all();
+        // The same accounts the other way round, each for the same party.
+        $lines = $entry->lines->map(fn (JournalLine $l) => new Line($l->account, $l->credit, $l->debit,
+            $l->party_type === null ? null : new SourceRef($l->party_type, (int) $l->party_id), $l->narration))->all();
 
         return $this->post($entity, $date, $entry->voucher_type, "{$entry->event_key}.reversed", $this->sourceOf($entry), $narration, array_values($lines), $entry);
     }
