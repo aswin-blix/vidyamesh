@@ -57,8 +57,8 @@ The person who requests cannot approve their own request, even if their role hol
 | Refund | Cashier, Accountant | Accountant ≤ ₹10,000; Principal above | Always |
 | Fee structure (decision 112) | Accountant | Principal | Always; approved is final, a change is a revision |
 | Concession (decision 114) | Accountant, School Admin | Principal | ₹5,000 or more off the student's year; below it, approved at once and recorded |
-| Late fee waiver | Cashier | Accountant | Above ₹500 |
-| Write-off | Accountant | Principal | Always |
+| Waiver of a fine or charge (decision 117) | Accountant (the Cashier from M4, with the counter) | Accountant | Above ₹500; at or below, approved at once |
+| Write-off (decision 117) | Accountant | Principal | Always |
 | Manual accounting voucher | Accountant | Principal or second Accountant | Above ₹25,000 |
 | Attendance edit after lock | Class Teacher | Academic Coordinator or Principal | Always |
 | Name, date of birth, category correction | School Admin | Principal | Always |
@@ -291,6 +291,10 @@ The areas built so far and the keys they registered. "Row" is the matrix row the
 | `fees.plan.manage` | school | Student fee plan, demands (C, E) | Accountant: which optional fee heads a student takes, from and until when (decision 113). Plans themselves follow the approved structures and the student's year; nobody writes them by hand |
 | `fees.concession.view` | school | Concessions (V) | Accountant, Cashier, Principal, Vice Principal, School Admin, Auditor: the year's concessions and where each stands, and a student's on their fees page (decision 114) |
 | `fees.concession.request` | school | Concessions (C, A) | Accountant, School Admin: give a student a concession, approved at once below ₹5,000 of the year or by the Principal (workflow `fees.concession`); end an approved one after a day, with a reason (decision 114) |
+| `fees.charge.create` | school | Charges to a student (C) | Accountant: charge a student by hand on a charge or fine head, and cancel such a charge while unpaid (decision 117). Other modules charge through the charge posting API under their own permissions |
+| `fees.late_fee.assess` | school | Late fee rules (C) | Accountant: charge the year's late fees now (decision 117) |
+| `fees.waiver.request` (not during support sessions) | school | Approvals: waiver (C) | Accountant: ask to waive a fine or charge, approved at once at or below ₹500, above it by another Accountant (workflow `fees.waiver`, decision 117). The Cashier gets it with the counter (M4) |
+| `fees.write_off.request` (not during support sessions) | school | Approvals: write-off (C) | Accountant: ask to write off what is left of a due as a bad debt; the Principal approves (workflow `fees.write_off`, decision 117) |
 | `students.medical.view`, `students.medical.edit` (sensitive; not during support sessions) | school | Sensitive permissions (Section 3); Infirmary and medical | Nurse, Principal: a student's medical details, encrypted; each showing is logged (decision 95) |
 | `students.sensitive_field.view` (sensitive; not during support sessions) | school | Sensitive permissions (Section 3) | Principal, School Admin: students' custom fields marked sensitive (decision 90) |
 | `guardians.profile.view` | school | Guardians | Principal, Vice Principal, School Admin, Accountant, Counselor: guardians, their children here and the family view. Class group, section and subject roles get it with staff allocation (M3); Cashier, Receptionist and the operations roles with their own modules (decision 94) |

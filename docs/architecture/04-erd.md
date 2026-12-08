@@ -311,6 +311,9 @@ erDiagram
     students ||--o{ fee_demands : owes
     fee_heads ||--o{ fee_demands : for
     fee_demands ||--o{ demand_adjustments : reduced_by
+    fee_demands ||--o{ demand_waivers : waived_by
+    student_enrollments ||--o{ fee_charges : charged
+    fee_heads ||--o{ fee_charges : on
     student_enrollments ||--o{ student_concessions : granted
     concession_types ||--o{ student_concessions : of_kind
     academic_years ||--o{ late_fee_rules : has
@@ -336,6 +339,8 @@ erDiagram
 | `student_fee_options` | S | student_enrollment_id, fee_head_id (optional heads only), starts_on, ends_on; one per student, year and head, never deleted (decision 113) |
 | `fee_demands` | S | student_id, student_enrollment_id, academic_year_id, fee_head_id, legal_entity_id, label, period_start, period_end, accrual_on, due_on, amount (> 0), adjusted_amount, paid_amount (together never above amount), source (structure, charge, late_fee, arrear, opening), source morph (one live demand per enrollment and source), status (open, part_paid, paid, waived, cancelled), accrued_at and accrual_entry_id (set once, when its accrual date comes; no entry on cash basis or before the books start), cancelled_at and cancel_reason (only while nothing is paid; then final). Starts open with nothing on it; what it is for and its amount never change; never deleted. Written only by `Demands` (decision 116) |
 | `demand_adjustments` | S (imm.) | fee_demand_id, kind (concession, waiver, write_off, reversal), amount (> 0), student_concession_id (exactly for a concession), reverses_id (exactly for a reversal: an adjustment of the same demand and amount, reversed once), reason, approval_request_id, created_by, created_at. Its journal entry is found by its source (decision 116) |
+| `fee_charges` | S (imm.) | student_enrollment_id, fee_head_id (a charge or fine head), label, amount (> 0), due_on, reason, created_by, created_at. A charge by hand; the source of its due (`source = charge`). Never changed or deleted (decision 117) |
+| `demand_waivers` | S | fee_demand_id, kind (waiver: a fine or charge; write_off: any due), amount (> 0), reason, status (waiting, approved, rejected, withdrawn; asked as waiting, decided once), requested_by, decided_at. One waiting per due; the approval request links to it as its subject, and only its approval adds the `demand_adjustments` row; never deleted (decision 117) |
 | `concession_types` | S | name (unique among those not archived), kind (sibling, staff_ward, merit, rte, need, other), default_mode (percent, fixed) and default_value, both or neither, archived_at. The approval threshold is the `fees.concession` workflow's (decision 114) |
 | `student_concessions` | S | student_enrollment_id, concession_type_id, fee_head_id (null = every recurring and one-time head; never a deposit, fine or charge), mode (percent up to 100, or fixed off each installment), value, valid_from, valid_to, reason, status (waiting, approved, rejected, withdrawn; asked as waiting, decided once), requested_by, decided_at, ended_on and end_reason (an approved one ended once). Everything else is final; never deleted; the approval request links to it as its subject (decision 114) |
 | `late_fee_rules` | S | academic_year_id, name (unique in the year among those not archived), heads (jsonb list of fee head IDs; empty = all; one rule a head a year), mode (flat, per_day, slab), amount (flat and per_day), slabs (jsonb: days late exceeded, amount), grace_days, cap_amount, fee_head_id (a fine head), archived_at; never deleted (decision 114) |

@@ -11,7 +11,7 @@ Each engine lives in its own folder under `app/Platform/<Engine>/` (one Laravel 
 | Approval workflow | 1 | Built, Phase 1b M1 (decision 63). `approvals` flag on since the first workflow, student corrections (decision 98) |
 | Custom fields | 2 | Built, Phase 1b M1 (decision 64). `custom_fields` flag on since students, the first entity (decision 90) |
 | Document templates | 3 | Built, Phase 1b M2 (decisions 69 to 71). `documents` flag on since the transfer certificate (decision 107) |
-| Charge posting | 4 | Design. Built with fees (Phase 3) |
+| Charge posting | 4 | Built, Phase 4a M3 part B (decision 117): the Fees contract `Charges` |
 | Accounting posting | 5 | Built: the journal, Phase 4a M1 part A (decision 110); the posting rules, part B (decision 115) |
 | Import and export | 6 | Built, Phase 1b M4 part F (decision 84). Engine and API only: the first importers and the import screens come in Phase 2 |
 | Messaging, push and live updates | 7 | Built, Phase 1b M2 (decisions 65 to 68) |
@@ -178,26 +178,28 @@ DB::transaction(function () use ($receipt) {
 
 ## 4. Charge posting API
 
-**For:** letting any module charge a student without knowing how fees work.
+**For:** letting any module charge a student without knowing how fees work. Built in Phase 4a M3 part B (decision 117) as the Fees contract `App\Modules\Fees\Contracts\Charges`; a module that names `fees` in its `module.php` `requires` uses it.
 
 ```php
-$demand = app(ChargePoster::class)->post(new Charge(
-    student:    $student,
-    feeHead:    $libraryFineHead,
-    amount:     '350.00',
-    dueOn:      today()->addDays(7),
-    source:     $libraryTransaction,     // what caused it
-    narration:  'Late return: "Wings of Fire", 7 days',
-));
+// Inside the transaction that records the module's own record:
+$due = app(Charges::class)->charge(new Charge(
+    student: $student,
+    feeHead: $libraryFineHeadUlid,       // a charge or fine head the module was set up with
+    amount:  '350.00',
+    label:   'Late return: Wings of Fire',
+    dueOn:   FeeDay::today()->addDays(7),
+    source:  $libraryTransaction,        // what caused it
+));                                      // the due's public ID
 
-app(ChargePoster::class)->cancel($demand, reason: 'Book found in library');
+app(Charges::class)->cancel($libraryTransaction, reason: 'Book found in library');
 ```
 
 **Rules**
-- A charge becomes a `fee_demands` row with `source = charge`, and posts to the books through the accounting posting service.
-- The same source record cannot be charged twice (unique on source and fee head).
+- A charge becomes a `fee_demands` row with `source = charge`, owed in the student's year that holds the day charged (`on`, today when not given), and posts to the books that day through the accounting posting service (nothing on cash basis or before the books start).
+- One live due per source record. Charged again with the same head and amount it changes nothing; with another amount it replaces the due while nothing is paid or taken off, and is refused after.
 - A charge can be cancelled by its owning module only while it is unpaid. Once paid, the module must request a refund.
-- The fee head decides the legal entity, bank account, income account, and GST.
+- Only charge and fine heads. The fee head decides the legal entity, bank account, income account, and GST.
+- Where Fees is off the contract refuses with `ModuleOff` (`ChargesOff`).
 - Other modules never read or write fee tables. To ask "does this student have dues?" they use the `DuesCheck` contract.
 
 ---
