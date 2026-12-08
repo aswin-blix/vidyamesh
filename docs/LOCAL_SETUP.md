@@ -232,3 +232,47 @@ To look at the data with a database tool, connect as `vidyamesh_owner`, which se
 | Uploads fail, or "bucket does not exist" | Run `php artisan files:prepare-bucket` while Docker is running |
 | Browser tests fail with database `vidyamesh_e2e` does not exist | Your PostgreSQL volume is older than that database. Create it once with `PGPASSWORD=secret psql -h 127.0.0.1 -p 55432 -U vidyamesh_owner -d vidyamesh -f infra/docker/postgres/init/03-e2e-database.sql` |
 | Browser tests say port 8010 is in use | A previous run's server is still running; stop it |
+
+## 9. Showing it to someone through a public link
+
+Your computer can serve one school at a public address through a Cloudflare tunnel, for a demo. Vidyamesh finds a school by the address it is opened at, from its own list, so the public address is added to the school as one of its own domain names (decision 72), next to its `.vidyamesh.localhost` one, which keeps working. You need a domain whose DNS is in your Cloudflare account and `cloudflared` (`brew install cloudflared`). Use a name one level under your domain, such as `vidyamesh-demo.example.dev`: Cloudflare's free certificate covers only that level.
+
+**Once (setting it up)**
+
+1. **Add the address to the school.** In the console (`http://admin.vidyamesh.localhost:8000`, as Meena, with two-step sign-in), open the school, add the domain, and note the TXT record it asks for. Or, in a terminal:
+   ```bash
+   php artisan tinker --execute='$s = App\Platform\Tenancy\Models\School::on("platform")->where("slug","sri-vidya-chennai")->first(); echo app(App\Platform\Console\Domains\CustomDomains::class)->add($s, "vidyamesh-demo.example.dev")->verification_token;'
+   ```
+   The trust's plan must allow custom domains (`custom_domains`); without a subscription it does.
+2. **Prove you own the name.** In Cloudflare, **DNS → Records → Add record**: type **TXT**, name `_vidyamesh.vidyamesh-demo`, content the token. Then mark the domain verified: **Check** in the console, or
+   ```bash
+   php artisan tinker --execute='$d = App\Platform\Tenancy\Models\Domain::on("platform")->where("host","vidyamesh-demo.example.dev")->first(); var_dump(app(App\Platform\Console\Domains\CustomDomains::class)->verify($d));'
+   ```
+   `true` means verified. DNS can take a few minutes; the hourly `domains:check` also verifies it.
+3. **Make the tunnel.**
+   ```bash
+   cloudflared tunnel login                     # in the browser, choose your domain and Authorize
+   cloudflared tunnel create vidyamesh-demo     # prints the tunnel ID and its credentials file
+   cloudflared tunnel route dns vidyamesh-demo vidyamesh-demo.example.dev
+   ```
+   and write `~/.cloudflared/config.yml`:
+   ```yaml
+   tunnel: <TUNNEL-ID>
+   credentials-file: /Users/<you>/.cloudflared/<TUNNEL-ID>.json
+   ingress:
+     - hostname: vidyamesh-demo.example.dev
+       service: http://localhost:8000
+       originRequest:
+         httpHostHeader: vidyamesh-demo.example.dev
+     - service: http_status:404
+   ```
+
+**Each demo**
+
+1. Stop `npm run dev` (while it runs, `public/hot` makes pages load scripts from your computer's port 5173), then `npm run build`.
+2. In `.env`, set `APP_DEBUG=false` (a fault shows no code or settings) and `ASSET_URL=https://vidyamesh-demo.example.dev` (the page's scripts load over https; without it the browser blocks them), then `php artisan config:clear`. `php artisan serve` restarts by itself when `.env` changes; keep the queue worker running.
+3. `cloudflared tunnel run vidyamesh-demo`, and share `https://vidyamesh-demo.example.dev`. Only that school's people can sign in there (for Chennai, Karthik or Priya, with the demo password).
+
+**Afterwards:** Ctrl+C the tunnel; in `.env` put back `APP_DEBUG=true` and remove `ASSET_URL` (while it is set, your local site loads its scripts through the tunnel); `php artisan config:clear`; `npm run dev` again. To remove it all: delete the domain in the console, the TXT and CNAME records in Cloudflare, and `cloudflared tunnel delete vidyamesh-demo`.
+
+**Keep in mind:** anyone with the link can sign in with the demo passwords, which are in this document, so share it only with your audience and stop the tunnel after. It works only while your computer, the app and the tunnel are running. Uploads, photos, PDFs and live updates do not reach the visitor (the file store and the websocket server are on your computer); fees, students, imports and the books do. A database rebuilt with `migrate:fresh --seed` loses the domain: add and verify it again (the TXT record gets a new token).
