@@ -8,6 +8,7 @@ use App\Modules\Fees\Actions\GiveConcession;
 use App\Modules\Fees\Actions\SaveFeeOption;
 use App\Modules\Fees\Demands\Demands;
 use App\Modules\Fees\Demands\LateFeeAssessment;
+use App\Modules\Fees\Enums\AdvanceEntryKind;
 use App\Modules\Fees\Enums\ConcessionStatus;
 use App\Modules\Fees\Enums\DemandSource;
 use App\Modules\Fees\Enums\DemandStatus;
@@ -313,10 +314,15 @@ class StudentFeesController
             'cancel_reason' => $d->cancel_reason,
             'payments' => $d->allocations->map(fn (PaymentAllocation $a) => [
                 'id' => $a->ulid, 'amount' => (string) $a->amount,
-                'from' => $a->payment_id !== null ? 'payment' : 'advance',
+                // A row taking back a cancelled receipt's money is "cancelled", on the day it was (decision 121).
+                'from' => match (true) {
+                    $a->reverses_allocation_id !== null => 'cancelled',
+                    $a->payment_id !== null => 'payment',
+                    default => 'advance',
+                },
                 'mode' => $a->payment?->mode->value,
                 'reference' => $a->payment?->reference_no,
-                'on' => $a->payment?->received_on->toDateString() ?? $a->created_at->setTimezone('Asia/Kolkata')->toDateString(),
+                'on' => $a->reverses_allocation_id === null && $a->payment !== null ? $a->payment->received_on->toDateString() : $a->created_at->setTimezone('Asia/Kolkata')->toDateString(),
             ])->values()->all(),
             'requests' => $d->waivers->map(fn (DemandWaiver $w) => [
                 'id' => $w->ulid, 'kind' => $w->kind->value, 'amount' => (string) $w->amount, 'reason' => $w->reason, 'status' => $w->status->value,
@@ -344,7 +350,7 @@ class StudentFeesController
         $year = $enrollment->academicYear;
         $student = $enrollment->student;
         $paymentIds = $demands->flatMap(fn (FeeDemand $d) => $d->allocations->pluck('payment_id'))->filter()->unique()->values()->all();
-        $payments = Payment::query()->with(['allocations.demand.head', 'allocations.demand.student', 'advanceEntries', 'payer', 'legalEntity', 'receipt'])
+        $payments = Payment::query()->with(['allocations.demand.head', 'allocations.demand.student', 'advanceEntries', 'payer', 'legalEntity', 'receipt', 'reversal'])
             ->where(fn ($q) => $q->whereIn('id', $paymentIds)->orWhere(fn ($q) => $q->where('student_id', $student->id)
                 ->whereBetween('received_on', [$year->starts_on->toDateString(), $year->ends_on->toDateString()])))
             ->orderByDesc('received_on')->orderByDesc('id')->get();
@@ -367,18 +373,19 @@ class StudentFeesController
                 'in_books' => $p->in_books,
                 // Its receipt (decision 120); the demo's earlier payments and online ones (M5) may have none.
                 'receipt' => $p->receipt === null ? null : ['id' => $p->receipt->ulid, 'number' => $p->receipt->receipt_no, 'status' => $p->receipt->status],
-                'settled' => $p->allocations->map(fn (PaymentAllocation $a) => [
+                'cancelled_on' => $p->reversal?->reversed_on->toDateString(),
+                'settled' => $p->allocations->whereNull('reverses_allocation_id')->map(fn (PaymentAllocation $a) => [
                     'student' => $a->demand->student->full_name, 'mine' => $a->student_id === $student->id,
                     'head' => $a->demand->head->name, 'label' => $a->demand->label, 'amount' => (string) $a->amount,
                 ])->values()->all(),
-                'to_advance' => $sum($p->advanceEntries->pluck('amount')),
+                'to_advance' => $sum($p->advanceEntries->where('kind', AdvanceEntryKind::Credit)->pluck('amount')),
             ])->values()->all(),
             'advances' => $entries->groupBy('legal_entity_id')->map(fn (Collection $mine) => [
                 'entity' => $mine->firstOrFail()->legalEntity->name,
                 'balance' => (string) $mine->sortByDesc('id')->firstOrFail()->balance_after,
                 'entries' => $mine->reverse()->map(fn (StudentAdvanceEntry $e) => [
                     'id' => $e->ulid, 'kind' => $e->kind->value, 'amount' => (string) $e->amount, 'balance_after' => (string) $e->balance_after,
-                    'on' => $e->payment?->received_on->toDateString() ?? $e->created_at->setTimezone('Asia/Kolkata')->toDateString(),
+                    'on' => $e->kind === AdvanceEntryKind::Credit && $e->payment !== null ? $e->payment->received_on->toDateString() : $e->created_at->setTimezone('Asia/Kolkata')->toDateString(),
                     'dues' => $e->allocations->map(fn (PaymentAllocation $a) => $a->demand->label)->values()->all(),
                 ])->values()->all(),
             ])->values()->all(),

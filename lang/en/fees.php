@@ -99,6 +99,18 @@ return [
     'demand_cancelled_narration' => ':head :label for :student (:admission_no) cancelled',
     // Charges, late fees, waivers and write-offs (decision 117).
     'waiver_workflow' => 'Fee waiver',
+    'receipt_cancellation_workflow' => 'Receipt cancellation',
+    'receipt_cancel' => [
+        'title' => 'Cancel receipt :number of :student',
+        'narration' => 'Receipt :number cancelled: :reason',
+        'already_waiting' => 'Cancelling this receipt has already been asked; it waits for approval.',
+        'already_cancelled' => 'This receipt is cancelled.',
+        'advance_used' => 'The :amount this payment left as advance has since been used for dues, so the receipt cannot be cancelled. Ask the Accountant.',
+        'accrued_since' => 'This payment settled dues before they fell due in the books, and they have fallen due since, so the receipt cannot be cancelled here. Ask the Accountant.',
+    ],
+    'receipt_send' => [
+        'nobody' => 'No guardian who pays this student\'s fees has a mobile number or email address.',
+    ],
     'write_off_workflow' => 'Fee write-off',
     'waiver_titles' => [
         'waiver' => 'Waive :due for :student',

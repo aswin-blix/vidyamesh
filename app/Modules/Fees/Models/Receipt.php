@@ -11,12 +11,13 @@ use App\Support\Concerns\HasPublicId;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * The receipt for a payment (decision 120; document 10, Section 3.6): numbered in its legal
  * entity's series for the financial year, printed through the document engine, which keeps what
  * it printed and its verification code. Never changed or deleted; cancelling it (part B) changes
- * only its status.
+ * only its status, once an asked cancellation is approved (decision 121).
  *
  * @property int $id
  * @property string $ulid
@@ -70,6 +71,12 @@ class Receipt extends Model implements TenantOwnedModel
     public function legalEntity(): BelongsTo
     {
         return $this->belongsTo(LegalEntity::class);
+    }
+
+    /** @return HasMany<ReceiptCancellation, $this> */
+    public function cancellations(): HasMany
+    {
+        return $this->hasMany(ReceiptCancellation::class);
     }
 
     /** @return BelongsTo<GeneratedDocument, $this> */

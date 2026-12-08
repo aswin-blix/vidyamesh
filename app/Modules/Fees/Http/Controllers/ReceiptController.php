@@ -2,6 +2,8 @@
 
 namespace App\Modules\Fees\Http\Controllers;
 
+use App\Modules\Fees\Counter\Cancellations;
+use App\Modules\Fees\Counter\Receipts;
 use App\Modules\Fees\Models\PaymentAllocation;
 use App\Modules\Fees\Models\Receipt;
 use App\Modules\Fees\Support\FeeDay;
@@ -34,7 +36,7 @@ class ReceiptController
             throw ValidationException::withMessages(['to' => __('fees.counter.range_too_long')]);
         }
         $all = (bool) $request->user()?->can('fees.receipt.view');
-        $receipts = $this->visible($request, $all)->with(['payment.legalEntity', 'payment.allocations.demand.student', 'student'])
+        $receipts = $this->visible($request, $all)->with(['payment.legalEntity', 'payment.allocations.demand.student', 'student', 'cancellations'])
             ->whereHas('payment', fn ($q) => $q->whereBetween('received_on', [$from->toDateString(), $to->toDateString()]))
             ->orderByDesc('id')->limit(1000)->get();
         $names = $users->names(array_values(array_unique(array_filter($receipts->map(fn (Receipt $r) => $r->payment->collected_by)->all()))));
@@ -57,6 +59,31 @@ class ReceiptController
         ]);
     }
 
+    /** Asks to cancel a receipt, with the reason; the Accountant approves (decision 121). */
+    public function cancel(Request $request, string $receipt, Cancellations $cancellations): JsonResponse
+    {
+        $reason = trim((string) $request->validate(['reason' => ['required', 'string', 'min:5', 'max:300']])['reason']);
+        $model = $this->visible($request, (bool) $request->user()?->can('fees.receipt.view'))->with(['payment', 'student'])->where('ulid', $receipt)->firstOrFail();
+        $cancellations->ask($model, $reason, (int) $request->user()?->getAuthIdentifier());
+
+        return response()->json(['data' => self::receipt($model->refresh()->load(['payment.legalEntity', 'payment.allocations.demand.student', 'student', 'cancellations']))]);
+    }
+
+    /** Sends the receipt to the family again. */
+    public function send(Request $request, string $receipt, Receipts $receipts): JsonResponse
+    {
+        $model = $this->visible($request, (bool) $request->user()?->can('fees.receipt.view'))->where('ulid', $receipt)->firstOrFail();
+        if ($model->status !== Receipt::ISSUED) {
+            throw ValidationException::withMessages(['receipt' => __('fees.receipt_cancel.already_cancelled')]);
+        }
+        $count = $receipts->send($model);
+        if ($count === 0) {
+            throw ValidationException::withMessages(['receipt' => __('fees.receipt_send.nobody')]);
+        }
+
+        return response()->json(['data' => ['sent_to' => $count]]);
+    }
+
     /** @return array<string, mixed> */
     public static function receipt(Receipt $r): array
     {
@@ -75,6 +102,7 @@ class ReceiptController
             'student' => ['id' => $r->student->ulid, 'name' => $r->student->full_name, 'admission_no' => $r->student->admission_no],
             'students' => $payment->allocations->toBase()->map(fn (PaymentAllocation $a) => $a->demand->student->full_name)->push($r->student->full_name)->unique()->values()->all(),
             'issued_at' => $r->issued_at->toIso8601String(),
+            'cancellation' => ($c = $r->cancellations->sortByDesc('id')->first()) === null ? null : ['status' => $c->status, 'reason' => $c->reason],
         ];
     }
 

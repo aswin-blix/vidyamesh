@@ -38,4 +38,5 @@ return [
     'fees.payment.collect' => ['levels' => ['school'], 'impersonation' => false],
     'fees.allocation.override' => ['levels' => ['school'], 'sensitive' => true, 'impersonation' => false],
     'fees.receipt.view' => ['levels' => ['school']],
+    'fees.receipt.cancel' => ['levels' => ['school'], 'impersonation' => false],
 ];

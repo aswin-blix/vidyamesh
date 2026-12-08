@@ -6,12 +6,17 @@ use App\Modules\Fees\FeesServiceProvider;
 use App\Modules\Fees\Models\Payment;
 use App\Modules\Fees\Models\PaymentAllocation;
 use App\Modules\Fees\Models\Receipt;
+use App\Modules\Guardians\Models\GuardianLink;
 use App\Modules\Students\Models\Student;
 use App\Modules\Students\Models\StudentEnrollment;
 use App\Platform\Documents\DataField;
 use App\Platform\Documents\Documents;
+use App\Platform\Documents\Rendering\DocumentFilters;
 use App\Platform\Identity\Store\UserDirectory;
+use App\Platform\Messaging\Messaging;
+use App\Platform\Messaging\Recipients;
 use App\Platform\Sequences\Sequences;
+use App\Platform\Tenancy\Models\School;
 use App\Platform\Tenancy\Tenancy;
 use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
@@ -30,6 +35,7 @@ final class Receipts
         private readonly Documents $documents,
         private readonly UserDirectory $users,
         private readonly Tenancy $tenancy,
+        private readonly Messaging $messaging,
     ) {}
 
     /**
@@ -89,6 +95,36 @@ final class Receipts
                 'status' => Receipt::ISSUED, 'issued_by' => $this->tenancy->require()->userId, 'issued_at' => CarbonImmutable::now('UTC'),
             ]);
         });
+    }
+
+    /**
+     * Tells the family the money was received (decision 121), with the link where anyone can check
+     * the receipt: to the guardian who paid, or else to those who pay the student's fees, by
+     * email, SMS or WhatsApp as each can be reached. Answers how many guardians it went to.
+     */
+    public function send(Receipt $receipt): int
+    {
+        $receipt->loadMissing(['payment.legalEntity', 'payment.allocations.demand.student', 'student', 'document']);
+        $payment = $receipt->payment;
+        $guardians = $payment->payer_guardian_id !== null ? [$payment->payer_guardian_id]
+            : GuardianLink::query()->active()->where('student_id', $receipt->student_id)->where('is_fee_payer', true)->pluck('guardian_id')->unique()->values()->all();
+        $recipients = array_values(array_filter(array_map(fn (int $id) => Recipients::find('guardian', $id), $guardians)));
+        if ($recipients === []) {
+            return 0;
+        }
+        $school = School::query()->findOrFail($this->tenancy->require()->schoolId);
+        $students = $payment->allocations->toBase()->map(fn (PaymentAllocation $a) => $a->demand->student->full_name)->push($receipt->student->full_name)->unique()->values()->all();
+        $this->messaging->to($recipients)->about($receipt)->template(FeesServiceProvider::RECEIPT_MESSAGE, [
+            'name' => $payment->payer !== null ? $payment->payer->full_name : $receipt->student->full_name,
+            'amount' => DocumentFilters::inr((string) $receipt->amount),
+            'number' => $receipt->receipt_no,
+            'date' => $payment->received_on->format('d/m/Y'),
+            'students' => implode(', ', $students),
+            'entity' => $payment->legalEntity->name,
+            'link' => $this->documents->verificationUrl($school, $receipt->document->verification_code),
+        ])->send();
+
+        return count($recipients);
     }
 
     /** @return array<string, mixed> what the receipt prints */

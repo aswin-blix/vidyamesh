@@ -5,7 +5,7 @@ namespace App\Platform\Messaging\Contracts;
 use App\Platform\Messaging\Enums\Channel;
 
 /**
- * A person a message can go to: a staff member now, a guardian in Phase 2. Messages are
+ * A person a message can go to: a staff or organization member, or a guardian (decision 121). Messages are
  * addressed to people, never to bare numbers, so preferences and language follow them.
  */
 interface MessageRecipient

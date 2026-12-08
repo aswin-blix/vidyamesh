@@ -21,7 +21,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * The fee counter (decision 120; document 10, Section 10): a person opens a session with the cash
  * in the drawer, and every payment they take belongs to it, with its receipt issued in the same
- * transaction. The money itself goes through `Payments` (decision 118).
+ * transaction, and the family is told by message once it is recorded (decision 121). The money
+ * itself goes through `Payments` (decision 118).
  */
 final class Counter
 {
@@ -64,7 +65,8 @@ final class Counter
     {
         $session = $this->openSession() ?? throw ValidationException::withMessages(['session' => __('fees.counter.no_session')]);
 
-        return DB::transaction(function () use ($students, $entity, $amount, $mode, $key, $bank, $reference, $payer, $remarks, $allocate, $language, $session) {
+        $already = Receipt::query()->whereHas('payment', fn ($q) => $q->where('idempotency_key', $key))->exists();
+        $receipt = DB::transaction(function () use ($students, $entity, $amount, $mode, $key, $bank, $reference, $payer, $remarks, $allocate, $language, $session) {
             $payment = $this->payments->receive(new PaymentRequest(
                 students: $students, entity: $entity, amount: $amount, mode: $mode, receivedOn: FeeDay::today(), idempotencyKey: $key,
                 bankAccountId: $bank?->id, reference: $reference, payer: $payer, remarks: $remarks, allocate: $allocate, cashierSessionId: $session->id,
@@ -72,6 +74,12 @@ final class Counter
 
             return $this->receipts->issue($payment, $language);
         });
+        // The family hears of it once the money is recorded; a retry of the same payment sends nothing more (decision 121).
+        if (! $already) {
+            $this->receipts->send($receipt);
+        }
+
+        return $receipt;
     }
 
     private function userId(): int

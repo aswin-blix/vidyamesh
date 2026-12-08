@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $student_id
  * @property string $amount
  * @property bool $before_accrual
+ * @property ?int $reverses_allocation_id the allocation this row takes back, with the opposite amount (decision 121)
  * @property CarbonImmutable $created_at
  * @property-read ?Payment $payment
  * @property-read ?StudentAdvanceEntry $advanceEntry

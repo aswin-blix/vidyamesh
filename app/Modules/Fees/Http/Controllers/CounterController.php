@@ -147,13 +147,14 @@ class CounterController
             empty($input['allocate']) ? null : $input['allocate'], $input['language'] ?? 'en',
         );
 
-        return response()->json(['data' => ReceiptController::receipt($receipt->load(['payment.legalEntity', 'payment.allocations.demand.student', 'student']))], 201);
+        return response()->json(['data' => ReceiptController::receipt($receipt->load(['payment.legalEntity', 'payment.allocations.demand.student', 'student', 'cancellations']))], 201);
     }
 
     /** @return array<string, mixed> */
     private function session(CashierSession $session): array
     {
-        $payments = Payment::query()->with('receipt')->where('cashier_session_id', $session->id)->get();
+        // A payment whose receipt was cancelled is no longer in the drawer (decision 121).
+        $payments = Payment::query()->with('receipt')->where('cashier_session_id', $session->id)->doesntHave('reversal')->get();
         $sum = fn (Collection $p) => (string) $p->reduce(fn (BigDecimal $s, Payment $x) => $s->plus((string) $x->amount), BigDecimal::zero())->toScale(2);
 
         return [

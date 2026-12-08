@@ -86,4 +86,7 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->prefix('fees')->name('f
     // Every receipt with fees.receipt.view; one's own sessions' with fees.payment.collect.
     Route::get('/receipts', [ReceiptController::class, 'index'])->name('receipts');
     Route::get('/receipts/{receipt}/pdf', [ReceiptController::class, 'pdf'])->name('receipts.pdf');
+    // Cancelling a receipt is asked and approved (decision 121); a receipt can be sent to the family again.
+    Route::post('/receipts/{receipt}/cancellation', [ReceiptController::class, 'cancel'])->middleware('can:fees.receipt.cancel')->name('receipts.cancel');
+    Route::post('/receipts/{receipt}/send', [ReceiptController::class, 'send'])->middleware('throttle:20,1')->name('receipts.send');
 });

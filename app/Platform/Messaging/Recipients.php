@@ -8,7 +8,8 @@ use InvalidArgumentException;
 
 /**
  * Who messages can go to. Each type registers how to find a person by ID in the current
- * school: `member` (staff and organization members) here, `guardian` with guardians in Phase 2.
+ * school: `member` (staff and organization members) here, `guardian` by the Guardians module
+ * (decision 121).
  */
 final class Recipients
 {

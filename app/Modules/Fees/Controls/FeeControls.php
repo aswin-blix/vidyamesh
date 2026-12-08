@@ -155,7 +155,8 @@ final class FeeControls
         foreach (StudentAdvanceEntry::query()->where('legal_entity_id', $entity->id)->where('in_books', true)->get(['student_id', 'kind', 'amount']) as $e) {
             $add('advance_from_students', $e->student_id, $e->kind === AdvanceEntryKind::Credit ? BigDecimal::of($e->amount) : BigDecimal::of($e->amount)->negated());
         }
-        $payments = Payment::query()->where('legal_entity_id', $entity->id)->where('in_books', true)->get(['amount', 'mode']);
+        // A cancelled receipt's payment and its reversal net to nothing in the books (decision 121).
+        $payments = Payment::query()->where('legal_entity_id', $entity->id)->where('in_books', true)->doesntHave('reversal')->get(['amount', 'mode']);
         $money = self::sum($payments->pluck('amount'));
         $cheques = self::sum($payments->filter(fn (Payment $p) => in_array($p->mode, [PaymentMode::Cheque, PaymentMode::Dd], true))->pluck('amount'));
 
@@ -163,6 +164,9 @@ final class FeeControls
         $sources = [(new FeeDemand)->getMorphClass(), (new DemandAdjustment)->getMorphClass(), (new Payment)->getMorphClass(), (new StudentAdvanceEntry)->getMorphClass()];
         $entries = JournalEntry::query()->where('legal_entity_id', $entity->id)->where('school_id', $this->tenancy->require()->schoolId)
             ->whereIn('source_type', $sources)->pluck('source_type', 'id');
+        // A reversing entry (a cancelled receipt, decision 121) gives money back: its credits count against what was received.
+        $reversing = JournalEntry::query()->where('legal_entity_id', $entity->id)->where('school_id', $this->tenancy->require()->schoolId)
+            ->where('source_type', (new Payment)->getMorphClass())->where('event_key', 'like', '%.reversed')->pluck('id')->flip();
         $mapped = AccountMapping::query()->where('legal_entity_id', $entity->id)
             ->whereIn('system_key', ['fees_receivable', 'unearned_fees', 'advance_from_students', 'cheques_in_hand'])->pluck('account_id', 'system_key');
         $controls = $mapped->only(['fees_receivable', 'unearned_fees', 'advance_from_students'])->flip();
@@ -180,7 +184,7 @@ final class FeeControls
             ->where('school_id', $this->tenancy->require()->schoolId)->whereIn('source_type', $sources))
             ->select(['id', 'journal_entry_id', 'account_id', 'debit', 'credit', 'party_type', 'party_id'])
             ->lazyById(2000)
-            ->each(function (JournalLine $l) use (&$have, &$debits, &$credits, &$haveDeposits, &$haveCheques, &$haveMoney, $controls, $mapped, $depositAccounts, $entries, $paymentSource, $student): void {
+            ->each(function (JournalLine $l) use (&$have, &$debits, &$credits, &$haveDeposits, &$haveCheques, &$haveMoney, $controls, $mapped, $depositAccounts, $entries, $reversing, $paymentSource, $student): void {
                 $net = BigDecimal::of($l->debit)->minus($l->credit);
                 $debits = $debits->plus($l->debit);
                 $credits = $credits->plus($l->credit);
@@ -197,7 +201,7 @@ final class FeeControls
                     $haveCheques = $haveCheques->plus($net);
                 }
                 if ($entries->get($l->journal_entry_id) === $paymentSource) {
-                    $haveMoney = $haveMoney->plus($l->debit);
+                    $haveMoney = $reversing->has($l->journal_entry_id) ? $haveMoney->minus($l->credit) : $haveMoney->plus($l->debit);
                 }
             });
 

@@ -237,3 +237,13 @@ export async function fetchReceipts(from, to) {
 export function receiptPdfUrl(receipt) {
     return `/api/v1/fees/receipts/${receipt}/pdf`;
 }
+
+/** Asks to cancel a receipt, with the reason; the Accountant approves (decision 121). Answers the receipt. */
+export async function cancelReceipt(receipt, reason) {
+    return (await client.post(`/fees/receipts/${receipt}/cancellation`, { reason })).data;
+}
+
+/** Sends a receipt to the family again: `{ sent_to }`. */
+export async function sendReceipt(receipt) {
+    return (await client.post(`/fees/receipts/${receipt}/send`)).data;
+}

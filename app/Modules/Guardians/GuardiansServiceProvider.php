@@ -3,6 +3,7 @@
 namespace App\Modules\Guardians;
 
 use App\Modules\Guardians\Contracts\StudentGuardians;
+use App\Modules\Guardians\Messaging\GuardianRecipient;
 use App\Modules\Guardians\Models\Guardian;
 use App\Modules\Guardians\Models\GuardianLink;
 use App\Modules\Guardians\Models\PickupPerson;
@@ -12,6 +13,7 @@ use App\Modules\Guardians\Support\GuardiansForStudents;
 use App\Platform\Audit\AuditSubjects;
 use App\Platform\Files\FileCategories;
 use App\Platform\Files\FileCategory;
+use App\Platform\Messaging\Recipients;
 use App\Platform\Modules\ModuleServiceProvider;
 use App\Platform\Search\Search;
 use App\Platform\Search\SearchSource;
@@ -34,5 +36,7 @@ class GuardiansServiceProvider extends ModuleServiceProvider
         // Guardians for students another module adds, such as the student importer (decision 104). Core: always on.
         $this->contract(StudentGuardians::class, GuardiansForStudents::class, whenOff: GuardiansForStudents::class);
         Search::define(new SearchSource('guardians', ['guardians.profile.view'], GuardianSearch::class, order: 20));
+        // Guardians as message recipients, for receipts and later every message to families (decision 121).
+        Recipients::register(GuardianRecipient::TYPE, fn (int $id) => GuardianRecipient::find($id));
     }
 }

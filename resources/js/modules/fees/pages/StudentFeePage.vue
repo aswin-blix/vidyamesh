@@ -198,7 +198,7 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <tr v-for="p in fee.payments" :key="p.id">
+                            <tr v-for="p in fee.payments" :key="p.id" :class="{ 'text-body-secondary': p.cancelled_on }">
                                 <td class="text-nowrap">
                                     {{ formatDate(p.received_on) }}
                                     <span v-if="!p.in_books" class="d-block small text-body-secondary">{{ $t('fees.students.paymentNotInBooks') }}</span>
@@ -214,7 +214,10 @@
                                     </span>
                                     <span v-if="p.to_advance !== '0.00'" class="d-block small">{{ $t('fees.students.toAdvance') }} · {{ formatInr(p.to_advance) }}</span>
                                 </td>
-                                <td class="text-end text-nowrap fw-semibold">{{ formatInr(p.amount) }}</td>
+                                <td class="text-end text-nowrap fw-semibold">
+                                    <s v-if="p.cancelled_on">{{ formatInr(p.amount) }}</s><template v-else>{{ formatInr(p.amount) }}</template>
+                                    <span v-if="p.cancelled_on" class="d-block small fw-normal">{{ $t('fees.students.receiptCancelledOn', { date: formatDate(p.cancelled_on) }) }}</span>
+                                </td>
                             </tr>
                         </tbody>
                     </table>
@@ -222,7 +225,7 @@
                 <ul v-for="a in fee.advances" :key="a.entity" class="list-group list-group-flush border-top" :aria-label="$t('fees.students.advanceWith', { entity: a.entity })">
                     <li v-for="e in a.entries" :key="e.id" class="list-group-item d-flex gap-2 small">
                         <span class="flex-grow-1">
-                            {{ formatDate(e.on) }} · {{ e.kind === 'credit' ? $t('fees.students.advanceCredit') : $t('fees.students.advanceDebit', { dues: e.dues.join(', ') }) }}
+                            {{ formatDate(e.on) }} · {{ { credit: $t('fees.students.advanceCredit'), reversal: $t('fees.students.advanceReversal') }[e.kind] || $t('fees.students.advanceDebit', { dues: e.dues.join(', ') }) }}
                         </span>
                         <span class="text-nowrap">{{ e.kind === 'credit' ? `+ ${formatInr(e.amount)}` : `− ${formatInr(e.amount)}` }}</span>
                     </li>
@@ -297,7 +300,7 @@
                     <ul class="list-group list-group-flush mb-3">
                         <li v-for="p in history.payments" :key="p.id" class="list-group-item px-0 d-flex gap-2">
                             <span class="flex-grow-1">
-                                {{ p.from === 'advance' ? $t('fees.students.fromAdvance') : $t(`fees.students.paymentModes.${p.mode}`) }}<span v-if="p.reference" class="font-monospace small ms-1">{{ p.reference }}</span>
+                                {{ { advance: $t('fees.students.fromAdvance'), cancelled: $t('fees.students.paymentCancelled') }[p.from] || $t(`fees.students.paymentModes.${p.mode}`) }}<span v-if="p.reference" class="font-monospace small ms-1">{{ p.reference }}</span>
                                 <span class="d-block small text-body-secondary">{{ formatDate(p.on) }}</span>
                             </span>
                             <span class="text-nowrap">{{ formatInr(p.amount) }}</span>

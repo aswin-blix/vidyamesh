@@ -7,4 +7,6 @@ enum AdvanceEntryKind: string
 {
     case Credit = 'credit';
     case Debit = 'debit';
+    // What a payment left over, taken back when its receipt was cancelled (decision 121).
+    case Reversal = 'reversal';
 }

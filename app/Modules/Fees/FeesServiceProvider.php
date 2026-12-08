@@ -4,6 +4,7 @@ namespace App\Modules\Fees;
 
 use App\Modules\Fees\Approvals\ConcessionHandler;
 use App\Modules\Fees\Approvals\FeeStructureHandler;
+use App\Modules\Fees\Approvals\ReceiptCancellationHandler;
 use App\Modules\Fees\Approvals\WaiverHandler;
 use App\Modules\Fees\Contracts\Charges;
 use App\Modules\Fees\Controls\FeeControls;
@@ -68,6 +69,10 @@ class FeesServiceProvider extends ModuleServiceProvider
 
     public const RECEIPT_DOCUMENT = 'fees.receipt';
 
+    public const RECEIPT_CANCELLATION_WORKFLOW = 'fees.receipt_cancellation';
+
+    public const RECEIPT_MESSAGE = 'fees.receipt_issued';
+
     protected function declarations(): void
     {
         $this->routes(__DIR__.'/routes.php');
@@ -100,6 +105,10 @@ class FeesServiceProvider extends ModuleServiceProvider
         DocumentTypes::define(new DocumentType(self::RECEIPT_DOCUMENT, 'fees.receipt.document', Receipts::fields(), resource_path('documents/fee_receipt'),
             'fees.receipt.view', 'fees.payment.collect', keepFile: false, paper: new Paper('A5', 'portrait', 10), cancelledByModule: true));
         AuditSubjects::register('cashier_session', CashierSession::class);
+        // Cancelling a receipt, always approved by the Accountant (document 08, Section 4), and the
+        // message that tells the family a payment was received (decision 121).
+        Approvals::define(new WorkflowDefinition(self::RECEIPT_CANCELLATION_WORKFLOW, 'fees.receipt_cancellation_workflow', ReceiptCancellationHandler::class, [new StepDefinition('accountant')]));
+        MessageTemplates::define(new TemplateDefinition(self::RECEIPT_MESSAGE, MessageCategory::Transactional, ['name', 'amount', 'number', 'date', 'students', 'entity', 'link'], [Channel::Email, Channel::Sms, Channel::WhatsApp]));
 
         // Differences the nightly controls find, for the people who manage the books (decision 119).
         MessageTemplates::define(new TemplateDefinition('fees.controls_failed', MessageCategory::Service, ['count', 'date', 'checks'], [Channel::InApp, Channel::Email]));
