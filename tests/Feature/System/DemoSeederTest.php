@@ -226,7 +226,7 @@ it('switches Fees on at Chennai with the usual fee heads for the trust, and can 
     $this->inSchool($chennai, function () {
         $heads = FeeHead::query()->with(['legalEntity', 'bankAccount', 'group'])->orderBy('allocation_priority')->get();
         expect(app(Modules::class)->enabled('fees'))->toBeTrue()
-            ->and($heads->pluck('name')->all())->toBe(['Admission Fee', 'Caution Deposit', 'Tuition Fee', 'Term Fee', 'Examination Fee', 'Computer Fee', 'Activity Fee', 'Transport Fee', 'Late Fee', 'ID Card and Diary'])
+            ->and($heads->pluck('name')->all())->toBe(['Admission Fee', 'Caution Deposit', 'Tuition Fee', 'Term Fee', 'Examination Fee', 'Computer Fee', 'Activity Fee', 'Transport Fee', 'Late Fee', 'Cheque Bounce Charge', 'ID Card and Diary'])
             ->and($heads->pluck('legalEntity.name')->unique()->all())->toBe(['Sri Vidya Educational Trust'])
             ->and($heads->pluck('bankAccount.bank_name')->unique()->all())->toBe(['State Bank of India'])
             ->and(FeeGroup::query()->orderBy('sort_order')->pluck('name')->all())->toBe(['Admission', 'Deposits', 'Tuition', 'Activities', 'Transport', 'Fines']);

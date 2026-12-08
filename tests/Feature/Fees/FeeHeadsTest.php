@@ -58,7 +58,7 @@ it('adds the usual fee heads in their groups, posted to the template\'s accounts
     $page = $priya->get('/api/v1/fees/heads')->assertOk();
     expect($page->json('data.heads'))->toBe([])
         ->and(collect($page->json('meta.entities'))->firstWhere('id', $this->trust->ulid))->toMatchArray(['books_set_up' => true, 'bank_accounts' => [['id' => $this->sbi->ulid, 'label' => 'State Bank of India XXXX7890']]])
-        ->and(collect($page->json('meta.usual'))->pluck('key')->all())->toBe(['admission', 'caution_deposit', 'tuition', 'term', 'exam', 'computer', 'activity', 'transport', 'late_fee']);
+        ->and(collect($page->json('meta.usual'))->pluck('key')->all())->toBe(['admission', 'caution_deposit', 'tuition', 'term', 'exam', 'computer', 'activity', 'transport', 'late_fee', 'cheque_bounce']);
 
     $added = $priya->post('/api/v1/fees/heads/usual', ['legal_entity' => $this->trust->ulid, 'bank_account' => $this->sbi->ulid, 'keys' => ['tuition', 'caution_deposit', 'transport', 'late_fee']])->assertCreated();
     expect($added->json('result'))->toBe(['added' => ['Caution Deposit', 'Tuition Fee', 'Transport Fee', 'Late Fee'], 'skipped' => []])

@@ -125,7 +125,7 @@ it('adds a charge by hand and cancels it while unpaid, and only one added by han
     $body = ['head' => $this->idCard, 'label' => 'Replacement ID card', 'amount' => '150', 'due_on' => '2026-12-15', 'reason' => 'Lost on the school trip'];
 
     $page = $b->post("/api/v1/fees/students/{$kavya}/charges", $body)->assertCreated();
-    expect($page->json('data.charge_heads'))->toBe([['id' => $this->idCard, 'name' => 'ID Card'], ['id' => $this->setup['heads']['Late Fee'], 'name' => 'Late Fee']]);
+    expect($page->json('data.charge_heads'))->toBe([['id' => $this->setup['heads']['Cheque Bounce Charge'], 'name' => 'Cheque Bounce Charge'], ['id' => $this->idCard, 'name' => 'ID Card'], ['id' => $this->setup['heads']['Late Fee'], 'name' => 'Late Fee']]);
     $card = dueOf($b, $kavya, 'Replacement ID card');
     expect($card)->toMatchArray(['amount' => '150.00', 'due_on' => '2026-12-15', 'source' => 'charge', 'by_hand' => true, 'books' => 'posted']);
 

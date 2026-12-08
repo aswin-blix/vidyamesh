@@ -86,7 +86,7 @@ it('starts the series again in April and keeps one series for each entity', func
     approvedStructure($this, 'Class 9', [], [['Tuition Fee', '48000', 'quarterly']]);
     $student = studentOf($this, $kavya);
     $this->browser->post('/api/v1/fees/counter/session', ['opening_cash' => '0'])->assertCreated();
-    $pay = fn (string $key) => $this->browser->post('/api/v1/fees/counter/payments', ['students' => [$student], 'entity' => $this->trust, 'amount' => '1000', 'mode' => 'cheque', 'reference' => '00451'.$key, 'key' => "key-{$key}-000000"])
+    $pay = fn (string $key) => $this->browser->post('/api/v1/fees/counter/payments', ['students' => [$student], 'entity' => $this->trust, 'amount' => '1000', 'mode' => 'cheque', 'reference' => '00451'.$key, 'cheque_bank' => 'Indian Bank', 'key' => "key-{$key}-000000"])
         ->assertCreated()->json('data.receipt_no');
 
     expect($pay('1'))->toBe('R/26-27/00001');
@@ -103,7 +103,7 @@ it('draws the receipt from what it printed, with the amount in words and the cod
     approvedStructure($this, 'Class 9', [], [['Tuition Fee', '48000', 'quarterly'], ['Admission Fee', '15000', 'annual']]);
     $this->browser->post('/api/v1/fees/counter/session', ['opening_cash' => '0'])->assertCreated();
     $receipt = $this->browser->post('/api/v1/fees/counter/payments', [
-        'students' => [studentOf($this, $kavya)], 'entity' => $this->trust, 'amount' => '60000', 'mode' => 'cheque', 'reference' => '004512', 'key' => 'key-0000000001',
+        'students' => [studentOf($this, $kavya)], 'entity' => $this->trust, 'amount' => '60000', 'mode' => 'cheque', 'reference' => '004512', 'cheque_bank' => 'Indian Bank', 'key' => 'key-0000000001',
     ])->assertCreated()->json('data');
 
     $response = $this->browser->get("/api/v1/fees/receipts/{$receipt['id']}/pdf")->assertOk()->assertHeader('Content-Type', 'application/pdf');

@@ -237,7 +237,7 @@ it('keeps one late fee rule a fee head a year, on a fine head, and shows what ea
 
     $page = $b->post('/api/v1/fees/late-fee-rules', $body([]))->assertCreated();
     expect($page->json('data.0.examples'))->toBe([['days' => 8, 'amount' => '10.00'], ['days' => 15, 'amount' => '80.00'], ['days' => 30, 'amount' => '230.00'], ['days' => 60, 'amount' => '500.00'], ['days' => 90, 'amount' => '500.00']])
-        ->and($page->json('meta.fine_heads'))->toBe([['id' => $heads['Late Fee'], 'name' => 'Late Fee']]);
+        ->and($page->json('meta.fine_heads'))->toBe([['id' => $heads['Late Fee'], 'name' => 'Late Fee'], ['id' => $heads['Cheque Bounce Charge'], 'name' => 'Cheque Bounce Charge']]);
     $all = $page->json('data.0.id');
 
     // A rule for all heads overlaps any other this year; another year is free.
