@@ -202,6 +202,7 @@
                                 <td class="text-nowrap">
                                     {{ formatDate(p.received_on) }}
                                     <span v-if="!p.in_books" class="d-block small text-body-secondary">{{ $t('fees.students.paymentNotInBooks') }}</span>
+                                    <a v-if="p.receipt && canSeeReceipts" :href="receiptPdfUrl(p.receipt.id)" target="_blank" rel="noopener" class="d-block small font-monospace">{{ $t('fees.students.receiptNo', { number: p.receipt.number }) }}</a>
                                 </td>
                                 <td>
                                     {{ $t(`fees.students.paymentModes.${p.mode}`) }}<span v-if="p.reference" class="font-monospace small ms-1">{{ p.reference }}</span>
@@ -413,7 +414,7 @@
 
 <script>
 import { errorMessage } from '@/api/client';
-import { addCharge, askWaiver, cancelCharge, endConcession, fetchStudentFee, giveConcession, saveFeeOption } from '@/api/fees';
+import { addCharge, askWaiver, cancelCharge, endConcession, fetchStudentFee, giveConcession, receiptPdfUrl, saveFeeOption } from '@/api/fees';
 import EmptyState from '@/components/feedback/EmptyState.vue';
 import ErrorState from '@/components/feedback/ErrorState.vue';
 import LoadingState from '@/components/feedback/LoadingState.vue';
@@ -445,6 +446,9 @@ export default {
         return { fee: null, loading: true, error: null, form: null, concessionForm: null, endForm: null, history: null, showCancelled: false, chargeForm: null, waiverForm: null, cancelForm: null, errors: {}, busy: false };
     },
     computed: {
+        canSeeReceipts() {
+            return useSessionStore().can(['fees.receipt.view', 'fees.payment.collect']);
+        },
         canManage() {
             return useSessionStore().can('fees.plan.manage');
         },
@@ -485,6 +489,7 @@ export default {
     methods: {
         formatDate,
         formatInr,
+        receiptPdfUrl,
         async load() {
             this.loading = true;
             this.error = null;

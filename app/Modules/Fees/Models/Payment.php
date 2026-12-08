@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Money received for one legal entity, from one student or a family (decision 118; document 10,
@@ -36,6 +37,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property ?string $remarks
  * @property bool $in_books
  * @property ?int $collected_by
+ * @property ?int $cashier_session_id the counter session it was taken in (decision 120)
  * @property CarbonImmutable $created_at
  * @property-read LegalEntity $legalEntity
  * @property-read Student $student
@@ -43,6 +45,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read ?BankAccount $bankAccount
  * @property-read Collection<int, PaymentAllocation> $allocations
  * @property-read Collection<int, StudentAdvanceEntry> $advanceEntries
+ * @property-read ?Receipt $receipt
+ * @property-read ?CashierSession $cashierSession
  */
 class Payment extends Model implements TenantOwnedModel
 {
@@ -92,5 +96,17 @@ class Payment extends Model implements TenantOwnedModel
     public function advanceEntries(): HasMany
     {
         return $this->hasMany(StudentAdvanceEntry::class)->orderBy('id');
+    }
+
+    /** @return HasOne<Receipt, $this> */
+    public function receipt(): HasOne
+    {
+        return $this->hasOne(Receipt::class);
+    }
+
+    /** @return BelongsTo<CashierSession, $this> */
+    public function cashierSession(): BelongsTo
+    {
+        return $this->belongsTo(CashierSession::class);
     }
 }

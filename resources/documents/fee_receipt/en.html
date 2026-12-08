@@ -1,0 +1,40 @@
+<div class="head">
+    {{ school.logo|image(50) }}
+    <div class="school">
+        <h1>{{ school.name }}</h1>
+        <p>{{ entity.name }}{% if entity.address %}, {{ entity.address }}{% endif %}</p>
+        <p>{% if entity.pan %}PAN {{ entity.pan }}{% endif %}{% if entity.gstin %} · GSTIN {{ entity.gstin }}{% endif %}</p>
+    </div>
+</div>
+
+<h2>FEE RECEIPT</h2>
+<div class="numbers">
+    <span>Receipt No. {{ document.number }}</span>
+    <span>Date {{ receipt.date|date }} · Financial year {{ receipt.financial_year }}</span>
+</div>
+
+<p class="from">Received from: <strong>{{ payer.name }}</strong></p>
+<p class="for">{% for s in students %}For: {{ s.name }} (Adm. No. {{ s.admission_no }}{% if s.class %}, {{ s.class }}{% endif %}){% if not loop.last %}<br>{% endif %}{% endfor %}</p>
+
+<table class="lines">
+    <thead><tr>{% if students|length > 1 %}<th>Student</th>{% endif %}<th>Fee</th><th class="amount">Amount</th></tr></thead>
+    <tbody>
+        {% for l in lines %}<tr>{% if students|length > 1 %}<td>{{ l.student }}</td>{% endif %}<td>{{ l.head }} – {{ l.label }}</td><td class="amount">{{ l.amount|inr }}</td></tr>
+        {% endfor %}
+        {% if receipt.advance != '0.00' %}<tr>{% if students|length > 1 %}<td></td>{% endif %}<td>Kept as advance</td><td class="amount">{{ receipt.advance|inr }}</td></tr>{% endif %}
+    </tbody>
+    <tfoot><tr>{% if students|length > 1 %}<td></td>{% endif %}<th>Total</th><th class="amount">{{ receipt.amount|inr }}</th></tr></tfoot>
+</table>
+<p class="words">Amount in words: {{ receipt.amount|words }}</p>
+<p>Paid by: {{ receipt.mode }}{% if receipt.reference %} · Ref. {{ receipt.reference }}{% endif %}{% if receipt.bank %} · into {{ receipt.bank }}{% endif %}</p>
+{% if receipt.remarks %}<p>Remarks: {{ receipt.remarks }}</p>{% endif %}
+
+<div class="signs">
+    <div>Received by: {{ receipt.cashier|default('—') }}</div>
+    <div class="stamp">{{ school.stamp|image(70) }}Cashier</div>
+</div>
+
+<div class="foot">
+    {{ document.verification_url|qr(56) }}
+    <div>Check this receipt at: {{ document.verification_url }}<br>Code <span class="code">{{ document.verification_code }}</span></div>
+</div>

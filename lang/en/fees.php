@@ -168,4 +168,35 @@ return [
             'adjusted_amount' => 'what is taken off a due',
         ],
     ],
+
+    // The fee counter and receipts (decision 120).
+    'counter' => [
+        'already_open' => 'Your counter is already open.',
+        'no_session' => 'Open the counter first, with the cash in the drawer.',
+        'opening_cash_invalid' => 'Enter the cash in the drawer, such as 0 or 2000.',
+        'family_only' => 'Choose children of the same family.',
+        'entity_unknown' => 'Choose whom the fees are paid to.',
+        'override_needed' => 'Choosing which dues a payment settles needs the Accountant.',
+        'range_too_long' => 'Choose up to three months, the first day before the last.',
+    ],
+    'receipt' => [
+        'series' => 'Fee receipts',
+        'document' => 'Fee receipt',
+        'modes' => [
+            'cash' => 'Cash',
+            'upi_qr' => 'UPI',
+            'cheque' => 'Cheque',
+            'dd' => 'Demand draft',
+            'neft' => 'NEFT or RTGS',
+            'pos' => 'Card',
+            'challan' => 'Bank challan',
+        ],
+        'fields' => [
+            'entity.name' => 'Paid to', 'entity.address' => 'Its address', 'entity.pan' => 'Its PAN', 'entity.gstin' => 'Its GSTIN',
+            'receipt.date' => 'Date received', 'receipt.financial_year' => 'Financial year', 'receipt.amount' => 'Amount received',
+            'receipt.mode' => 'How it was paid', 'receipt.reference' => 'Cheque, draft or transaction number', 'receipt.bank' => 'Bank account it went into',
+            'receipt.advance' => 'Kept as advance', 'receipt.remarks' => 'Remarks', 'receipt.cashier' => 'Received by',
+            'payer.name' => 'Paid by', 'students' => 'Students (name, admission number, class)', 'lines' => 'What it paid (student, fee head, what for, amount)',
+        ],
+    ],
 ];

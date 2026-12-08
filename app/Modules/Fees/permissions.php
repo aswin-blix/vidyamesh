@@ -30,4 +30,12 @@ return [
     'fees.write_off.request' => ['levels' => ['school'], 'impersonation' => false],
     // Opening fee balances from the old registers, through the import wizard (decision 119).
     'fees.opening.import' => ['levels' => ['school'], 'impersonation' => false],
+    // The fee counter and receipts (decision 120). Document 08, "Collect payment, issue receipt"
+    // (Accountant VC; Cashier VC in their own session): taken in one's own open session, never on
+    // someone's behalf. Choosing which dues a payment settles is the Accountant's (Section 3,
+    // sensitive). Every receipt is seen by the Accountant, the Principal and the Auditor; a
+    // Cashier sees those of their own sessions.
+    'fees.payment.collect' => ['levels' => ['school'], 'impersonation' => false],
+    'fees.allocation.override' => ['levels' => ['school'], 'sensitive' => true, 'impersonation' => false],
+    'fees.receipt.view' => ['levels' => ['school']],
 ];

@@ -13,6 +13,7 @@ use App\Modules\Fees\Actions\SaveFeeOption;
 use App\Modules\Fees\Actions\SaveFeeStructure;
 use App\Modules\Fees\Actions\SaveLateFeeRule;
 use App\Modules\Fees\Actions\StructureInstallments;
+use App\Modules\Fees\Counter\Receipts;
 use App\Modules\Fees\Enums\DemandStatus;
 use App\Modules\Fees\Enums\InstallmentSchedule;
 use App\Modules\Fees\Enums\PaymentMode;
@@ -35,6 +36,8 @@ use App\Modules\SchoolSetup\Models\LegalEntity;
 use App\Modules\SchoolSetup\Models\SchoolClass;
 use App\Modules\Students\Models\StudentEnrollment;
 use App\Platform\Approvals\Approvals;
+use App\Platform\Console\Actions\AssignRoles;
+use App\Platform\Identity\Enums\MemberType;
 use App\Platform\Identity\Store\UserDirectory;
 use App\Platform\Modules\Modules;
 use App\Platform\Tenancy\Models\Organization;
@@ -45,6 +48,7 @@ use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
@@ -117,6 +121,9 @@ class DemoFeesSeeder extends Seeder
         $tenancy->run($asAccountant, fn () => $this->charges($karthik->id));
         // What families have paid so far this year (decision 118).
         $tenancy->run($asAccountant, fn () => $this->payments());
+        // Their receipts, numbered in the order they were paid (decision 120), and a cashier for the counter.
+        $tenancy->run($asAccountant, fn () => $this->receipts());
+        $this->cashier($trust, $chennai);
     }
 
     /**
@@ -199,6 +206,26 @@ class DemoFeesSeeder extends Seeder
                 ));
             }
         }
+    }
+
+    /** A receipt for every payment that has none: the demo payments, and those of a database loaded before receipts existed. */
+    private function receipts(): void
+    {
+        $receipts = app(Receipts::class);
+        foreach (Payment::query()->doesntHave('receipt')->orderBy('received_on')->orderBy('id')->get() as $payment) {
+            DB::connection('tenant')->transaction(fn () => $receipts->issue($payment));
+        }
+    }
+
+    /** Selvi Rajan takes fees at the Chennai counter (the Cashier role). */
+    private function cashier(Organization $trust, School $chennai): void
+    {
+        $users = app(UserDirectory::class);
+        if ($users->findByLogin('selvi@srividya.example') !== null) {
+            return;
+        }
+        $selvi = $users->create('Selvi Rajan', '9840077777', 'selvi@srividya.example', DemoIdentitySeeder::PASSWORD);
+        app(AssignRoles::class)->handle($users->grant($selvi, MemberType::Staff, $trust, $chennai), ['cashier']);
     }
 
     /** An "ID Card and Diary" charge head on Other Income, and a replacement ID card for a Class 5 student, due in a fortnight. */

@@ -1,0 +1,40 @@
+<div class="head">
+    {{ school.logo|image(50) }}
+    <div class="school">
+        <h1>{{ school.name }}</h1>
+        <p>{{ entity.name }}{% if entity.address %}, {{ entity.address }}{% endif %}</p>
+        <p>{% if entity.pan %}PAN {{ entity.pan }}{% endif %}{% if entity.gstin %} · GSTIN {{ entity.gstin }}{% endif %}</p>
+    </div>
+</div>
+
+<h2>கட்டண ரசீது</h2>
+<div class="numbers">
+    <span>ரசீது எண் {{ document.number }}</span>
+    <span>தேதி {{ receipt.date|date }} · நிதியாண்டு {{ receipt.financial_year }}</span>
+</div>
+
+<p class="from">பெற்றது: <strong>{{ payer.name }}</strong></p>
+<p class="for">{% for s in students %}மாணவர்: {{ s.name }} (சேர்க்கை எண் {{ s.admission_no }}{% if s.class %}, {{ s.class }}{% endif %}){% if not loop.last %}<br>{% endif %}{% endfor %}</p>
+
+<table class="lines">
+    <thead><tr>{% if students|length > 1 %}<th>மாணவர்</th>{% endif %}<th>கட்டணம்</th><th class="amount">தொகை</th></tr></thead>
+    <tbody>
+        {% for l in lines %}<tr>{% if students|length > 1 %}<td>{{ l.student }}</td>{% endif %}<td>{{ l.head }} – {{ l.label }}</td><td class="amount">{{ l.amount|inr }}</td></tr>
+        {% endfor %}
+        {% if receipt.advance != '0.00' %}<tr>{% if students|length > 1 %}<td></td>{% endif %}<td>முன்பணமாக வைக்கப்பட்டது</td><td class="amount">{{ receipt.advance|inr }}</td></tr>{% endif %}
+    </tbody>
+    <tfoot><tr>{% if students|length > 1 %}<td></td>{% endif %}<th>மொத்தம்</th><th class="amount">{{ receipt.amount|inr }}</th></tr></tfoot>
+</table>
+<p class="words">தொகை எழுத்தில்: {{ receipt.amount|words }}</p>
+<p>செலுத்திய முறை: {{ receipt.mode }}{% if receipt.reference %} · குறிப்பு {{ receipt.reference }}{% endif %}{% if receipt.bank %} · வங்கி {{ receipt.bank }}{% endif %}</p>
+{% if receipt.remarks %}<p>குறிப்புகள்: {{ receipt.remarks }}</p>{% endif %}
+
+<div class="signs">
+    <div>பெற்றவர்: {{ receipt.cashier|default('—') }}</div>
+    <div class="stamp">{{ school.stamp|image(70) }}காசாளர்</div>
+</div>
+
+<div class="foot">
+    {{ document.verification_url|qr(56) }}
+    <div>இந்த ரசீதைச் சரிபார்க்க: {{ document.verification_url }}<br>குறியீடு <span class="code">{{ document.verification_code }}</span></div>
+</div>

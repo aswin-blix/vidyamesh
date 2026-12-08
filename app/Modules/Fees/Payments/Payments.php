@@ -86,6 +86,7 @@ final class Payments
             'amount' => (string) $amount->toScale(2), 'mode' => $request->mode, 'bank_account_id' => $request->mode->intoBank() ? $request->bankAccountId : null,
             'reference_no' => $request->reference, 'received_on' => $request->receivedOn->toDateString(), 'idempotency_key' => $request->idempotencyKey,
             'remarks' => $request->remarks, 'in_books' => $inBooks, 'collected_by' => $this->tenancy->require()->userId,
+            'cashier_session_id' => $request->cashierSessionId,
         ]);
 
         $lines = [];

@@ -202,3 +202,38 @@ export async function cancelCharge(due, reason) {
 export async function askWaiver(due, body) {
     return (await client.post(`/fees/dues/${due}/waivers`, body)).data;
 }
+
+/** The person's counter session, if open, and whether they may choose the dues (decision 120): `{ session, can_choose_dues }`. */
+export async function fetchCounter() {
+    return (await client.get('/fees/counter')).data;
+}
+
+/** Opens the person's counter session with the cash in the drawer. */
+export async function openCounter(openingCash) {
+    return (await client.post('/fees/counter/session', { opening_cash: openingCash })).data;
+}
+
+/** Students of the current year by name or admission number: `[{ id, name, admission_no, class }]`. */
+export async function findCounterStudents(q) {
+    return (await client.get('/fees/counter/find', { params: { q } })).data;
+}
+
+/** A student and the brothers and sisters paid for by the same guardian, with their dues for each entity. */
+export async function fetchCounterFamily(student) {
+    return (await client.get(`/fees/counter/families/${student}`)).data;
+}
+
+/** Takes a payment in the open session: `{ students, entity, amount, mode, bank_account, reference, payer, remarks, allocate, key, language }`; answers the receipt. */
+export async function collectPayment(body) {
+    return (await client.post('/fees/counter/payments', body)).data;
+}
+
+/** The receipts issued between two days that the person may see: `{ data, meta: { from, to, all } }`. */
+export async function fetchReceipts(from, to) {
+    return (await client.get('/fees/receipts', { params: { from, to } })).data;
+}
+
+/** The address of a receipt's PDF, to open in a new tab. */
+export function receiptPdfUrl(receipt) {
+    return `/api/v1/fees/receipts/${receipt}/pdf`;
+}

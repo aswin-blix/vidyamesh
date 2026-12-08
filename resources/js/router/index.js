@@ -159,6 +159,19 @@ const appRoutes = [
         meta: { title: 'nav.lateFees', parent: 'home', nav: { icon: 'clock', order: 35 }, permission: 'fees.setup.view', feature: 'fees' },
     },
     {
+        // The fee counter and its receipts (decision 120).
+        path: 'fees/counter',
+        name: 'fee-counter',
+        component: () => import('@/modules/fees/pages/CounterPage.vue'),
+        meta: { title: 'nav.feeCounter', parent: 'home', nav: { icon: 'bank', order: 30 }, permission: 'fees.payment.collect', feature: 'fees' },
+    },
+    {
+        path: 'fees/receipts',
+        name: 'fee-receipts',
+        component: () => import('@/modules/fees/pages/ReceiptsPage.vue'),
+        meta: { title: 'nav.feeReceipts', parent: 'home', nav: { icon: 'file', order: 36 }, permission: ['fees.receipt.view', 'fees.payment.collect'], feature: 'fees' },
+    },
+    {
         // Guardians (decision 94): the school's guardians and each one's family view.
         path: 'guardians',
         name: 'guardians',

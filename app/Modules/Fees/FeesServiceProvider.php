@@ -7,11 +7,13 @@ use App\Modules\Fees\Approvals\FeeStructureHandler;
 use App\Modules\Fees\Approvals\WaiverHandler;
 use App\Modules\Fees\Contracts\Charges;
 use App\Modules\Fees\Controls\FeeControls;
+use App\Modules\Fees\Counter\Receipts;
 use App\Modules\Fees\Demands\ChargePoster;
 use App\Modules\Fees\Demands\ChargesOff;
 use App\Modules\Fees\Demands\Demands;
 use App\Modules\Fees\Imports\OpeningBalanceImporter;
 use App\Modules\Fees\Listeners\FollowEnrollment;
+use App\Modules\Fees\Models\CashierSession;
 use App\Modules\Fees\Models\ConcessionType;
 use App\Modules\Fees\Models\FeeGroup;
 use App\Modules\Fees\Models\FeeHead;
@@ -27,6 +29,9 @@ use App\Platform\Approvals\Approvals;
 use App\Platform\Approvals\StepDefinition;
 use App\Platform\Approvals\WorkflowDefinition;
 use App\Platform\Audit\AuditSubjects;
+use App\Platform\Documents\DocumentType;
+use App\Platform\Documents\DocumentTypes;
+use App\Platform\Documents\Paper;
 use App\Platform\Imports\ImporterDefinition;
 use App\Platform\Imports\Importers;
 use App\Platform\Messaging\Enums\Channel;
@@ -34,6 +39,10 @@ use App\Platform\Messaging\Enums\MessageCategory;
 use App\Platform\Messaging\MessageTemplates;
 use App\Platform\Messaging\TemplateDefinition;
 use App\Platform\Modules\ModuleServiceProvider;
+use App\Platform\Sequences\Enums\ResetRule;
+use App\Platform\Sequences\SequenceFormat;
+use App\Platform\Sequences\Sequences;
+use App\Platform\Sequences\SeriesDefinition;
 
 /**
  * Fees (decision 111), an optional module. Phase 4a M2 part A: fee groups and fee heads; part B:
@@ -41,7 +50,9 @@ use App\Platform\Modules\ModuleServiceProvider;
  * student's fee plans, pro-rata and optional fees (decision 113); part D: concessions with
  * approval and late fee rules (decision 114). Phase 4a M3 part A: each student's demands, with
  * concessions as adjustments, put in the books on their accrual date (decision 116); part B: the
- * charge posting API, charges by hand, late fees assessed, waivers and write-offs (decision 117).
+ * charge posting API, charges by hand, late fees assessed, waivers and write-offs (decision 117);
+ * part C: payments and advances (decision 118); part D: opening balances, arrears and the nightly
+ * controls (decision 119). Phase 4a M4 part A: the fee counter and receipts (decision 120).
  */
 class FeesServiceProvider extends ModuleServiceProvider
 {
@@ -52,6 +63,10 @@ class FeesServiceProvider extends ModuleServiceProvider
     public const WAIVER_WORKFLOW = 'fees.waiver';
 
     public const WRITE_OFF_WORKFLOW = 'fees.write_off';
+
+    public const RECEIPT_SERIES = 'fees.receipt';
+
+    public const RECEIPT_DOCUMENT = 'fees.receipt';
 
     protected function declarations(): void
     {
@@ -80,6 +95,12 @@ class FeesServiceProvider extends ModuleServiceProvider
         Approvals::define(new WorkflowDefinition(self::WRITE_OFF_WORKFLOW, 'fees.write_off_workflow', WaiverHandler::class, [new StepDefinition('principal')]));
 
         // What students owed before the school moved to Vidyamesh (decision 119).
+        // The fee counter and receipts (decision 120): numbered per legal entity and financial year.
+        Sequences::define(new SeriesDefinition(self::RECEIPT_SERIES, 'fees.receipt.series', new SequenceFormat('R/{period}/', 5), ResetRule::PerPeriod));
+        DocumentTypes::define(new DocumentType(self::RECEIPT_DOCUMENT, 'fees.receipt.document', Receipts::fields(), resource_path('documents/fee_receipt'),
+            'fees.receipt.view', 'fees.payment.collect', keepFile: false, paper: new Paper('A5', 'portrait', 10), cancelledByModule: true));
+        AuditSubjects::register('cashier_session', CashierSession::class);
+
         // Differences the nightly controls find, for the people who manage the books (decision 119).
         MessageTemplates::define(new TemplateDefinition('fees.controls_failed', MessageCategory::Service, ['count', 'date', 'checks'], [Channel::InApp, Channel::Email]));
 

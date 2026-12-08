@@ -1,9 +1,11 @@
 <?php
 
 use App\Modules\Fees\Http\Controllers\ConcessionController;
+use App\Modules\Fees\Http\Controllers\CounterController;
 use App\Modules\Fees\Http\Controllers\FeeHeadController;
 use App\Modules\Fees\Http\Controllers\FeeStructureController;
 use App\Modules\Fees\Http\Controllers\LateFeeRuleController;
+use App\Modules\Fees\Http\Controllers\ReceiptController;
 use App\Modules\Fees\Http\Controllers\StudentFeesController;
 use Illuminate\Support\Facades\Route;
 
@@ -72,4 +74,16 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->prefix('fees')->name('f
         Route::post('/late-fee-rules/{rule}/archive', [LateFeeRuleController::class, 'archive'])->name('late_fees.archive');
         Route::post('/late-fee-rules/{rule}/restore', [LateFeeRuleController::class, 'restore'])->name('late_fees.restore');
     });
+
+    // The fee counter and receipts (decision 120): taken in one's own open session.
+    Route::middleware('can:fees.payment.collect')->prefix('counter')->name('counter.')->group(function () {
+        Route::get('/', [CounterController::class, 'show'])->name('show');
+        Route::post('/session', [CounterController::class, 'open'])->name('open');
+        Route::get('/find', [CounterController::class, 'find'])->name('find');
+        Route::get('/families/{student}', [CounterController::class, 'family'])->name('family');
+        Route::post('/payments', [CounterController::class, 'collect'])->middleware('throttle:60,1')->name('collect');
+    });
+    // Every receipt with fees.receipt.view; one's own sessions' with fees.payment.collect.
+    Route::get('/receipts', [ReceiptController::class, 'index'])->name('receipts');
+    Route::get('/receipts/{receipt}/pdf', [ReceiptController::class, 'pdf'])->name('receipts.pdf');
 });
