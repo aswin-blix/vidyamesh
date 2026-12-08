@@ -15,6 +15,7 @@ return [
             'expired' => 'Your request was closed as out of date',
             'no_approver' => 'Nobody can approve a step',
         ],
+        'fees' => ['controls_failed' => 'The fee records and the books differ'],
     ],
     'preferences_locked' => 'Messages of this kind cannot be switched off.',
 ];

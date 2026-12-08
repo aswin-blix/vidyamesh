@@ -30,4 +30,10 @@ return [
             'email' => ['subject' => 'Nobody can approve a step', 'body' => "Nobody here holds the role {{ role }}, so this request went to the Principal:\n\n{{ title }}\n\nGive the role to someone, or change the approval steps."],
         ],
     ],
+    'fees' => [
+        'controls_failed' => [
+            'in_app' => ['subject' => 'The fee records and the books differ', 'body' => 'The nightly check of {{ date }} found {{ count }} differences between the fee records and the books: {{ checks }}. Vidyamesh has been told.'],
+            'email' => ['subject' => 'The fee records and the books differ', 'body' => "The nightly check of {{ date }} found {{ count }} differences between the fee records and what Fees put in the books.\n\nChecks that differ: {{ checks }}\n\nThe Vidyamesh team has been told and will look into it. Please do not correct the books by hand until they reply."],
+        ],
+    ],
 ];

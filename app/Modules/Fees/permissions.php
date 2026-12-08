@@ -28,4 +28,6 @@ return [
     'fees.late_fee.assess' => ['levels' => ['school']],
     'fees.waiver.request' => ['levels' => ['school'], 'impersonation' => false],
     'fees.write_off.request' => ['levels' => ['school'], 'impersonation' => false],
+    // Opening fee balances from the old registers, through the import wizard (decision 119).
+    'fees.opening.import' => ['levels' => ['school'], 'impersonation' => false],
 ];

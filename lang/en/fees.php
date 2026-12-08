@@ -141,4 +141,31 @@ return [
     'payment_due_wrong' => 'Choose a due of these students that is still to be paid.',
     'payment_more_than_left' => 'Only ₹:amount is left to pay on this due.',
     'payment_more_than_paid' => 'The dues chosen come to more than was paid.',
+
+    // Opening fee balances, imported from the old registers (decision 119).
+    'import' => [
+        'title' => 'Opening fee balances',
+        'columns' => ['student' => 'Admission number', 'head' => 'Fee head', 'label' => 'What it was for', 'amount' => 'Amount owed', 'due_on' => 'Due date'],
+        'books_not_started' => 'Set when the books of :entity start, under Books of account, before importing what students owed.',
+        'after_books_start' => 'An opening balance is what was owed before the books of :entity start on :date: give an earlier due date, or add it as a charge.',
+        'same_as_row' => 'The same student, fee head and description as row :row of this file.',
+        'already_imported' => 'This balance was already imported for the student.',
+        'also_from_structures' => 'The fee structures already charge :head to this student up to this date: check it is not counted twice.',
+        'taken_back' => 'The import of opening balances was taken back.',
+    ],
+
+    // The nightly controls (decision 119).
+    'controls' => [
+        'checks' => [
+            'trial_balance' => 'the fee entries do not balance',
+            'fees_receivable' => 'Fees Receivable',
+            'unearned_fees' => 'Fees Received in Advance',
+            'advance_from_students' => 'Advance Fees from Students',
+            'caution_deposits' => 'Caution Deposits',
+            'cheques_in_hand' => 'Cheques in Hand',
+            'money_received' => 'money received',
+            'paid_amount' => 'what is paid on a due',
+            'adjusted_amount' => 'what is taken off a due',
+        ],
+    ],
 ];

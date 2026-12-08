@@ -71,6 +71,7 @@ class StudentFeesController
             $options = StudentFeeOption::query()->whereIn('student_enrollment_id', $ids)->get()->groupBy('student_enrollment_id');
             $concessions = StudentConcession::query()->whereIn('student_enrollment_id', $ids)->where('status', ConcessionStatus::Approved->value)->get()->groupBy('student_enrollment_id');
             $demands = FeeDemand::query()->whereIn('student_enrollment_id', $ids)->where('status', '<>', DemandStatus::Cancelled->value)->get()->groupBy('student_enrollment_id');
+            $arrears = $this->arrearsOf(array_values($enrollments->pluck('student_id')->map(fn ($id) => (int) $id)->all()), $year)->groupBy('student_id');
 
             foreach ($enrollments as $enrollment) {
                 $mine = $plans->get($enrollment->id, new Rows);
@@ -86,6 +87,7 @@ class StudentFeesController
                     'concession' => PlanCharges::total($lines, 'concession'),
                     'total' => PlanCharges::total($lines),
                     'outstanding' => $this->dues($demands->get($enrollment->id, new Rows))['outstanding'],
+                    'arrears' => $this->dues($arrears->get($enrollment->student_id, new Rows))['outstanding'],
                 ];
             }
         }
@@ -245,6 +247,8 @@ class StudentFeesController
             'charge_heads' => FeeHead::query()->active()->whereIn('kind', [FeeHeadKind::Charge->value, FeeHeadKind::Fine->value])->orderBy('name')->get()
                 ->map(fn (FeeHead $h) => ['id' => $h->ulid, 'name' => $h->name])->values()->all(),
             'dues' => $this->dues($demands->where('status', '<>', DemandStatus::Cancelled)),
+            // Earlier years' dues still to be paid (decision 119): they stay in their year, and payments settle them first.
+            'arrears' => $this->arrears($enrollment),
             // Money received, the advance balance and deposits held (decision 118).
             ...$this->money($enrollment, $demands),
             // The kinds of concession to choose from, and the heads a concession can be on.
@@ -381,6 +385,46 @@ class StudentFeesController
                 'heads' => $deposits->map(fn (FeeDemand $d) => ['head' => $d->head->name, 'label' => $d->label, 'paid' => (string) $d->paid_amount])->values()->all(),
             ],
         ];
+    }
+
+    /**
+     * The student's dues of years before this one that are still to be paid, oldest first.
+     *
+     * @return array{dues: list<array<string, mixed>>, outstanding: string}
+     */
+    private function arrears(StudentEnrollment $enrollment): array
+    {
+        $dues = $this->arrearsOf([$enrollment->student_id], $enrollment->academicYear)->load(['head', 'academicYear'])
+            ->sortBy([fn (FeeDemand $a, FeeDemand $b) => [$a->due_on->toDateString(), $a->head->allocation_priority, $a->id] <=> [$b->due_on->toDateString(), $b->head->allocation_priority, $b->id]])->values();
+
+        return [
+            'dues' => array_values($dues->map(fn (FeeDemand $d) => [
+                'id' => $d->ulid,
+                'year' => $d->academicYear->name,
+                'head' => $d->head->name,
+                'label' => $d->label,
+                'due_on' => $d->due_on->toDateString(),
+                'amount' => (string) $d->amount,
+                'adjusted' => (string) $d->adjusted_amount,
+                'paid' => (string) $d->paid_amount,
+                'outstanding' => $d->outstanding(),
+            ])->all()),
+            'outstanding' => $this->dues($dues)['outstanding'],
+        ];
+    }
+
+    /**
+     * Dues of these students in years that started before this one, with something left to pay.
+     *
+     * @param  list<int>  $studentIds
+     * @return Rows<int, FeeDemand>
+     */
+    private function arrearsOf(array $studentIds, AcademicYear $year): Rows
+    {
+        return FeeDemand::query()->whereIn('student_id', $studentIds)
+            ->whereIn('status', [DemandStatus::Open->value, DemandStatus::PartPaid->value])
+            ->whereHas('academicYear', fn ($q) => $q->where('starts_on', '<', $year->starts_on->toDateString()))
+            ->get();
     }
 
     /**

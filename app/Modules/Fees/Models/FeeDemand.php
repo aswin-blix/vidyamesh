@@ -5,6 +5,7 @@ namespace App\Modules\Fees\Models;
 use App\Modules\Fees\Enums\AdjustmentKind;
 use App\Modules\Fees\Enums\DemandSource;
 use App\Modules\Fees\Enums\DemandStatus;
+use App\Modules\SchoolSetup\Models\AcademicYear;
 use App\Modules\SchoolSetup\Models\LegalEntity;
 use App\Modules\Students\Models\Student;
 use App\Modules\Students\Models\StudentEnrollment;
@@ -53,6 +54,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read StudentEnrollment $enrollment
  * @property-read FeeHead $head
  * @property-read LegalEntity $legalEntity
+ * @property-read AcademicYear $academicYear
  * @property-read Collection<int, DemandAdjustment> $adjustments
  * @property-read Collection<int, DemandWaiver> $waivers
  * @property-read Collection<int, PaymentAllocation> $allocations
@@ -90,6 +92,12 @@ class FeeDemand extends Model implements TenantOwnedModel
     public function head(): BelongsTo
     {
         return $this->belongsTo(FeeHead::class, 'fee_head_id');
+    }
+
+    /** @return BelongsTo<AcademicYear, $this> */
+    public function academicYear(): BelongsTo
+    {
+        return $this->belongsTo(AcademicYear::class);
     }
 
     /** @return BelongsTo<LegalEntity, $this> */

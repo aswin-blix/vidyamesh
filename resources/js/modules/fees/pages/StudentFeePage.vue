@@ -71,6 +71,41 @@
                 </ul>
             </div>
 
+            <section v-if="fee.arrears.dues.length" class="card mb-3 border-danger-subtle" aria-labelledby="arrears-title">
+                <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                    <h2 id="arrears-title" class="h6 mb-0 me-auto">{{ $t('fees.students.arrears') }}</h2>
+                    <span class="small">{{ $t('fees.students.outstanding') }}: <strong class="text-danger">{{ formatInr(fee.arrears.outstanding) }}</strong></span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table vm-table align-middle mb-0">
+                        <caption class="visually-hidden">{{ $t('fees.students.arrears') }}</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ $t('fees.students.arrearsYear') }}</th>
+                                <th scope="col">{{ $t('fees.structures.dueOn') }}</th>
+                                <th scope="col">{{ $t('fees.structures.head') }}</th>
+                                <th scope="col" class="text-end">{{ $t('fees.students.demanded') }}</th>
+                                <th scope="col" class="text-end">{{ $t('fees.students.takenOff') }}</th>
+                                <th scope="col" class="text-end">{{ $t('fees.students.paid') }}</th>
+                                <th scope="col" class="text-end">{{ $t('fees.students.outstanding') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="a in fee.arrears.dues" :key="a.id">
+                                <td class="text-nowrap">{{ a.year }}</td>
+                                <td class="text-nowrap">{{ formatDate(a.due_on) }}</td>
+                                <td>{{ a.head }} <span class="d-block small text-body-secondary">{{ a.label }}</span></td>
+                                <td class="text-end text-nowrap">{{ formatInr(a.amount) }}</td>
+                                <td class="text-end text-nowrap">{{ a.adjusted === '0.00' ? '—' : formatInr(a.adjusted) }}</td>
+                                <td class="text-end text-nowrap">{{ a.paid === '0.00' ? '—' : formatInr(a.paid) }}</td>
+                                <td class="text-end text-nowrap fw-semibold">{{ formatInr(a.outstanding) }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="card-footer small text-body-secondary mb-0">{{ $t('fees.students.arrearsHelp') }}</p>
+            </section>
+
             <div class="card mb-3">
                 <div class="card-header d-flex flex-wrap align-items-center gap-2">
                     <h2 class="h6 mb-0 me-auto">{{ $t('fees.students.dues') }}</h2>
@@ -108,6 +143,7 @@
                                 </td>
                                 <td>
                                     {{ d.head.name }} <span class="d-block small text-body-secondary">{{ d.label }}</span>
+                                    <span v-if="d.source === 'opening'" class="d-block small text-body-secondary">{{ $t('fees.students.openingBalance') }}</span>
                                     <span v-if="d.late_fee" class="d-block small text-danger">{{ $t('fees.students.lateFeeCharged', { amount: formatInr(d.late_fee) }) }}</span>
                                     <span v-else-if="d.late_fee_estimate" class="d-block small text-body-secondary">{{ $t('fees.students.lateFeeEstimate', { amount: formatInr(d.late_fee_estimate) }) }}</span>
                                 </td>

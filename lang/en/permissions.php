@@ -92,6 +92,7 @@ return [
     'fees.late_fee.assess' => 'Charge late fees on overdue installments',
     'fees.waiver.request' => 'Ask to waive late fees and charges',
     'fees.write_off.request' => 'Ask to write off what a student owes',
+    'fees.opening.import' => 'Import what students owed before the school moved to Vidyamesh',
     'accounting.period.lock' => 'Ask to lock a month of the books (the Principal approves)',
     'students.own.view' => 'See the students they teach: their class teacher sections, the sections they teach a subject in, and their batches',
     'guardians.own.view' => 'See the guardians of the sections they are class teacher of',

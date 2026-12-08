@@ -6,9 +6,11 @@ use App\Modules\Fees\Approvals\ConcessionHandler;
 use App\Modules\Fees\Approvals\FeeStructureHandler;
 use App\Modules\Fees\Approvals\WaiverHandler;
 use App\Modules\Fees\Contracts\Charges;
+use App\Modules\Fees\Controls\FeeControls;
 use App\Modules\Fees\Demands\ChargePoster;
 use App\Modules\Fees\Demands\ChargesOff;
 use App\Modules\Fees\Demands\Demands;
+use App\Modules\Fees\Imports\OpeningBalanceImporter;
 use App\Modules\Fees\Listeners\FollowEnrollment;
 use App\Modules\Fees\Models\ConcessionType;
 use App\Modules\Fees\Models\FeeGroup;
@@ -25,6 +27,12 @@ use App\Platform\Approvals\Approvals;
 use App\Platform\Approvals\StepDefinition;
 use App\Platform\Approvals\WorkflowDefinition;
 use App\Platform\Audit\AuditSubjects;
+use App\Platform\Imports\ImporterDefinition;
+use App\Platform\Imports\Importers;
+use App\Platform\Messaging\Enums\Channel;
+use App\Platform\Messaging\Enums\MessageCategory;
+use App\Platform\Messaging\MessageTemplates;
+use App\Platform\Messaging\TemplateDefinition;
 use App\Platform\Modules\ModuleServiceProvider;
 
 /**
@@ -71,6 +79,12 @@ class FeesServiceProvider extends ModuleServiceProvider
         Approvals::define(new WorkflowDefinition(self::WAIVER_WORKFLOW, 'fees.waiver_workflow', WaiverHandler::class, [new StepDefinition('accountant', minAmount: '500.01')]));
         Approvals::define(new WorkflowDefinition(self::WRITE_OFF_WORKFLOW, 'fees.write_off_workflow', WaiverHandler::class, [new StepDefinition('principal')]));
 
+        // What students owed before the school moved to Vidyamesh (decision 119).
+        // Differences the nightly controls find, for the people who manage the books (decision 119).
+        MessageTemplates::define(new TemplateDefinition('fees.controls_failed', MessageCategory::Service, ['count', 'date', 'checks'], [Channel::InApp, Channel::Email]));
+
+        Importers::define(new ImporterDefinition('fee_opening_balances', 'fees.import.title', OpeningBalanceImporter::class, 'fees.opening.import'));
+
         $this->everySchool('fees:plans', 'Bring each student\'s fee plans in step with the approved fee structures',
             fn () => app(FeePlans::class)->syncOpenYears(),
             fn ($event) => $event->dailyAt('02:30')->timezone('Asia/Kolkata'));
@@ -86,5 +100,11 @@ class FeesServiceProvider extends ModuleServiceProvider
                 app(Advances::class)->applyDue();
             },
             fn ($event) => $event->dailyAt('03:15')->timezone('Asia/Kolkata'));
+        // The nightly controls of document 10, Section 9 (decision 119), after the night's postings.
+        $this->everySchool('fees:controls', 'Check what Fees put in the books against the fee records',
+            function () {
+                app(FeeControls::class)->run();
+            },
+            fn ($event) => $event->dailyAt('04:00')->timezone('Asia/Kolkata'));
     }
 }
