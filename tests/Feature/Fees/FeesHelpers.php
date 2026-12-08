@@ -1,7 +1,11 @@
 <?php
 
 use App\Modules\Books\Actions\SetUpBooks;
+use App\Modules\Books\Models\JournalEntry;
+use App\Modules\Books\Models\JournalLine;
 use App\Modules\Fees\Actions\AddUsualFeeHeads;
+use App\Modules\Fees\Models\DemandAdjustment;
+use App\Modules\Fees\Models\FeeDemand;
 use App\Modules\Fees\Models\FeeHead;
 use App\Modules\Fees\Support\UsualFeeHeads;
 use App\Modules\SchoolSetup\Enums\AccountingBasis;
@@ -13,6 +17,7 @@ use App\Modules\SchoolSetup\Models\Stream;
 use App\Platform\Identity\Enums\MemberType;
 use App\Platform\Tenancy\Tenancy;
 use App\Platform\Tenancy\TenantContext;
+use Brick\Math\BigDecimal;
 use Tests\Support\Browser;
 use Tests\TestCase;
 
@@ -116,4 +121,32 @@ function feeLines(Browser $b, string $enrollment): array
 {
     return collect($b->get("/api/v1/fees/students/{$enrollment}")->assertOk()->json('data.lines'))
         ->map(fn ($l) => "{$l['head']['name']} {$l['label']}: {$l['charged']}".($l['reason'] === 'charged' ? '' : " ({$l['reason']})"))->all();
+}
+
+/** As the night's run for the school: no one signed in. */
+function asNightlyRun(TestCase $t, Closure $work): mixed
+{
+    return (fn () => app(Tenancy::class)->run(TenantContext::school($this->chennai->organization_id, $this->chennai->id), $work))->call($t);
+}
+
+/** A student's demands as "head label: amount − adjusted = outstanding status books", cancelled ones too. */
+function demandsOf(Browser $b, string $enrollment): array
+{
+    return collect($b->get("/api/v1/fees/students/{$enrollment}")->assertOk()->json('data.demands'))
+        ->map(fn ($d) => "{$d['head']['name']} {$d['label']}: {$d['amount']} − {$d['adjusted']} = {$d['outstanding']} {$d['status']} {$d['books']}")->all();
+}
+
+/** The fee entries of the trust's journal: date, then each line as "code debit credit". */
+function feeJournal(TestCase $t): array
+{
+    return asChennaiAccountant($t, fn () => JournalEntry::query()->with(['lines' => fn ($q) => $q->orderBy('id'), 'lines.account'])
+        ->whereIn('source_type', [(new FeeDemand)->getMorphClass(), (new DemandAdjustment)->getMorphClass()])->orderBy('id')->get()
+        ->map(fn (JournalEntry $e) => $e->entry_date->format('d/m/Y').' '.$e->lines->map(fn (JournalLine $l) => "{$l->account->code} {$l->debit} {$l->credit}")->implode(', '))->all());
+}
+
+/** What the student owes in the books: Fees Receivable, debits less credits. */
+function receivable(TestCase $t): string
+{
+    return asChennaiAccountant($t, fn () => (string) JournalLine::query()->whereHas('account', fn ($q) => $q->where('code', '1410'))->get()
+        ->reduce(fn ($sum, JournalLine $l) => $sum->plus($l->debit)->minus($l->credit), BigDecimal::zero())->toScale(2));
 }

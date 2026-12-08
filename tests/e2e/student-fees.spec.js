@@ -72,7 +72,8 @@ test('the accountant sees a student\'s fees for the year and chooses the optiona
     await expect(owed).toContainText(inr(owedBefore));
     await dues.getByRole('switch', { name: 'Show the cancelled due' }).check();
     await expect(due).toContainText('Cancelled');
-    await due.getByRole('button', { name: /^History/ }).click();
+    await due.getByRole('button', { name: /^Actions: Activity Fee/ }).click();
+    await due.getByRole('button', { name: 'History', exact: true }).click();
     const history = page.getByRole('dialog', { name: /Activity Fee/ });
     await expect(history).toContainText('No longer charged: the student\'s fee plans changed.');
     await history.getByRole('button', { name: 'Close' }).last().click();

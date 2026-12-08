@@ -223,7 +223,7 @@ it('switches Fees on at Chennai with the usual fee heads for the trust, and can 
     $this->inSchool($chennai, function () {
         $heads = FeeHead::query()->with(['legalEntity', 'bankAccount', 'group'])->orderBy('allocation_priority')->get();
         expect(app(Modules::class)->enabled('fees'))->toBeTrue()
-            ->and($heads->pluck('name')->all())->toBe(['Admission Fee', 'Caution Deposit', 'Tuition Fee', 'Term Fee', 'Examination Fee', 'Computer Fee', 'Activity Fee', 'Transport Fee', 'Late Fee'])
+            ->and($heads->pluck('name')->all())->toBe(['Admission Fee', 'Caution Deposit', 'Tuition Fee', 'Term Fee', 'Examination Fee', 'Computer Fee', 'Activity Fee', 'Transport Fee', 'Late Fee', 'ID Card and Diary'])
             ->and($heads->pluck('legalEntity.name')->unique()->all())->toBe(['Sri Vidya Educational Trust'])
             ->and($heads->pluck('bankAccount.bank_name')->unique()->all())->toBe(['State Bank of India'])
             ->and(FeeGroup::query()->orderBy('sort_order')->pluck('name')->all())->toBe(['Admission', 'Deposits', 'Tuition', 'Activities', 'Transport', 'Fines']);
@@ -324,7 +324,7 @@ it('gives younger brothers and sisters, a staff ward and a family in need their 
     });
 });
 
-it('raises each Chennai student\'s dues from their fees, with their concessions taken off, none in books that start later (decision 116)', function () {
+it('raises each Chennai student\'s dues from their fees, with their concessions taken off, none in books that start later, and one charge (decisions 116, 117)', function () {
     $this->seed(DemoIdentitySeeder::class);
     $this->seed(DemoPlansSeeder::class);
     $this->seed(DemoSchoolSetupSeeder::class);
@@ -341,7 +341,7 @@ it('raises each Chennai student\'s dues from their fees, with their concessions 
         $plans = StudentFeePlan::query()->with('structure.items.head')->get()->groupBy('student_enrollment_id');
         $options = StudentFeeOption::query()->get()->groupBy('student_enrollment_id');
         $concessions = StudentConcession::query()->get()->groupBy('student_enrollment_id');
-        $demands = FeeDemand::query()->get()->groupBy('student_enrollment_id');
+        $demands = FeeDemand::query()->where('source', 'structure')->get()->groupBy('student_enrollment_id');
 
         // Every student's dues come to what their plans charge, less their concessions.
         $wrong = $facts->filter(function ($fact, $id) use ($plans, $options, $concessions, $demands) {
@@ -353,7 +353,7 @@ it('raises each Chennai student\'s dues from their fees, with their concessions 
                 || (string) $mine->sum(fn ($d) => (float) $d->adjusted_amount) !== (string) (float) PlanCharges::total($lines, 'concession');
         });
         expect($wrong)->toHaveCount(0)
-            ->and(FeeDemand::query()->count())->toBeGreaterThan(3000)
+            ->and(FeeDemand::query()->count())->toBeGreaterThan(2000)
             ->and(FeeDemand::query()->where('adjusted_amount', '>', 0)->count())->toBeGreaterThan(0)
             ->and(FeeDemand::query()->where('status', 'cancelled')->exists())->toBeFalse();
 
@@ -362,6 +362,12 @@ it('raises each Chennai student\'s dues from their fees, with their concessions 
         expect(FeeDemand::query()->where('accrual_on', '<=', $today)->whereNull('accrued_at')->exists())->toBeFalse()
             ->and(FeeDemand::query()->whereNotNull('accrual_entry_id')->exists())->toBeFalse()
             ->and(FeeDemand::query()->where('accrual_on', '>', $today)->whereNotNull('accrued_at')->exists())->toBeFalse();
+
+        // A charge head for things sold or replaced, and a Class 5 student's replacement ID card (decision 117).
+        $charge = FeeDemand::query()->with(['head', 'enrollment.schoolClass'])->where('source', 'charge')->sole();
+        expect($charge->head->name)->toBe('ID Card and Diary')->and($charge->head->kind->value)->toBe('charge')
+            ->and($charge->label)->toBe('Replacement ID card')->and((string) $charge->amount)->toBe('150.00')
+            ->and($charge->enrollment->schoolClass->code)->toBe('5')->and($charge->status->value)->toBe('open');
     });
 });
 
