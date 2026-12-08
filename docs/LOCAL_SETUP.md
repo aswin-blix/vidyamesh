@@ -107,6 +107,7 @@ Every password is `Vidyamesh-Demo-2027`.
 | Divya Krishnan | Chennai | `divya@srividya.example` | Class Teacher at Chennai and a Languages teacher: sees only the students of the sections she teaches, her class's guardians, and her own staff record (profile menu → My staff record) (decision 103) |
 | Karthik Subramanian | Chennai | `karthik@srividya.example` | Accountant at Chennai: sees students and staff, and staff PAN and bank accounts (decision 101); keeps the books of account (decision 110) and sets up fee heads and structures (decisions 111 and 112) |
 | Meenakshi Sundaram | Chennai | `meenakshi@srividya.example` | Principal at Chennai: also sees and changes students' medical details; approves locking a month of the books and fee structures in **My approvals** |
+| Selvi Rajan | Chennai | `selvi@srividya.example` | Cashier at Chennai: opens a counter session in **Collect fees**, takes payments and issues receipts, and sees the receipts of their own sessions (decision 120). Karthik can take fees too, and choose which dues a payment settles |
 | Mary Joseph | Chennai | `mary@srividya.example` | Nurse at Chennai: the basic view of students (name, photo, class, roll) with their medical details |
 | Ramesh Kumar | Chennai | `9123456780` | Parent; choose **One-time code** |
 | Lakshmi Narayanan | Sri Vidya trust | `lakshmi@srividya.example` | Group Admin of the trust: legal entities, bank accounts, the subscription |

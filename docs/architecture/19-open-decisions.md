@@ -65,6 +65,10 @@ Recorded so they are not forgotten. Each has a default in the spec.
 | 34 | White-label apps, DigiLocker, canteen, donations | Phase 9, on demand |
 | 35 | Dedicated database for large customers | Documented path only |
 | 36 | Dark mode | Tokens ready; not built |
+| 37 | Recorded classes: a video library by class, subject and chapter, with notes attached, viewing for the school's own students only and no downloads, watch reports, and a doubt corner where teachers answer (from a school services proposal the product owner reviewed, 08/12/2026) | Not in the spec. To plan after the parent app (Phase 3a M3). Video processing and streaming need a new service, which the product owner approves first; storage is a plan limit |
+| 38 | AI doubt assistant: step-by-step answers in English or Tamil from the school's own lessons and notes, pointing to the moment of a recorded class, passing what it cannot answer to the teacher | Not in the spec. Waits for recorded classes (37) and the AI rules of the spec (Section V: no student data to an outside AI service without an agreement and the school's opt-in) |
+| 39 | Online exams and quizzes with automatic marking | Not in the spec. A candidate for Phase 5 (Examinations) |
+| 40 | Digital yearbook or newsletter: a yearly e-magazine of achievements | Not in the spec. On demand, after the website (Phase 6) |
 
 ## 5. Already decided
 

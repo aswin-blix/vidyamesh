@@ -42,7 +42,7 @@ These are never included in a role by implication. Each is a separate permission
 | `staff.bank.view` | HR Manager, Accountant, and the Principal so that someone in the school can give those two roles (decision 101): staff PAN and bank accounts, each showing logged as `staff.financial_viewed`, changed with the password asked again |
 | `safety.concern.view` | The designated child-protection officer only |
 | `data.export.personal` | School Admin, Principal (every export logged with row count and filter). The Students list's export needs it with `students.profile.view` (decision 97) |
-| `fees.allocation.override` | Accountant |
+| `fees.allocation.override` | Accountant: choose which dues a counter payment settles instead of the school's order (decision 120) |
 | `access.role.manage` | School Admin, Principal; Group Admin (organization); Super Admin (platform) |
 | `access.impersonation.view` | School Admin, Principal: the school's own list of support sessions (decision 76) |
 | `school.bank_account.manage` | Group Admin (organization): where the organization's money settles (decision 79) |
@@ -296,6 +296,9 @@ The areas built so far and the keys they registered. "Row" is the matrix row the
 | `fees.waiver.request` (not during support sessions) | school | Approvals: waiver (C) | Accountant: ask to waive a fine or charge, approved at once at or below ₹500, above it by another Accountant (workflow `fees.waiver`, decision 117). The Cashier gets it with the counter (M4) |
 | `fees.write_off.request` (not during support sessions) | school | Approvals: write-off (C) | Accountant: ask to write off what is left of a due as a bad debt; the Principal approves (workflow `fees.write_off`, decision 117) |
 | `fees.opening.import` (not during support sessions) | school | Import and bulk update | Accountant: import what students owed before the school moved to Vidyamesh, as dues of their current year (importer `fee_opening_balances`, with `imports.batch.run`; decision 119) |
+| `fees.payment.collect` (not during support sessions) | school | Fee collection (C); Collect fees | Accountant, Cashier: open one's counter session, find a student and their family's dues, take a payment and issue its receipt; with it, the receipts of one's own sessions (scope ses) (decision 120). Not in the School Admin's or Principal's templates, so neither can give the Cashier role (decision 46); see decision 120 |
+| `fees.allocation.override` (sensitive; not during support sessions) | school | Sensitive permissions (Section 3); Collect fees | Accountant: choose the dues a counter payment settles (decision 120) |
+| `fees.receipt.view` | school | Fee receipts (V) | Accountant, Principal, Auditor: every receipt between two days and its PDF (decision 120) |
 | `students.medical.view`, `students.medical.edit` (sensitive; not during support sessions) | school | Sensitive permissions (Section 3); Infirmary and medical | Nurse, Principal: a student's medical details, encrypted; each showing is logged (decision 95) |
 | `students.sensitive_field.view` (sensitive; not during support sessions) | school | Sensitive permissions (Section 3) | Principal, School Admin: students' custom fields marked sensitive (decision 90) |
 | `guardians.profile.view` | school | Guardians | Principal, Vice Principal, School Admin, Accountant, Counselor: guardians, their children here and the family view. Class group, section and subject roles get it with staff allocation (M3); Cashier, Receptionist and the operations roles with their own modules (decision 94) |

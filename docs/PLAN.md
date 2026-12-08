@@ -225,7 +225,7 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 - [x] Payment allocation (configurable order), advance balance, arrears, deposits _(decision 118, part C: payments with allocation in the school's order or as chosen, family payments, the advance balance applied as dues fall due, deposits held, in the books on both bases; decision 119, part D: arrears stay in their year, shown on the student's page and the section list, and payments settle them in the school's order)_
 
 ### M4 – Counter collection
-- [ ] Cashier screen (search, family payment, part payment, multiple modes)
+- [x] Cashier screen (search, family payment, part payment, multiple modes) _(decision 120, part A)_
 - [ ] Receipts per series, PDF and share; cancellation with approval
 - [ ] Cheque register and bounce; day-end closing
 
@@ -342,3 +342,10 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 - [ ] Canteen wallet; donations with 80G
 - [ ] AI-assisted features
 - [ ] Public API and webhooks
+
+## Candidates, not yet planned
+Features from a school services proposal reviewed on 08/12/2026 that the spec does not have. Each is planned in detail, with a decision, before it is given a phase (document 19, items 37 to 40). The rest of that proposal's portal modules are already in the phases above; its agency services (social media, campaigns, video shoots, IT setup, training) are not software.
+- [ ] Recorded classes and doubt corner (after Phase 3a M3; needs a video service, approved first)
+- [ ] AI doubt assistant (after recorded classes; spec Section V rules)
+- [ ] Online exams and quizzes with automatic marking (with Phase 5)
+- [ ] Digital yearbook or newsletter (after Phase 6)

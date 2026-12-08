@@ -72,8 +72,9 @@ Each student's year has fee plans (`student_fee_plans`, decision 113): an approv
 - Built in Phase 4a M3 part C (decision 118): `Fees\Payments\Payments` records a payment for one entity, holding the students' rows and then their open dues; applies the advance balance first; settles the dues fallen due by the day received in the school's order (`fee_settings`), or as chosen; keeps the rest as the first student's advance; and posts one `PaymentReceived` a student. An idempotency key makes a second submit answer the same payment. A nightly run (03:15) applies advance balances to dues that have fallen due. Money received before the entity's books start is in the opening balances and posts nothing. The counter (M4) and the gateway (M5) call it; receipts come with the counter.
 
 ### 3.6 Receipts
-- Numbered per legal entity, series, and financial year from `number_sequences`: `Sequences::next($key, entity: $legalEntityId, period: $financialYear)` inside the payment's transaction, with the series reset per period (decision 55). `number_sequences.legal_entity_id` has a foreign key to `legal_entities`, composite with the organization (decision 79).
-- A receipt stores a snapshot of everything printed on it. Reprinting shows exactly what was issued, even if the student's class or the template changed later. The PDF is issued through the document engine, which keeps the data snapshot, the template version and a verification code (decision 71).
+- One receipt for each payment, a family's too (decision 120): it names every child the money went to, with a line for each due it settled and one for what is kept as advance.
+- Numbered per legal entity and financial year from `number_sequences` (series `fees.receipt`, `R/26-27/00001`): `Sequences::next('fees.receipt', entity: $legalEntityId, period: '26-27')` inside the payment's transaction, with the series reset per period (decision 55). The counter takes the payment and issues the receipt in one transaction, so a number is never used without a payment, nor a payment left without a receipt. `number_sequences.legal_entity_id` has a foreign key to `legal_entities`, composite with the organization (decision 79).
+- A receipt stores a snapshot of everything printed on it. Reprinting shows exactly what was issued, even if the student's class or the template changed later. The PDF is issued through the document engine, which keeps the data snapshot, the template version and a verification code (decision 71). The receipt's PDF is not stored: it is drawn again from the snapshot and the template version each time it is opened, so issuing it at the counter does not wait for the PDF service (decision 120).
 - Cancelling a receipt needs approval and a reason. It reverses the allocations and posts a reversing journal entry, and the receipt document is cancelled with the same reason (`Documents::cancel`), so its QR page says "cancelled". The number is never reused.
 
 ### 3.7 Rounding
@@ -323,8 +324,8 @@ A difference is logged for the platform team and sent to the people who hold `ac
 
 ## 10. Day-end closing
 
-1. The cashier opens a session at the start of the day with an opening cash figure.
-2. Every counter payment is tied to that session.
+1. The cashier opens a session at the start of the day with an opening cash figure. A person has one open session at a time, for every entity (decision 120).
+2. Every counter payment is tied to that session; the database refuses a payment into a closed one. A person who only takes fees sees the receipts of their own sessions (scope "ses").
 3. At close, the system shows expected cash, cheques, and other modes. The cashier enters the counted cash by denomination.
 4. A difference must be explained and is reported to the Accountant.
 5. The bank deposit is recorded (amount, slip photo), which posts the cash-to-bank entry.
