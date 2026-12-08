@@ -3,7 +3,7 @@
 _Last updated: 08/12/2026_
 
 ## Current phase
-**Phase 4a – Fee Collection.** M1 (accounting core) is built in two parts (decision 110): **A** (the books, built) and **B** (the posting rules for accrual and cash, after a chartered accountant has reviewed document 10, Sections 5 to 8). M2 (fee setup) is built in four parts (decision 111): **A** (fee groups and heads, built), **B** (structures and installments, built, decision 112), **C** (each student's fees, built, decision 113), **D** (concessions and late fee rules, built, decision 114). M2 is complete. **Phase 2 – School Setup & People** is built (M1 to M5) and waits for review, as does Phase 1b (decision 85).
+**Phase 4a – Fee Collection.** M1 (accounting core) is built in two parts (decision 110): **A** (the books, built) and **B** (the posting rules for accrual and cash, built as document 10 writes them, decision 115; the chartered accountant's review comes later). M2 (fee setup) is built in four parts (decision 111): **A** (fee groups and heads, built), **B** (structures and installments, built, decision 112), **C** (each student's fees, built, decision 113), **D** (concessions and late fee rules, built, decision 114). M2 is complete. **Phase 2 – School Setup & People** is built (M1 to M5) and waits for review, as does Phase 1b (decision 85).
 
 ### Where to pick up (08/12/2026)
 - Eight branches, each taken from the one before. Review and merge them to `main` in this order:
@@ -14,7 +14,7 @@ _Last updated: 08/12/2026_
   5. `feat/academic-structure` (Phase 2 M1, built: parts A to E)
   6. `feat/students` (Phase 2 M2, parts A to E3, Phase 2 M3, parts A to D, Phase 2 M4, parts A and B, and Phase 2 M5, parts A to D; also the one-step presets of decision 91 and the CBSE plan of decision 93)
   7. `feat/accounting` (Phase 4a M1 part A, the Books module)
-  8. `feat/fees` (Phase 4a M2 parts A to D: fee groups and heads, fee structures, each student's fees, concessions and late fee rules)
+  8. `feat/fees` (Phase 4a M2 parts A to D: fee groups and heads, fee structures, each student's fees, concessions and late fee rules; and Phase 4a M1 part B, the posting rules)
   A change asked for in a review is made on its branch and carried forward into the later ones.
 - **Phase 1b exit criteria**, checked 06/12/2026:
   - **Sign-up to a configured, branded workspace:** sign-up, approval, profile, branding, legal entities, academic year and the setup wizard each have a browser journey. No single demo script runs them end to end. The product owner walks it at review.
@@ -24,11 +24,20 @@ _Last updated: 08/12/2026_
 - **Running it locally:** [docs/LOCAL_SETUP.md](LOCAL_SETUP.md). A development database seeded earlier needs `php artisan migrate`, `php artisan access:sync` and `php artisan db:seed` to get the trust's books and Chennai's fee heads, structures, students' fees, concessions and late fee rule.
 - **Nothing is pushed.** All work is committed locally on the eight branches above.
 - **Next:**
-  1. **For the product owner:** a chartered accountant reviews document 10, Sections 5 to 8 (posting rules and worked examples) and Section 12 (open points), and the accounting basis of each pilot school's entities. Part B waits for it.
-  2. The product owner reviews Phase 1b, Phase 2, Phase 4a M1 part A and M2 parts A to D, and changes asked for are made on their branches.
-  3. Phase 4a M3 (the student ledger: demands raised from the plans, concessions as adjustments, late fees charged) posts to the books, so it needs M1 part B's posting rules, which wait for the chartered accountant's review (item 1).
+  1. **For the product owner:** a chartered accountant reviews document 10, Sections 5 to 8 (posting rules and worked examples) and Section 12 (open points), and the accounting basis of each pilot school's entities. The rules are built as written (decision 115); what the accountant changes is made in a new decision before go-live.
+  2. The product owner reviews Phase 1b, Phase 2, Phase 4a M1 and M2, and changes asked for are made on their branches.
+  3. Phase 4a M3 (the student ledger: demands raised from the plans, concessions as adjustments, late fees charged, payments allocated) starts once the product owner says so; it posts through the rules of decision 115.
   4. For the product owner: two pilot schools' real fee structures and receipts (document 18, Phase 4a needs), to check structures and students' fees against them. Two questions for them: do they charge a structure to chosen students by hand (not built), and what does a student who leaves mid-term owe for the rest of the term (today: what accrued before they left).
   5. For the product owner: a Tamil Nadu admission register and TC sample (document 19, item 23), to fit the default layouts to the state form.
+
+### Phase 4a M1 part B – the posting rules (decision 115)
+- **What:** what each money event debits and credits, on accrual and on cash basis, as document 10, Section 5 writes them: demands accruing (with money paid ahead), concessions, waivers and write-offs, payments by cash, bank, cheque or gateway (with overpayment to the advance), advances applied, cheques cleared and bounced, cash deposited, gateway settlements with their charges, refunds approved and paid, receipts cancelled.
+- **Built ahead of the accountant's review**, at the product owner's choice: nothing real is posted yet, and changes from the review come in a new decision before go-live.
+- **How modules use it:** Fees (from M3) and later modules call Books' `Postings` contract inside their own transaction, naming only the fee head's account; the rules choose the rest. Document 05 and 11 had Fees raise events that Books listened to; a core module cannot use an optional one's events, and a listener cannot refuse cleanly, so it is a contract (decision 115).
+- **Nothing on screen** yet: the first postings come with the student ledger (M3).
+- **Fixed:** a reversing entry dropped the student from its lines, so a bounced cheque did not restore the student's receivable (part A's journal).
+- **Tests:** Pest: 557 passed (8,849 assertions); 5 new in `tests/Feature/Books/PostingRulesTest.php`: document 10's worked examples 1 to 3 on both bases (every entry, each balance that must come to zero, the trial balance), money paid ahead, a cash deposit and a write-off, and posting once, reversing once and the refusals. The first run of the new tests failed twice: once on the reversal bug above, once on my own test, which paid a deposit on accrual basis without raising it first. Larastan, Pint and ESLint are clean. Translations: 3,067 keys. Initial JavaScript: 235.9 KB gzip. Playwright: 59 passed on the first run.
+- **Development database:** nothing to run.
 
 ### Phase 4a M2 part D – concessions and late fee rules (decision 114)
 - **Where:** Fees → **Concessions** (the year's concessions and where each stands; **Kinds of concession**, kept by the Accountant) and Fees → **Late fee rules**. A concession is given on the student's page under **Students' fees** (**Give a concession**, **End**), which now shows each installment's concession and what is left to pay.

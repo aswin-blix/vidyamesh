@@ -212,7 +212,7 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 ### M1 – Accounting core
 - [x] Chart of accounts template; fiscal years and periods _(decision 110, part A: the core module Books; each entity's chart from the template with its bank accounts, April-to-March years of twelve months, a month locked when the Principal approves)_
 - [x] Journal entries and lines with database-enforced balance and immutability _(decision 110, part A: balanced at commit, never changed or added to, numbered per year, kept out of locked months; the posting service `Journal`)_
-- [ ] Accounting posting service and posting rules (both accrual and cash) _(the service is built, decision 110; the rules are part B, after a chartered accountant reviews document 10, Sections 5 to 8)_
+- [x] Accounting posting service and posting rules (both accrual and cash) _(the service, decision 110; the rules, part B, decision 115: built as document 10 writes them at the product owner's choice, ahead of the chartered accountant's review, whose changes come in a later decision before go-live; worked examples 1 to 3 run as tests on both bases)_
 
 ### M2 – Fee setup
 - [x] Fee heads (entity, bank account, income account, GST flag), groups, structures, installments _(decision 111, part A: fee groups and heads; decision 112, part B: structures per year and students, installments, approved by the Principal and then final, revisions and copies)_

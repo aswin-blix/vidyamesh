@@ -120,7 +120,7 @@ Each fee head names its own income account. System keys are resolved through `ac
 
 ## 5. Posting rules
 
-Rules are written in code and tested. The accounts they use come from fee heads and account mappings. Every entry is tagged with the campus as cost centre, and receivable lines carry the student as party.
+Rules are written in code and tested. The accounts they use come from fee heads and account mappings. Every entry is tagged with the campus as cost centre, and every line on a student's balance (receivable, advances, deposits, refunds payable) carries the student as party. Built in Phase 4a M1 part B (decision 115) as these tables write them, ahead of the accountant's review (Section 12): modules post through `Books\Contracts\Postings`, one rule per event in `Books\Posting\Rules`, and the worked examples below run as tests on both bases. A payment for a demand not yet accrued is held in Fees Received in Advance and released when the demand accrues; on cash basis an approved refund posts only what it sets off against demands, and the rest when it is paid.
 
 ### 5.1 Accrual basis
 

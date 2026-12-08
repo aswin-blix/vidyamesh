@@ -90,7 +90,9 @@ app/
 │                                decision 100; Support/UsualLists; Imports/StaffImporter, Models/Scopes/NotCancelledStaff, decision 105; Contracts/TeachingScope, what a signed-in teacher teaches,
 │                                decision 103), Books (each legal entity's books: Models, the chart template,
 │                                Actions/SetUpBooks, FiscalYears, SaveAccount, LockPeriods, Posting/Journal and Line, the
-│                                only writer of the journal, decision 110), Fees (fee groups and heads,
+│                                only writer of the journal, decision 110; Contracts/Postings and Contracts/Posting (the
+│                                events other modules post), Posting/BookPostings, Lines and Rules (one per event, a
+│                                method per basis), decision 115), Fees (fee groups and heads,
 │                                Actions/SaveFeeGroup, SaveFeeHead, AddUsualFeeHeads, Support/UsualFeeHeads,
 │                                decision 111; fee structures: Actions/SaveFeeStructure, StructureInstallments,
 │                                ApproveFeeStructure, Structures/Applicability, Schedule and StructureGuard,

@@ -12,7 +12,7 @@ Each engine lives in its own folder under `app/Platform/<Engine>/` (one Laravel 
 | Custom fields | 2 | Built, Phase 1b M1 (decision 64). `custom_fields` flag on since students, the first entity (decision 90) |
 | Document templates | 3 | Built, Phase 1b M2 (decisions 69 to 71). `documents` flag on since the transfer certificate (decision 107) |
 | Charge posting | 4 | Design. Built with fees (Phase 3) |
-| Accounting posting | 5 | Design. Built with accounting 4a |
+| Accounting posting | 5 | Built: the journal, Phase 4a M1 part A (decision 110); the posting rules, part B (decision 115) |
 | Import and export | 6 | Built, Phase 1b M4 part F (decision 84). Engine and API only: the first importers and the import screens come in Phase 2 |
 | Messaging, push and live updates | 7 | Built, Phase 1b M2 (decisions 65 to 68) |
 | Number sequences | 8 | Built, Phase 1b M1 (decisions 55, 56) |
@@ -207,19 +207,18 @@ app(ChargePoster::class)->cancel($demand, reason: 'Book found in library');
 **For:** turning business events into balanced journal entries. Designed in detail in document 10. It lives in the core module **Books** (`app/Modules/Books/Posting`), not in the platform, because it reads School Setup's legal entities (decision 110); it is always on.
 
 ```php
-// In Fees: nothing about accounts.
-event(new PaymentReceived($payment));
+// In Fees, inside the transaction that records the payment: what happened, no accounts but the fee head's.
+app(Postings::class)->record(new PaymentReceived($entity, $date, $payment, 'Receipt R/27-28/000123', $student,
+    PaidInto::cash(), [new Allocation($tuitionHead->account, '12500.00')]));
 
-// In Books: a posting rule, run by a listener in the same transaction (part B).
-app(Journal::class)->post($entity, $date, VoucherType::Receipt, 'fee.payment_received', $payment,
-    'Term 2 fees, Kavya Murugan, Class 6 A',
-    [Line::debit('cash', '12500.00'), Line::credit('fees_receivable', '12500.00', party: $student)]);
+// In Books, the rule for the event and the entity's basis gives the lines and posts them (decision 115):
+// accrual: Dr cash 12,500 / Cr fees_receivable 12,500 (the student); cash: Dr cash / Cr Tuition Fees.
 ```
 
 **Rules**
 - `Journal` is the only writer of `journal_entries` and `journal_lines`. A line names an account by system key (resolved through `account_mappings`) or the account itself; amounts are decimal strings.
-- One posting rule class per event and per accounting basis, each with unit tests built from the worked examples (part B, after the accountant's review).
-- Listeners run synchronously inside the caller's transaction for money events, so a receipt without its journal entry cannot exist.
+- Modules post through the contract `Books\Contracts\Postings` with the events in `Books\Contracts\Posting` (decision 115), never through `Journal` themselves. One rule class per event (`Books\Posting\Rules`) with a method for each accounting basis; the worked examples of document 10 are its tests. A bounced cheque or cancelled receipt is `Postings::reverse()` of its payment.
+- The caller posts inside its own transaction, so a receipt without its journal entry cannot exist, and a refusal fails the business action with its message.
 - Idempotent by (entity, source, event key): posting again answers the entry already made.
 - The entry goes into the open month of the entity's books holding its date, for the campus of the context, by the person in the context, numbered from its year.
 - Refuses to post if the entity has no accounting basis, the date has no open month, a mapped account is missing, or the lines do not balance. The business action then fails with a clear message. The database checks the same again (document 04, Section 9).
