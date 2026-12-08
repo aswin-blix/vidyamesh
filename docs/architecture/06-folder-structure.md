@@ -94,7 +94,9 @@ app/
 │                                Actions/SaveFeeGroup, SaveFeeHead, AddUsualFeeHeads, Support/UsualFeeHeads,
 │                                decision 111; fee structures: Actions/SaveFeeStructure, StructureInstallments,
 │                                ApproveFeeStructure, Structures/Applicability, Schedule and StructureGuard,
-│                                Approvals/FeeStructureHandler, decision 112; assignment and concessions to come). Planned: Attendance, Accounting,
+│                                Approvals/FeeStructureHandler, decision 112; each student's fees: Plans/FeePlans (the
+│                                only writer of plans), PlanCharges, EnrollmentFacts, Listeners/FollowEnrollment,
+│                                Actions/SaveFeeOption, decision 113; concessions to come). Planned: Attendance, Accounting,
 │                                Communication, Academics, Homework, Examinations, Admissions, Transport,
 │                                Hostel, Library, Inventory, Payroll, FrontOffice, PrePrimary, Reports, Website
 │
@@ -161,7 +163,7 @@ All HTTP routes are in `routes/api.php` under `/api/v1`, grouped by area. Public
 
 Checked by `tests/Arch` where marked ✓; the rest are review rules until business modules exist.
 
-1. A module may **read** another module's models through relationships.
+1. A module may **read** another module's models through relationships. ✓ Between business modules only a core module's `Models`, and the `Enums` their attributes are cast to (decision 113), are read this way.
 2. A module may **change** another module's data only by calling that module's Actions or Contracts, or by raising an event the other module listens to. `Library` does not create fee rows; it calls `Fees\Contracts\ChargePoster`.
 3. ✓ `Platform/*` never depends on `Modules/*`.
 3a. ✓ A module never registers routes, listeners or scheduled work itself; only through `ModuleServiceProvider` (decision 80). It uses another module only if its `module.php` names it, through that module's `Contracts` and `Events`.
@@ -219,7 +221,9 @@ resources/js/
 │                                (the choices) (built, decisions 94, 95)
 │   ├── books/                   pages/BooksPage (each entity's books, years and months, locking a month) and
 │                                ChartOfAccountsPage (built, decision 110); calls go through api/accounting.js
-│   └── fees/                    (planned) pages/, components/, routes.js, store.js (only if needed)
+│   └── fees/                    pages/FeeHeadsPage, FeeStructuresPage, FeeStructurePage (decisions 111, 112),
+│                                StudentFeesPage and StudentFeePage (each student's fees, decision 113),
+│                                components/AppliesToFields, appliesTo.js; calls go through api/fees.js
 ├── portals/                     (planned) Parent, student and teacher mobile-first screens
 ├── offline/                     (planned) Offline queue, sync, idempotency keys
 ├── router/index.js              Routes with meta (title, parent, nav, permission, feature) and guards

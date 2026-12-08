@@ -306,6 +306,8 @@ erDiagram
     fee_heads ||--o{ fee_structure_items : priced_in
     student_enrollments ||--o{ student_fee_plans : assigned
     fee_structures ||--o{ student_fee_plans : used_by
+    student_enrollments ||--o{ student_fee_options : takes
+    fee_heads ||--o{ student_fee_options : optional
     students ||--o{ fee_demands : owes
     fee_heads ||--o{ fee_demands : for
     fee_demands ||--o{ demand_adjustments : reduced_by
@@ -328,7 +330,8 @@ erDiagram
 | `fee_heads` | S | name, name_local, code (each unique among heads not archived), fee_group_id, kind (recurring, one_time, deposit, fine, charge), legal_entity_id, bank_account_id (the entity's), account_id (the entity's books: income, or liability for a deposit; decision 111), gst_rate (null, 0, 5, 12 or 18), is_optional, is_pro_rated (recurring only), allocation_priority (1 to 999), sort_order, archived_at |
 | `fee_structures` | S | academic_year_id, name (unique in the year among those not archived), applies_to (jsonb: classes, streams, mediums, admission all/new/continuing, rte all/only/none; decision 112), status (draft, approved; approved is final in the database), replaces_id (the approved structure a revision replaces), approved_by, approved_at, archived_at |
 | `fee_structure_items` | S | fee_structure_id, fee_head_id, label, period_start (accrual), period_end, due_on (no later than period_end), amount (> 0); changed only while the structure is a draft (decision 112) |
-| `student_fee_plans` | S | student_enrollment_id, fee_structure_id, starts_on (for pro-rata), optional_heads (jsonb), locked_at |
+| `student_fee_plans` | S | student_enrollment_id, fee_structure_id (approved, of the enrollment's year), basis (joined: from the student's first day, part-year heads pro-rata; moved: installments accruing on or after starts_on), starts_on, ends_on (the last day whose accruals it charges; before starts_on it charges nothing). Written only by `FeePlans`; ended once, never changed or deleted (decision 113; `optional_heads` and `locked_at` replaced by `student_fee_options` and, with M3, demands) |
+| `student_fee_options` | S | student_enrollment_id, fee_head_id (optional heads only), starts_on, ends_on; one per student, year and head, never deleted (decision 113) |
 | `fee_demands` | S | student_id, student_enrollment_id, academic_year_id, fee_head_id, legal_entity_id, label, period_start, period_end, accrual_on, due_on, amount, adjusted_amount, paid_amount, source (structure, charge, late_fee, arrear, opening), source morph, status (open, part_paid, paid, waived, cancelled), journal_entry_id |
 | `demand_adjustments` | S (imm.) | fee_demand_id, kind (concession, waiver, write_off, reversal), amount, student_concession_id, reason, approval_request_id, journal_entry_id |
 | `concession_types` | S | name, kind (sibling, staff_ward, merit, rte, need, other), default_mode (percent, fixed), default_value, needs_approval_above |

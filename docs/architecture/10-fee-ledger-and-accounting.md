@@ -41,7 +41,10 @@ flowchart LR
 - Charges from other modules arrive through the charge posting API as demands with `source = charge`.
 
 ### 3.2 Pro-rata for mid-year admission
-Default method: by month, counting the joining month in full. One-time heads (admission fee, caution deposit) are never pro-rated; a head is pro-rated only if `is_pro_rated` is set.
+Default method: by month, counting the joining month in full. One-time heads (admission fee, caution deposit) are never pro-rated; a head is pro-rated only if `is_pro_rated` is set. Built in Phase 4a M2 part C (decision 113, `Fees\Plans\PlanCharges`): an installment whose period ended before the joining month is not charged; one the joining month falls in is charged for the months from it to the period's end over the months of the period, rounded to the rupee, half up; later ones in full. Other heads are charged in full, whenever the student joins.
+
+### 3.2a Which structures a student is under
+Each student's year has fee plans (`student_fee_plans`, decision 113): an approved structure applies to them from a day and, when it stops applying, until a day. An installment belongs to the plan whose days hold its accrual date, so a change applies forward only: a section or stream change, a re-admission, an RTE change or an approved revision ends the old plan the day before and starts the new one that day; installments that accrued earlier stay with the old plan. A student who leaves is charged what accrued up to the day they left. A plan ended before it began (an admission corrected on its first day) charges nothing, and the next plan takes its place from the start. Optional heads are charged only while the student takes them (`student_fee_options`). Demands (M3) will be raised from these plans.
 
 ### 3.3 Concessions
 - A percentage or fixed amount, on one head or on all eligible heads, valid for a period.

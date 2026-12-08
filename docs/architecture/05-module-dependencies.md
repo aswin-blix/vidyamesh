@@ -4,7 +4,7 @@ Phase 0 deliverable 5. Which modules depend on which. An arrow from A to B means
 
 _Updated 05/12/2026 to match what is built (Phase 1a, Phase 1b M1–M2) and decisions 63–65, 71._
 
-The architecture tests (`tests/Arch/ArchTest.php`) enforce this diagram: `App\Platform` never uses `App\Modules`, and `App\Integrations` uses neither. Between business modules, each module's `module.php` is the diagram (decision 80): the registry refuses a circle of requirements, and `tests/Feature/Modules/ModuleRulesTest.php` refuses a module that uses another one its manifest does not name, or uses more of it than its `Contracts` and `Events` (a core module's `Models` may also be read).
+The architecture tests (`tests/Arch/ArchTest.php`) enforce this diagram: `App\Platform` never uses `App\Modules`, and `App\Integrations` uses neither. Between business modules, each module's `module.php` is the diagram (decision 80): the registry refuses a circle of requirements, and `tests/Feature/Modules/ModuleRulesTest.php` refuses a module that uses another one its manifest does not name, or uses more of it than its `Contracts` and `Events` (a core module's `Models`, and the `Enums` they are cast to, may also be read; decision 113).
 
 ## 1. Diagram
 
