@@ -217,7 +217,7 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 ### M2 – Fee setup
 - [x] Fee heads (entity, bank account, income account, GST flag), groups, structures, installments _(decision 111, part A: fee groups and heads; decision 112, part B: structures per year and students, installments, approved by the Principal and then final, revisions and copies)_
 - [x] Student fee assignment, pro-rata, optional fees _(decision 113, part C: each student's plans follow the approved structures and their year, forward only; part-year heads pro-rata by month from joining; optional heads taken and left by date; demands are raised from the plans in M3)_
-- [ ] Concessions with approval; late fee rules
+- [x] Concessions with approval; late fee rules _(decision 114, part D: kinds of concession; a concession per student, approved at once below ₹5,000 of the year or by the Principal, fixed before percentage, never below zero, ended rather than changed; late fee rules flat, per day or slab with grace days and a cap, one a fee head a year. Charging late fees and adjustments against demands come with M3)_
 
 ### M3 – Student ledger
 - [ ] Demand generation; charge posting API

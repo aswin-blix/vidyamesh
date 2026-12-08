@@ -1,9 +1,9 @@
 # Progress
 
-_Last updated: 07/12/2026_
+_Last updated: 08/12/2026_
 
 ## Current phase
-**Phase 4a – Fee Collection.** M1 (accounting core) is built in two parts (decision 110): **A** (the books, built) and **B** (the posting rules for accrual and cash, after a chartered accountant has reviewed document 10, Sections 5 to 8). M2 (fee setup) is built in four parts (decision 111): **A** (fee groups and heads, built), **B** (structures and installments, built, decision 112), **C** (assigning fees to students), **D** (concessions and late fee rules). **Phase 2 – School Setup & People** is built (M1 to M5) and waits for review, as does Phase 1b (decision 85).
+**Phase 4a – Fee Collection.** M1 (accounting core) is built in two parts (decision 110): **A** (the books, built) and **B** (the posting rules for accrual and cash, after a chartered accountant has reviewed document 10, Sections 5 to 8). M2 (fee setup) is built in four parts (decision 111): **A** (fee groups and heads, built), **B** (structures and installments, built, decision 112), **C** (each student's fees, built, decision 113), **D** (concessions and late fee rules, built, decision 114). M2 is complete. **Phase 2 – School Setup & People** is built (M1 to M5) and waits for review, as does Phase 1b (decision 85).
 
 ### Where to pick up (08/12/2026)
 - Eight branches, each taken from the one before. Review and merge them to `main` in this order:
@@ -14,21 +14,34 @@ _Last updated: 07/12/2026_
   5. `feat/academic-structure` (Phase 2 M1, built: parts A to E)
   6. `feat/students` (Phase 2 M2, parts A to E3, Phase 2 M3, parts A to D, Phase 2 M4, parts A and B, and Phase 2 M5, parts A to D; also the one-step presets of decision 91 and the CBSE plan of decision 93)
   7. `feat/accounting` (Phase 4a M1 part A, the Books module)
-  8. `feat/fees` (Phase 4a M2 parts A, B and C: fee groups and heads, fee structures, each student's fees)
+  8. `feat/fees` (Phase 4a M2 parts A to D: fee groups and heads, fee structures, each student's fees, concessions and late fee rules)
   A change asked for in a review is made on its branch and carried forward into the later ones.
 - **Phase 1b exit criteria**, checked 06/12/2026:
   - **Sign-up to a configured, branded workspace:** sign-up, approval, profile, branding, legal entities, academic year and the setup wizard each have a browser journey. No single demo script runs them end to end. The product owner walks it at review.
   - **An impersonation session appears in the audit log:** covered by tests (decision 76).
   - **A templated PDF with Hindi text prints correctly:** covered by tests against the real Gotenberg (M2).
 - **Phase 2 exit criteria** are met (decision 109's entry below).
-- **Running it locally:** [docs/LOCAL_SETUP.md](LOCAL_SETUP.md). A development database seeded earlier needs `php artisan migrate`, `php artisan access:sync` and `php artisan db:seed` to get the trust's books and Chennai's fee heads, structures and students' fees.
+- **Running it locally:** [docs/LOCAL_SETUP.md](LOCAL_SETUP.md). A development database seeded earlier needs `php artisan migrate`, `php artisan access:sync` and `php artisan db:seed` to get the trust's books and Chennai's fee heads, structures, students' fees, concessions and late fee rule.
 - **Nothing is pushed.** All work is committed locally on the eight branches above.
 - **Next:**
   1. **For the product owner:** a chartered accountant reviews document 10, Sections 5 to 8 (posting rules and worked examples) and Section 12 (open points), and the accounting basis of each pilot school's entities. Part B waits for it.
-  2. The product owner reviews Phase 1b, Phase 2, Phase 4a M1 part A and M2 parts A to C, and changes asked for are made on their branches.
-  3. Phase 4a M2 part D (concessions with approval, late fee rules) needs no posting rule and starts once the product owner says so.
+  2. The product owner reviews Phase 1b, Phase 2, Phase 4a M1 part A and M2 parts A to D, and changes asked for are made on their branches.
+  3. Phase 4a M3 (the student ledger: demands raised from the plans, concessions as adjustments, late fees charged) posts to the books, so it needs M1 part B's posting rules, which wait for the chartered accountant's review (item 1).
   4. For the product owner: two pilot schools' real fee structures and receipts (document 18, Phase 4a needs), to check structures and students' fees against them. Two questions for them: do they charge a structure to chosen students by hand (not built), and what does a student who leaves mid-term owe for the rest of the term (today: what accrued before they left).
   5. For the product owner: a Tamil Nadu admission register and TC sample (document 19, item 23), to fit the default layouts to the state form.
+
+### Phase 4a M2 part D – concessions and late fee rules (decision 114)
+- **Where:** Fees → **Concessions** (the year's concessions and where each stands; **Kinds of concession**, kept by the Accountant) and Fees → **Late fee rules**. A concession is given on the student's page under **Students' fees** (**Give a concession**, **End**), which now shows each installment's concession and what is left to pay.
+- **Who:** the Accountant and School Admin give and end concessions; the Accountant, Cashier, Principal, Vice Principal, School Admin and Auditor see them. Kinds and late fee rules are kept by the Accountant and seen by the fee setup roles.
+- **Approval:** worth less than ₹5,000 off the student's year, a concession is approved at once and recorded; from ₹5,000 it waits for the Principal under My approvals, with what it takes off the year. Document 08 also named "25% of a head"; the threshold is now by amount only, as the engine's are, and each school can change the step.
+- **How it is taken off:** on each installment it covers (by the installment's start date), fixed amounts first, then percentages of what is left, rounded to the rupee, never below zero. A fixed amount is off each installment. One that would take nothing off is refused.
+- **Ending:** an approved concession is ended after a last day with a reason; later installments are charged in full. A rejected, withdrawn or ended concession stays on record.
+- **Late fee rules:** a year's rules, one per fee head: one amount, an amount a day after the grace days, or slabs by days late; an optional cap; charged as a fine head (Late Fee). The screen shows what each would charge 8 to 90 days late.
+- **The database refuses** a concession not asked as waiting, any change to what was asked, deciding or ending it twice, ending one not approved, a deposit, fine or charge head, a percentage above 100, and deleting concessions, kinds or rules.
+- **Not built:** adjustments against demands, charging and waiving late fees (they need demands, M3); concessions given automatically by a rule (for every younger sibling); no pilot has asked.
+- **Demo data:** the usual four kinds; four younger brothers and sisters with 10% off Tuition Fee (approved at once), a staff ward's half Tuition Fee and a need-based ₹2,000 a term (approved by Meenakshi), nothing left waiting; Class 8 has none. 2026-27 has "Late payment": ₹10 a day after 7 grace days, at most ₹500, on every head.
+- **Tests:** Pest: 552 passed (8,791 assertions). 7 new: `tests/Feature/Fees/ConcessionsTest.php` (6: approval at once below ₹5,000 and by the Principal above it, with what it takes off the year; fixed before percentage, never below zero, rejected and withdrawn ones; ending, what is asked, kinds, and the database's refusals; the cashier and module_off; the late fee calculator; one late fee rule a head a year, fine heads, examples) and the demo data (1). The first full run gave 4 failures: three role permission lists that now include the concession permissions, and the architecture test, which caught `orderByRaw` in the two new controllers (now sorted in PHP, as fee heads are). The first Pest runs also found two bugs, both fixed: adding the usual kinds answered with the list from before they were added, and a withdrawn approval request was recorded as rejected (the engine calls the handler's `rejected()` for withdrawn and expired requests too, so the handler now reads the request's status; the listener written for it was removed). Larastan, Pint and ESLint are clean. Translations: 3,067 keys in en, ta and hi. Initial JavaScript: 235.9 KB gzip. Playwright: 59 passed (2 new: `concessions.spec.js`, Karthik gives Class 8 B's second student a sibling concession, approved at once, ends it, and Meenakshi rejects a staff ward concession; `late-fee-rules.spec.js`, the demo rule's examples, an overlapping rule refused, a slab rule for 2027-28). The first full run failed 4: my two new journeys and `student-fees.spec.js` read the wrong footer cell (the new Concession and To pay columns) and a field label; `staff-sign-in.spec.js` once opened another teacher (it reads the first row before the Designation filter reloads the list; not touched by this part). The second full run passed all 59.
+- **Development database:** `php artisan migrate` and `php artisan access:sync`; `php artisan db:seed` adds the demo concessions and rule.
 
 ### Phase 4a M2 part C – each student's fees (decision 113)
 - **Where:** Fees → **Students' fees** (Accountant, Cashier, Principal, Vice Principal, School Admin, Auditor see it; the Accountant chooses optional fees). Choose a section: each student, the structures that apply and their total for the year. Open a student: the structures and from when, each installment with what is charged and why, and the optional fees.

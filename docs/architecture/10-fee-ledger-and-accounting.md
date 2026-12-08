@@ -50,12 +50,14 @@ Each student's year has fee plans (`student_fee_plans`, decision 113): an approv
 - A percentage or fixed amount, on one head or on all eligible heads, valid for a period.
 - Applied when demands are raised, as an adjustment row against each demand. If granted later, it applies to unpaid demands from its start date.
 - Several concessions on one demand apply in a fixed order (fixed amounts, then percentages on the remaining amount) and can never take a demand below zero.
+- Built in Phase 4a M2 part D (decision 114): `student_concessions` per enrollment, asked through the `fees.concession` workflow (Principal from ₹5,000 off the student's year; below it approved at once), a fixed amount taken off each installment it covers, covering installments whose accrual date falls in its days, ended after a last day rather than changed. `PlanCharges` applies them in the order above; the students' fees screens show each installment's concession and what is left. The adjustment rows come with demands (M3).
 
 ### 3.4 Late fees
 - Modes: flat, per day, or slab, with grace days and a cap per installment.
 - A per-day late fee is *shown* as an estimate while it grows, and becomes a real demand (on the school's fine head) when the overdue installment is paid in full, or when the school runs "assess late fees".
 - Waiving a late fee is an adjustment that needs approval.
 - No late fee is charged until a school configures a rule.
+- Built in Phase 4a M2 part D (decision 114): `late_fee_rules`, one rule a fee head a year; per day counts the days after the grace days; a slab charges the amount of the highest slab the days late exceed; `Fees\Support\LateFees::amount()` works it out. Charging and waiving come with demands (M3).
 
 ### 3.5 Payments and allocation
 - One payment belongs to **one legal entity**. If a parent pays heads of two entities at the counter in one visit, the cashier screen creates two payments and two receipts in one step. Online, the parent pays each entity separately unless the gateway account uses split settlement.

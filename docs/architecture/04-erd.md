@@ -311,7 +311,9 @@ erDiagram
     students ||--o{ fee_demands : owes
     fee_heads ||--o{ fee_demands : for
     fee_demands ||--o{ demand_adjustments : reduced_by
-    students ||--o{ student_concessions : granted
+    student_enrollments ||--o{ student_concessions : granted
+    concession_types ||--o{ student_concessions : of_kind
+    academic_years ||--o{ late_fee_rules : has
     payments ||--o{ payment_allocations : split_into
     fee_demands ||--o{ payment_allocations : settled_by
     payments ||--o{ receipts : issues
@@ -334,9 +336,9 @@ erDiagram
 | `student_fee_options` | S | student_enrollment_id, fee_head_id (optional heads only), starts_on, ends_on; one per student, year and head, never deleted (decision 113) |
 | `fee_demands` | S | student_id, student_enrollment_id, academic_year_id, fee_head_id, legal_entity_id, label, period_start, period_end, accrual_on, due_on, amount, adjusted_amount, paid_amount, source (structure, charge, late_fee, arrear, opening), source morph, status (open, part_paid, paid, waived, cancelled), journal_entry_id |
 | `demand_adjustments` | S (imm.) | fee_demand_id, kind (concession, waiver, write_off, reversal), amount, student_concession_id, reason, approval_request_id, journal_entry_id |
-| `concession_types` | S | name, kind (sibling, staff_ward, merit, rte, need, other), default_mode (percent, fixed), default_value, needs_approval_above |
-| `student_concessions` | S | student_id, academic_year_id, concession_type_id, fee_head_id (null = all eligible heads), mode, value, valid_from, valid_to, approval_request_id, status |
-| `late_fee_rules` | S | academic_year_id, applies_to (jsonb), mode (flat, per_day, slab), amount, slabs (jsonb), grace_days, cap_amount, fee_head_id (the fine head) |
+| `concession_types` | S | name (unique among those not archived), kind (sibling, staff_ward, merit, rte, need, other), default_mode (percent, fixed) and default_value, both or neither, archived_at. The approval threshold is the `fees.concession` workflow's (decision 114) |
+| `student_concessions` | S | student_enrollment_id, concession_type_id, fee_head_id (null = every recurring and one-time head; never a deposit, fine or charge), mode (percent up to 100, or fixed off each installment), value, valid_from, valid_to, reason, status (waiting, approved, rejected, withdrawn; asked as waiting, decided once), requested_by, decided_at, ended_on and end_reason (an approved one ended once). Everything else is final; never deleted; the approval request links to it as its subject (decision 114) |
+| `late_fee_rules` | S | academic_year_id, name (unique in the year among those not archived), heads (jsonb list of fee head IDs; empty = all; one rule a head a year), mode (flat, per_day, slab), amount (flat and per_day), slabs (jsonb: days late exceeded, amount), grace_days, cap_amount, fee_head_id (a fine head), archived_at; never deleted (decision 114) |
 | `payments` | S | payer_guardian_id, family_id, legal_entity_id, amount, mode (cash, upi_qr, cheque, dd, neft, pos, online, challan, advance), reference_no, instrument (jsonb), status (pending, success, failed, bounced, cancelled), received_on, collected_by, cashier_session_id, idempotency_key (unique per school), remarks, journal_entry_id |
 | `payment_allocations` | S (imm.) | payment_id, fee_demand_id, student_id, amount |
 | `receipts` | S (imm. except status) | payment_id, student_id, legal_entity_id, fiscal_year_id, series_key, receipt_no (unique per school, entity, series, fiscal year), amount, issued_at, issued_by, snapshot (jsonb: everything printed), verification_code, status (issued, cancelled), cancel_reason, cancelled_by, cancelled_at, approval_request_id |

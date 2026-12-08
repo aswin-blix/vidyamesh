@@ -96,7 +96,9 @@ app/
 │                                ApproveFeeStructure, Structures/Applicability, Schedule and StructureGuard,
 │                                Approvals/FeeStructureHandler, decision 112; each student's fees: Plans/FeePlans (the
 │                                only writer of plans), PlanCharges, EnrollmentFacts, Listeners/FollowEnrollment,
-│                                Actions/SaveFeeOption, decision 113; concessions to come). Planned: Attendance, Accounting,
+│                                Actions/SaveFeeOption, decision 113; concessions and late fee rules:
+│                                Actions/SaveConcessionType, GiveConcession, SaveLateFeeRule, Approvals/ConcessionHandler,
+│                                Support/LateFees, decision 114). Planned: Attendance, Accounting,
 │                                Communication, Academics, Homework, Examinations, Admissions, Transport,
 │                                Hostel, Library, Inventory, Payroll, FrontOffice, PrePrimary, Reports, Website
 │
