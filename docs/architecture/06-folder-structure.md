@@ -167,7 +167,7 @@ All HTTP routes are in `routes/api.php` under `/api/v1`, grouped by area. Public
 
 Checked by `tests/Arch` where marked ✓; the rest are review rules until business modules exist.
 
-1. A module may **read** another module's models through relationships. ✓ Between business modules only a core module's `Models`, and the `Enums` their attributes are cast to (decision 113), are read this way.
+1. A module may **read** another module's models through relationships. ✓ Between business modules only a core module's `Models`, and the `Enums` their attributes are cast to (decision 113), are read this way. A core module's `Contracts` and `Events` may be used without the manifest naming it, since it is always on (decision 116).
 2. A module may **change** another module's data only by calling that module's Actions or Contracts, or by raising an event the other module listens to. `Library` does not create fee rows; it calls `Fees\Contracts\ChargePoster`.
 3. ✓ `Platform/*` never depends on `Modules/*`.
 3a. ✓ A module never registers routes, listeners or scheduled work itself; only through `ModuleServiceProvider` (decision 80). It uses another module only if its `module.php` names it, through that module's `Contracts` and `Events`.

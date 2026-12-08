@@ -3,7 +3,7 @@
 _Last updated: 08/12/2026_
 
 ## Current phase
-**Phase 4a – Fee Collection.** M1 (accounting core) is built in two parts (decision 110): **A** (the books, built) and **B** (the posting rules for accrual and cash, built as document 10 writes them, decision 115; the chartered accountant's review comes later). M2 (fee setup) is built in four parts (decision 111): **A** (fee groups and heads, built), **B** (structures and installments, built, decision 112), **C** (each student's fees, built, decision 113), **D** (concessions and late fee rules, built, decision 114). M2 is complete. **Phase 2 – School Setup & People** is built (M1 to M5) and waits for review, as does Phase 1b (decision 85).
+**Phase 4a – Fee Collection.** M1 (accounting core) is built in two parts (decision 110): **A** (the books, built) and **B** (the posting rules for accrual and cash, built as document 10 writes them, decision 115; the chartered accountant's review comes later). M2 (fee setup) is built in four parts (decision 111): **A** (fee groups and heads, built), **B** (structures and installments, built, decision 112), **C** (each student's fees, built, decision 113), **D** (concessions and late fee rules, built, decision 114). M2 is complete. M3 (the student ledger) is built in four parts (decision 116): **A** (each student's demands, concessions as adjustments, accrual into the books, built), **B** (the charge posting API, late fees, waivers and write-offs), **C** (payments, allocation, advance balance, deposits), **D** (opening balances importer, arrears). **Phase 2 – School Setup & People** is built (M1 to M5) and waits for review, as does Phase 1b (decision 85).
 
 ### Where to pick up (08/12/2026)
 - Eight branches, each taken from the one before. Review and merge them to `main` in this order:
@@ -14,21 +14,32 @@ _Last updated: 08/12/2026_
   5. `feat/academic-structure` (Phase 2 M1, built: parts A to E)
   6. `feat/students` (Phase 2 M2, parts A to E3, Phase 2 M3, parts A to D, Phase 2 M4, parts A and B, and Phase 2 M5, parts A to D; also the one-step presets of decision 91 and the CBSE plan of decision 93)
   7. `feat/accounting` (Phase 4a M1 part A, the Books module)
-  8. `feat/fees` (Phase 4a M2 parts A to D: fee groups and heads, fee structures, each student's fees, concessions and late fee rules; and Phase 4a M1 part B, the posting rules)
+  8. `feat/fees` (Phase 4a M2 parts A to D: fee groups and heads, fee structures, each student's fees, concessions and late fee rules; Phase 4a M1 part B, the posting rules; and Phase 4a M3 part A, demands)
   A change asked for in a review is made on its branch and carried forward into the later ones.
 - **Phase 1b exit criteria**, checked 06/12/2026:
   - **Sign-up to a configured, branded workspace:** sign-up, approval, profile, branding, legal entities, academic year and the setup wizard each have a browser journey. No single demo script runs them end to end. The product owner walks it at review.
   - **An impersonation session appears in the audit log:** covered by tests (decision 76).
   - **A templated PDF with Hindi text prints correctly:** covered by tests against the real Gotenberg (M2).
 - **Phase 2 exit criteria** are met (decision 109's entry below).
-- **Running it locally:** [docs/LOCAL_SETUP.md](LOCAL_SETUP.md). A development database seeded earlier needs `php artisan migrate`, `php artisan access:sync` and `php artisan db:seed` to get the trust's books and Chennai's fee heads, structures, students' fees, concessions and late fee rule.
+- **Running it locally:** [docs/LOCAL_SETUP.md](LOCAL_SETUP.md). A development database seeded earlier needs `php artisan migrate`, `php artisan access:sync` and `php artisan db:seed` to get the trust's books and Chennai's fee heads, structures, students' fees, concessions and late fee rule, then `php artisan fees:plans` to raise the students' dues.
 - **Nothing is pushed.** All work is committed locally on the eight branches above.
 - **Next:**
   1. **For the product owner:** a chartered accountant reviews document 10, Sections 5 to 8 (posting rules and worked examples) and Section 12 (open points), and the accounting basis of each pilot school's entities. The rules are built as written (decision 115); what the accountant changes is made in a new decision before go-live.
   2. The product owner reviews Phase 1b, Phase 2, Phase 4a M1 and M2, and changes asked for are made on their branches.
-  3. Phase 4a M3 (the student ledger: demands raised from the plans, concessions as adjustments, late fees charged, payments allocated) starts once the product owner says so; it posts through the rules of decision 115.
+  3. Phase 4a M3 part B (the charge posting API, late fees assessed, waivers and write-offs with approval) starts once the product owner says so.
   4. For the product owner: two pilot schools' real fee structures and receipts (document 18, Phase 4a needs), to check structures and students' fees against them. Two questions for them: do they charge a structure to chosen students by hand (not built), and what does a student who leaves mid-term owe for the rest of the term (today: what accrued before they left).
   5. For the product owner: a Tamil Nadu admission register and TC sample (document 19, item 23), to fit the default layouts to the state form.
+
+### Phase 4a M3 part A – each student's dues (decision 116)
+- **What:** a demand for every installment a student is charged, raised from their fee plans with the same calculator the screens use; each approved concession's share taken off as an adjustment; and each demand put in the books (Dr Fees Receivable, Cr the fee head's income; concessions Dr Fee Concessions) when its period starts, or on the day it was raised when that is later.
+- **Changes follow, never edits:** while nothing is paid on a demand, a change to the student's plans, optional fees or concessions cancels it (with a reason) or reverses an adjustment and adds the right one, and what was in the books is reversed the same day. A demand with money on it is left alone; payments come in part C.
+- **When nothing is posted:** cash basis; a demand that accrues before the entity's books start (it belongs in the opening balances); and a demand whose day cannot be posted yet (no basis chosen, no open month), which a nightly run at 03:00 retries. Entries the nightly run posts have no person (`posted_by` may now be empty).
+- **On screen:** a student's fees page has a **Dues** card: amount, taken off, paid, still to pay, overdue, status, whether each is in the books, cancelled dues on request, and each due's history. The section list has a **Still to pay** column. The installments card stays as the working-out behind the dues.
+- **Module rule changed:** any module may use a core module's `Contracts` and `Events` without naming it (the registry refuses a core module in `requires`); Fees posts through Books' contract this way. CLAUDE.md, documents 05 and 06 say so.
+- **Demo data:** Chennai's students have their dues, with concessions taken off. The trust's books start in April 2027, so this year's dues are marked as in the opening balances, with no entry. Seeding takes about 13 seconds longer than before: each demo Activity Fee choice raises that student's dues.
+- **Not built:** the nightly controls of document 10, Section 9 (with part C, when there are payments to check); the charge posting API, late fees, waivers and write-offs (part B).
+- **Tests:** Pest: 563 passed (9,026 assertions); 5 new in `tests/Feature/Fees/DemandsTest.php` (raising and accruing on the day, concessions with reversals when one changes or ends, cancelling with the books reversed and keeping a paid demand, cash basis and waiting for the books, the database's refusals) and 1 in the demo test. Larastan, Pint and ESLint are clean. Translations: 3,094 keys. Initial JavaScript: 237.2 KB gzip. Playwright: 59 passed on the first run. The student fees and concessions journeys now check the dues.
+- **Development database:** `php artisan migrate`, then `php artisan fees:plans` to raise the dues.
 
 ### Phase 4a M1 part B – the posting rules (decision 115)
 - **What:** what each money event debits and credits, on accrual and on cash basis, as document 10, Section 5 writes them: demands accruing (with money paid ahead), concessions, waivers and write-offs, payments by cash, bank, cheque or gateway (with overpayment to the advance), advances applied, cheques cleared and bounced, cash deposited, gateway settlements with their charges, refunds approved and paid, receipts cancelled.
