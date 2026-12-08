@@ -71,6 +71,71 @@
                 </ul>
             </div>
 
+            <div class="card mb-3">
+                <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                    <h2 class="h6 mb-0 me-auto">{{ $t('fees.students.dues') }}</h2>
+                    <span v-if="fee.demands.length" class="small">
+                        {{ $t('fees.students.outstanding') }}: <strong>{{ formatInr(fee.dues.outstanding) }}</strong>
+                        <template v-if="fee.dues.overdue !== '0.00'"> · <span class="text-danger">{{ $t('fees.students.overdue') }}: {{ formatInr(fee.dues.overdue) }}</span></template>
+                    </span>
+                    <div v-if="cancelledCount" class="form-check form-switch mb-0">
+                        <input id="show-cancelled" v-model="showCancelled" class="form-check-input" type="checkbox" role="switch">
+                        <label class="form-check-label small" for="show-cancelled">{{ $t('fees.students.showCancelled', { count: cancelledCount }, cancelledCount) }}</label>
+                    </div>
+                </div>
+                <EmptyState v-if="!fee.demands.length" :title="$t('fees.students.noDues')" :text="$t('fees.students.noDuesHelp')" />
+                <div v-else class="table-responsive">
+                    <table class="table vm-table align-middle mb-0">
+                        <caption class="visually-hidden">{{ $t('fees.students.dues') }}</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ $t('fees.structures.dueOn') }}</th>
+                                <th scope="col">{{ $t('fees.structures.head') }}</th>
+                                <th scope="col" class="text-end">{{ $t('fees.students.demanded') }}</th>
+                                <th scope="col" class="text-end">{{ $t('fees.students.takenOff') }}</th>
+                                <th scope="col" class="text-end">{{ $t('fees.students.paid') }}</th>
+                                <th scope="col" class="text-end">{{ $t('fees.students.outstanding') }}</th>
+                                <th scope="col">{{ $t('fees.students.status') }}</th>
+                                <th scope="col"><span class="visually-hidden">{{ $t('fees.students.history') }}</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="d in shownDemands" :key="d.id" :class="{ 'text-body-secondary': d.status === 'cancelled' }">
+                                <td class="text-nowrap">
+                                    {{ formatDate(d.due_on) }}
+                                    <span v-if="d.overdue" class="d-block small text-danger">{{ $t('fees.students.overdue') }}</span>
+                                </td>
+                                <td>{{ d.head.name }} <span class="d-block small text-body-secondary">{{ d.label }}</span></td>
+                                <td class="text-end text-nowrap" :class="{ 'text-decoration-line-through': d.status === 'cancelled' }">{{ formatInr(d.amount) }}</td>
+                                <td class="text-end text-nowrap">{{ d.adjusted === '0.00' ? '—' : formatInr(d.adjusted) }}</td>
+                                <td class="text-end text-nowrap">{{ d.paid === '0.00' ? '—' : formatInr(d.paid) }}</td>
+                                <td class="text-end text-nowrap fw-semibold">{{ d.status === 'cancelled' ? '—' : formatInr(d.outstanding) }}</td>
+                                <td>
+                                    <span class="badge" :class="demandClass(d.status)">{{ $t(`fees.students.demandStatuses.${d.status}`) }}</span>
+                                    <span class="d-block small text-body-secondary">{{ booksText(d) }}</span>
+                                </td>
+                                <td class="text-end">
+                                    <button v-if="d.adjustments.length || d.status === 'cancelled'" type="button" class="btn btn-sm btn-outline-secondary" :aria-label="`${$t('fees.students.history')}: ${d.head.name} ${d.label}`" @click="history = d">
+                                        {{ $t('fees.students.history') }}
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <th scope="row" colspan="2">{{ $t('fees.students.total') }}</th>
+                                <td class="text-end text-nowrap">{{ formatInr(fee.dues.amount) }}</td>
+                                <td class="text-end text-nowrap">{{ formatInr(fee.dues.adjusted) }}</td>
+                                <td class="text-end text-nowrap">{{ formatInr(fee.dues.paid) }}</td>
+                                <td class="text-end text-nowrap fw-semibold">{{ formatInr(fee.dues.outstanding) }}</td>
+                                <td colspan="2" />
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                <p class="card-footer small text-body-secondary mb-0">{{ $t('fees.students.duesHelp') }}</p>
+            </div>
+
             <div class="card">
                 <div class="card-header"><h2 class="h6 mb-0">{{ $t('fees.students.installments') }}</h2></div>
                 <EmptyState v-if="!fee.lines.length" :title="$t('fees.students.noLines')" />
@@ -112,9 +177,30 @@
                         </tfoot>
                     </table>
                 </div>
-                <p class="card-footer small text-body-secondary mb-0">{{ $t('fees.students.demandsLater') }}</p>
+                <p class="card-footer small text-body-secondary mb-0">{{ $t('fees.students.chargedHelp') }}</p>
             </div>
         </template>
+
+        <AppModal :open="history !== null" :title="history ? $t('fees.students.historyTitle', { head: history.head.name, label: history.label }) : ''" @close="history = null">
+            <template v-if="history">
+                <p v-if="history.status === 'cancelled'" class="alert alert-secondary small">
+                    {{ $t('fees.students.cancelledBecause', { date: formatDate(history.cancelled_at), reason: history.cancel_reason }) }}
+                </p>
+                <p v-if="!history.adjustments.length" class="small text-body-secondary mb-0">{{ $t('fees.students.noAdjustments') }}</p>
+                <ul v-else class="list-group list-group-flush">
+                    <li v-for="a in history.adjustments" :key="a.id" class="list-group-item px-0 d-flex gap-2">
+                        <span class="flex-grow-1">
+                            {{ a.concession ? `${$t(`fees.students.adjustmentKinds.${a.kind}`)}: ${a.concession}` : $t(`fees.students.adjustmentKinds.${a.kind}`) }}
+                            <span class="d-block small text-body-secondary">{{ formatDate(a.created_at) }} · {{ a.reason }}</span>
+                        </span>
+                        <span class="text-nowrap" :class="{ 'text-body-secondary': a.kind === 'reversal' }">{{ a.kind === 'reversal' ? `+ ${formatInr(a.amount)}` : `− ${formatInr(a.amount)}` }}</span>
+                    </li>
+                </ul>
+            </template>
+            <template #footer>
+                <button type="button" class="btn btn-outline-secondary" @click="history = null">{{ $t('common.close') }}</button>
+            </template>
+        </AppModal>
 
         <AppDrawer :open="form !== null" :title="form ? $t('fees.students.optionTitle', { head: form.name }) : ''" @close="form = null">
             <form v-if="form" id="option-form" novalidate @submit.prevent="saveOption">
@@ -177,6 +263,7 @@ import InrField from '@/components/form/InrField.vue';
 import SelectField from '@/components/form/SelectField.vue';
 import TextField from '@/components/form/TextField.vue';
 import AppDrawer from '@/components/layout/AppDrawer.vue';
+import AppModal from '@/components/layout/AppModal.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import StatCard from '@/components/layout/StatCard.vue';
 import { useSessionStore } from '@/stores/session';
@@ -186,14 +273,15 @@ import { notifySuccess } from '@/utils/notify';
 /**
  * Fees → Students' fees → one student (decision 113): the fee structures that apply to them and
  * from when, each installment with what they are charged and why, and the optional fee heads
- * they take.
+ * they take; their concessions (decision 114); and their dues, raised from all of it, with what
+ * was taken off each and whether it is in the books (decision 116).
  */
 export default {
     name: 'StudentFeePage',
-    components: { AppDrawer, DateField, EmptyState, ErrorState, FormErrors, InrField, LoadingState, PageHeader, SelectField, StatCard, TextField },
+    components: { AppDrawer, AppModal, DateField, EmptyState, ErrorState, FormErrors, InrField, LoadingState, PageHeader, SelectField, StatCard, TextField },
     props: { id: { type: String, required: true } },
     data() {
-        return { fee: null, loading: true, error: null, form: null, concessionForm: null, endForm: null, errors: {}, busy: false };
+        return { fee: null, loading: true, error: null, form: null, concessionForm: null, endForm: null, history: null, showCancelled: false, errors: {}, busy: false };
     },
     computed: {
         canManage() {
@@ -201,6 +289,12 @@ export default {
         },
         canConcede() {
             return useSessionStore().can('fees.concession.request');
+        },
+        cancelledCount() {
+            return this.fee.demands.filter((d) => d.status === 'cancelled').length;
+        },
+        shownDemands() {
+            return this.showCancelled ? this.fee.demands : this.fee.demands.filter((d) => d.status !== 'cancelled');
         },
         typeOptions() {
             return this.fee.concession_types.map((t) => ({ value: t.id, label: t.name }));
@@ -246,6 +340,12 @@ export default {
         },
         concessionText(c) {
             return c.mode === 'percent' ? this.$t('fees.concessions.percent', { value: Number(c.value) }) : this.$t('fees.concessions.fixedEach', { amount: formatInr(c.value) });
+        },
+        demandClass(status) {
+            return { open: 'text-bg-primary', part_paid: 'text-bg-warning', paid: 'text-bg-success', waived: 'text-bg-info', cancelled: 'text-bg-secondary' }[status];
+        },
+        booksText(d) {
+            return d.books === 'later' ? this.$t('fees.students.books.later', { date: formatDate(d.accrual_on) }) : this.$t(`fees.students.books.${d.books}`);
         },
         statusClass(status) {
             return { waiting: 'text-bg-warning', approved: 'text-bg-success', rejected: 'text-bg-danger', withdrawn: 'text-bg-secondary' }[status];

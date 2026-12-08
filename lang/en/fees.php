@@ -83,4 +83,14 @@ return [
         'once' => 'One-time',
         'quarter' => 'Quarter :n',
     ],
+    // The student ledger: demands and their adjustments (decision 116).
+    'demand_not_charged' => 'No longer charged: the student\'s fee plans changed.',
+    'demand_amount_changed' => 'Charged ₹:to instead of ₹:from: the student\'s fee plans changed.',
+    'adjustment_concession' => 'Approved concession',
+    'adjustment_changed' => 'The concession now takes off a different amount.',
+    'adjustment_not_applying' => 'The concession no longer applies to this installment.',
+    'demand_narration' => ':head :label due from :student (:admission_no)',
+    'adjustment_narration' => 'Concession on :head :label for :student (:admission_no)',
+    'adjustment_reversed_narration' => 'Concession on :head :label for :student (:admission_no) reversed',
+    'demand_cancelled_narration' => ':head :label for :student (:admission_no) cancelled',
 ];

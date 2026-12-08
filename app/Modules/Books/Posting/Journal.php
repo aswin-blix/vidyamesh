@@ -26,7 +26,8 @@ use LogicException;
  *
  * An entry is posted once per event of its source record: posting it again answers the entry
  * already made. It goes into the open month of the entity's books that holds its date, for the
- * campus of the context (none in organization scope), by the person in the context. The database
+ * campus of the context (none in organization scope), by the person in the context (none for the
+ * daily run, which posts demands reaching their accrual date, decision 116). The database
  * checks all of this again, balances the entry when the transaction commits, numbers it from its
  * year and never lets it change; a correction is a reversing entry.
  */
@@ -38,7 +39,8 @@ final class Journal
     public function post(LegalEntity $entity, CarbonImmutable $date, VoucherType $type, string $eventKey, Model $source, string $narration, array $lines, ?JournalEntry $reverses = null): JournalEntry
     {
         $context = $this->tenancy->require();
-        $userId = $context->userId ?? throw new LogicException('An entry is posted by someone: run this with a user in the context.');
+        // The person in the context; none for the daily run, which posts what falls due by date (decision 116).
+        $userId = $context->userId;
         $this->assertBalanced($lines);
         if ($entity->accounting_basis === null) {
             throw ValidationException::withMessages(['entity' => __('accounting.basis_not_chosen', ['name' => $entity->name])]);

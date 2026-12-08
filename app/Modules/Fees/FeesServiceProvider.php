@@ -4,6 +4,7 @@ namespace App\Modules\Fees;
 
 use App\Modules\Fees\Approvals\ConcessionHandler;
 use App\Modules\Fees\Approvals\FeeStructureHandler;
+use App\Modules\Fees\Demands\Demands;
 use App\Modules\Fees\Listeners\FollowEnrollment;
 use App\Modules\Fees\Models\ConcessionType;
 use App\Modules\Fees\Models\FeeGroup;
@@ -25,7 +26,8 @@ use App\Platform\Modules\ModuleServiceProvider;
  * Fees (decision 111), an optional module. Phase 4a M2 part A: fee groups and fee heads; part B:
  * fee structures and installments, approved by the Principal (decision 112); part C: each
  * student's fee plans, pro-rata and optional fees (decision 113); part D: concessions with
- * approval and late fee rules (decision 114).
+ * approval and late fee rules (decision 114). Phase 4a M3 part A: each student's demands, with
+ * concessions as adjustments, put in the books on their accrual date (decision 116).
  */
 class FeesServiceProvider extends ModuleServiceProvider
 {
@@ -56,5 +58,11 @@ class FeesServiceProvider extends ModuleServiceProvider
         $this->everySchool('fees:plans', 'Bring each student\'s fee plans in step with the approved fee structures',
             fn () => app(FeePlans::class)->syncOpenYears(),
             fn ($event) => $event->dailyAt('02:30')->timezone('Asia/Kolkata'));
+        // Demands reaching their accrual date go into the books (decision 116), with any that waited.
+        $this->everySchool('fees:accruals', 'Put the fee demands whose accrual date has come in the books',
+            function () {
+                app(Demands::class)->accrueDue();
+            },
+            fn ($event) => $event->dailyAt('03:00')->timezone('Asia/Kolkata'));
     }
 }

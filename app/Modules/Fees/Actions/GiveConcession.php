@@ -2,6 +2,7 @@
 
 namespace App\Modules\Fees\Actions;
 
+use App\Modules\Fees\Demands\Demands;
 use App\Modules\Fees\Enums\ConcessionMode;
 use App\Modules\Fees\Enums\ConcessionStatus;
 use App\Modules\Fees\Enums\FeeHeadKind;
@@ -23,12 +24,12 @@ use Illuminate\Validation\ValidationException;
 /**
  * Asks for a concession for a student (decision 114). The Principal approves one worth more than
  * the workflow's amount (₹5,000 to begin with; each school can change it); one worth less is
- * approved at once. It reduces fees only once approved. An approved concession is ended from a
- * day, never changed.
+ * approved at once. It reduces fees only once approved, when the student's demands follow
+ * (decision 116). An approved concession is ended from a day, never changed.
  */
 final class GiveConcession
 {
-    public function __construct(private readonly Approvals $approvals) {}
+    public function __construct(private readonly Approvals $approvals, private readonly Demands $demands) {}
 
     /** @param  array{type: string, head?: ?string, mode: string, value: string, valid_from: string, valid_to?: ?string, reason: string}  $input */
     public function ask(StudentEnrollment $enrollment, array $input, int $userId): StudentConcession
@@ -94,6 +95,9 @@ final class GiveConcession
             return;
         }
         $concession->forceFill(['status' => $approved ? ConcessionStatus::Approved : ConcessionStatus::Rejected, 'decided_at' => now()])->save();
+        if ($approved) {
+            $this->demands->syncEnrollment($concession->student_enrollment_id);
+        }
     }
 
     public function withdrawn(StudentConcession $concession): void
@@ -115,7 +119,10 @@ final class GiveConcession
                 'from' => $concession->valid_from->subDay()->format('d/m/Y'), 'to' => $concession->valid_to->subDay()->format('d/m/Y'),
             ])]);
         }
-        $concession->forceFill(['ended_on' => $day->toDateString(), 'end_reason' => trim($reason)])->save();
+        DB::transaction(function () use ($concession, $day, $reason) {
+            $concession->forceFill(['ended_on' => $day->toDateString(), 'end_reason' => trim($reason)])->save();
+            $this->demands->syncEnrollment($concession->student_enrollment_id);
+        });
 
         return $concession;
     }

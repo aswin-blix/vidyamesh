@@ -2,20 +2,25 @@
 
 namespace App\Modules\Fees\Actions;
 
+use App\Modules\Fees\Demands\Demands;
 use App\Modules\Fees\Models\FeeHead;
 use App\Modules\Fees\Models\FeeStructureItem;
 use App\Modules\Fees\Models\StudentFeeOption;
 use App\Modules\Fees\Models\StudentFeePlan;
 use App\Modules\Students\Models\StudentEnrollment;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
  * A student takes an optional fee head of their fee structures, or leaves it (decision 113). One
- * record per student, year and head: its days are changed, it is never deleted.
+ * record per student, year and head: its days are changed, it is never deleted. The student's
+ * demands follow (decision 116).
  */
 final class SaveFeeOption
 {
+    public function __construct(private readonly Demands $demands) {}
+
     /** @param  array{head: string, starts_on: string, ends_on?: ?string}  $input */
     public function save(StudentEnrollment $enrollment, array $input): StudentFeeOption
     {
@@ -41,7 +46,10 @@ final class SaveFeeOption
         }
 
         $option = StudentFeeOption::query()->firstOrNew(['student_enrollment_id' => $enrollment->id, 'fee_head_id' => $head->id]);
-        $option->fill(['starts_on' => $from->toDateString(), 'ends_on' => $until?->toDateString()])->save();
+        DB::transaction(function () use ($option, $from, $until, $enrollment) {
+            $option->fill(['starts_on' => $from->toDateString(), 'ends_on' => $until?->toDateString()])->save();
+            $this->demands->syncEnrollment($enrollment->id);
+        });
 
         return $option;
     }

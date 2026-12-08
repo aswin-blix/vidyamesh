@@ -31,7 +31,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $source_id
  * @property string $narration
  * @property ?int $reverses_entry_id
- * @property int $posted_by
+ * @property ?int $posted_by empty for the daily run (decision 116)
  * @property CarbonImmutable $posted_at
  * @property-read FiscalYear $fiscalYear
  * @property-read Collection<int, JournalLine> $lines

@@ -49,7 +49,7 @@ final class PlanCharges
      * @param  Collection<int, StudentFeePlan>  $plans  with structure.items.head
      * @param  Collection<int, StudentFeeOption>  $options  the student's, any key
      * @param  iterable<StudentConcession>  $concessions  the student's; only approved ones count
-     * @return list<array{plan: StudentFeePlan, item: FeeStructureItem, amount: string, reason: string, months: ?array{0: int, 1: int}, concession: string, net: string}>
+     * @return list<array{plan: StudentFeePlan, item: FeeStructureItem, amount: string, reason: string, months: ?array{0: int, 1: int}, concession: string, concessions: array<int, string>, net: string}>
      */
     public static function lines(EnrollmentFacts $student, Collection $plans, Collection $options, iterable $concessions = []): array
     {
@@ -63,9 +63,10 @@ final class PlanCharges
             }
             foreach ($plan->structure->items as $item) {
                 [$reason, $amount, $months] = self::charge($student, $plan, $item, $options->get($item->fee_head_id));
-                $off = self::concession($item, $amount, $concessions);
+                $each = self::concessions($item, $amount, $concessions);
+                $off = self::total(array_map(fn (string $a) => ['concession' => $a], array_values($each)), 'concession');
                 $lines[] = ['plan' => $plan, 'item' => $item, 'amount' => $amount, 'reason' => $reason, 'months' => $months,
-                    'concession' => $off, 'net' => (string) BigDecimal::of($amount)->minus($off)->toScale(2)];
+                    'concession' => $off, 'concessions' => $each, 'net' => (string) BigDecimal::of($amount)->minus($off)->toScale(2)];
             }
         }
 
@@ -78,24 +79,27 @@ final class PlanCharges
     /**
      * What the lines come to: after concessions (`net`), or before them (`amount`) or the concessions themselves.
      *
-     * @param  list<array{amount: string, concession: string, net: string}>  $lines
+     * @param  list<array<string, mixed>>  $lines
      */
     public static function total(array $lines, string $of = 'net'): string
     {
-        return (string) array_reduce($lines, fn (BigDecimal $sum, array $l) => $sum->plus($l[$of]), BigDecimal::zero())->toScale(2);
+        return (string) array_reduce($lines, fn (BigDecimal $sum, array $l) => $sum->plus((string) $l[$of]), BigDecimal::zero())->toScale(2);
     }
 
     /**
-     * What the approved concessions take off one installment as charged.
+     * What each approved concession takes off one installment as charged, by concession ID (the
+     * demands record each one as an adjustment).
      *
      * @param  Collection<int, StudentConcession>  $concessions  fixed first
+     * @return array<int, string>
      */
-    private static function concession(FeeStructureItem $item, string $charged, Collection $concessions): string
+    private static function concessions(FeeStructureItem $item, string $charged, Collection $concessions): array
     {
         $left = BigDecimal::of($charged);
         if ($left->isZero() || ! in_array($item->head->kind, [FeeHeadKind::Recurring, FeeHeadKind::OneTime], true)) {
-            return '0.00';
+            return [];
         }
+        $each = [];
         foreach ($concessions as $concession) {
             if (! $concession->covers($item->head, $item->period_start)) {
                 continue;
@@ -103,10 +107,14 @@ final class PlanCharges
             $off = $concession->mode === ConcessionMode::Fixed
                 ? BigDecimal::of($concession->value)
                 : $left->multipliedBy($concession->value)->dividedBy(100, 0, RoundingMode::HalfUp);
-            $left = $left->minus(BigDecimal::min($off, $left));
+            $off = BigDecimal::min($off, $left);
+            $left = $left->minus($off);
+            if ($off->isPositive()) {
+                $each[$concession->id] = (string) $off->toScale(2);
+            }
         }
 
-        return (string) BigDecimal::of($charged)->minus($left)->toScale(2);
+        return $each;
     }
 
     /** @return array{0: string, 1: string, 2: ?array{0: int, 1: int}} reason, amount charged, months charged of the period's */

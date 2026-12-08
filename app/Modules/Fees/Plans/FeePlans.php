@@ -2,6 +2,7 @@
 
 namespace App\Modules\Fees\Plans;
 
+use App\Modules\Fees\Demands\Demands;
 use App\Modules\Fees\Enums\FeeStructureStatus;
 use App\Modules\Fees\Enums\PlanBasis;
 use App\Modules\Fees\Models\FeeStructure;
@@ -30,9 +31,12 @@ use Illuminate\Support\Facades\DB;
  * newly applies takes over from the one it replaces (forward only) or, when nothing came before,
  * starts on the student's first day. A plan ended before it began charges nothing, and the one
  * after it takes its place from the start, as when an admission is corrected on the first day.
+ * The students' demands are then brought in step with their plans (`Demands`, decision 116).
  */
 final class FeePlans
 {
+    public function __construct(private readonly Demands $demands) {}
+
     /** @param  list<int>|null  $only  enrollment IDs; all of the year's when null */
     public function syncYear(AcademicYear $year, ?array $only = null): void
     {
@@ -62,6 +66,7 @@ final class FeePlans
                 $this->syncOne($id, $facts->get($id), $plans->get($id, new Rows), $structures, $active, $changes, $today, $year);
             }
         });
+        $this->demands->syncYear($year, $only === null ? null : array_values($ids->all()));
     }
 
     /** One student's year, as when it changed. */

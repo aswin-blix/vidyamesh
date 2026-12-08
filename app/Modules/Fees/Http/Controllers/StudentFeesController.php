@@ -5,11 +5,14 @@ namespace App\Modules\Fees\Http\Controllers;
 use App\Modules\Fees\Actions\GiveConcession;
 use App\Modules\Fees\Actions\SaveFeeOption;
 use App\Modules\Fees\Enums\ConcessionStatus;
+use App\Modules\Fees\Enums\DemandStatus;
 use App\Modules\Fees\Enums\FeeHeadKind;
 use App\Modules\Fees\Http\Requests\EndConcessionRequest;
 use App\Modules\Fees\Http\Requests\GiveConcessionRequest;
 use App\Modules\Fees\Http\Requests\SaveFeeOptionRequest;
 use App\Modules\Fees\Models\ConcessionType;
+use App\Modules\Fees\Models\DemandAdjustment;
+use App\Modules\Fees\Models\FeeDemand;
 use App\Modules\Fees\Models\StudentConcession;
 use App\Modules\Fees\Models\StudentFeeOption;
 use App\Modules\Fees\Models\StudentFeePlan;
@@ -18,6 +21,8 @@ use App\Modules\Fees\Plans\PlanCharges;
 use App\Modules\SchoolSetup\Models\AcademicYear;
 use App\Modules\SchoolSetup\Models\Section;
 use App\Modules\Students\Models\StudentEnrollment;
+use Brick\Math\BigDecimal;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection as Rows;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,7 +31,8 @@ use Illuminate\Support\Collection;
 /**
  * Fees → Students' fees (decision 113): a section's students with the fee structures that apply
  * to them and what they pay in the year, and one student's installments, worked out from their
- * plans, with the optional fee heads they take and their concessions (decision 114).
+ * plans, with the optional fee heads they take and their concessions (decision 114), and the
+ * demands raised from them: what is owed, taken off, paid and left (decision 116).
  */
 class StudentFeesController
 {
@@ -47,6 +53,7 @@ class StudentFeesController
             $plans = $this->plans($ids);
             $options = StudentFeeOption::query()->whereIn('student_enrollment_id', $ids)->get()->groupBy('student_enrollment_id');
             $concessions = StudentConcession::query()->whereIn('student_enrollment_id', $ids)->where('status', ConcessionStatus::Approved->value)->get()->groupBy('student_enrollment_id');
+            $demands = FeeDemand::query()->whereIn('student_enrollment_id', $ids)->where('status', '<>', DemandStatus::Cancelled->value)->get()->groupBy('student_enrollment_id');
 
             foreach ($enrollments as $enrollment) {
                 $mine = $plans->get($enrollment->id, new Rows);
@@ -61,6 +68,7 @@ class StudentFeesController
                     'structures' => $mine->reject(fn (StudentFeePlan $p) => $p->isVoid())->map(fn (StudentFeePlan $p) => $p->structure->name)->unique()->values()->all(),
                     'concession' => PlanCharges::total($lines, 'concession'),
                     'total' => PlanCharges::total($lines),
+                    'outstanding' => $this->dues($demands->get($enrollment->id, new Rows))['outstanding'],
                 ];
             }
         }
@@ -133,6 +141,8 @@ class StudentFeesController
         $options = StudentFeeOption::query()->with('head')->where('student_enrollment_id', $enrollment->id)->get();
         $concessions = StudentConcession::query()->with(['type', 'head'])->where('student_enrollment_id', $enrollment->id)->orderBy('id')->get();
         $lines = $facts === null ? [] : PlanCharges::lines($facts, $plans, $options, $concessions);
+        $demands = FeeDemand::query()->with(['head', 'adjustments.concession.type'])->where('student_enrollment_id', $enrollment->id)->get()
+            ->sortBy([fn (FeeDemand $a, FeeDemand $b) => [$a->due_on->toDateString(), $a->head->allocation_priority, $a->id] <=> [$b->due_on->toDateString(), $b->head->allocation_priority, $b->id]])->values();
 
         // The optional heads of the student's structures, taken or not.
         $offered = $plans->reject(fn (StudentFeePlan $p) => $p->isVoid())->flatMap(fn (StudentFeePlan $p) => $p->structure->items)
@@ -175,6 +185,8 @@ class StudentFeesController
             'concession' => PlanCharges::total($lines, 'concession'),
             'total' => PlanCharges::total($lines),
             'concessions' => $concessions->map(fn (StudentConcession $c) => ConcessionController::concession($c))->values()->all(),
+            'demands' => $demands->map(fn (FeeDemand $d) => $this->demand($d))->values()->all(),
+            'dues' => $this->dues($demands->where('status', '<>', DemandStatus::Cancelled)),
             // The kinds of concession to choose from, and the heads a concession can be on.
             'concession_types' => ConcessionType::query()->active()->orderBy('name')->get()->map(fn (ConcessionType $t) => [
                 'id' => $t->ulid, 'name' => $t->name, 'default_mode' => $t->default_mode?->value, 'default_value' => $t->default_value === null ? null : (string) $t->default_value,
@@ -193,5 +205,63 @@ class StudentFeesController
                 ];
             })->all(),
         ]]);
+    }
+
+    /** @return array<string, mixed> */
+    private function demand(FeeDemand $d): array
+    {
+        $today = CarbonImmutable::now('Asia/Kolkata')->startOfDay();
+
+        return [
+            'id' => $d->ulid,
+            'head' => ['id' => $d->head->ulid, 'name' => $d->head->name],
+            'label' => $d->label,
+            'period_start' => $d->period_start?->toDateString(),
+            'period_end' => $d->period_end?->toDateString(),
+            'accrual_on' => $d->accrual_on->toDateString(),
+            'due_on' => $d->due_on->toDateString(),
+            'amount' => (string) $d->amount,
+            'adjusted' => (string) $d->adjusted_amount,
+            'paid' => (string) $d->paid_amount,
+            'outstanding' => $d->outstanding(),
+            'status' => $d->status->value,
+            'overdue' => $d->status !== DemandStatus::Cancelled && $d->due_on->lt($today) && BigDecimal::of($d->outstanding())->isPositive(),
+            // In the books: posted; accrued with no entry (cash basis, or before the books start); not yet due to accrue; or waiting for the books.
+            'books' => match (true) {
+                $d->accrual_entry_id !== null => 'posted',
+                $d->accrued_at !== null => 'none',
+                $d->accrual_on->gt($today) => 'later',
+                default => 'waiting',
+            },
+            'cancelled_at' => $d->cancelled_at?->toIso8601String(),
+            'cancel_reason' => $d->cancel_reason,
+            'adjustments' => $d->adjustments->map(fn (DemandAdjustment $a) => [
+                'id' => $a->ulid, 'kind' => $a->kind->value, 'amount' => (string) $a->amount, 'reason' => $a->reason,
+                'concession' => $a->concession?->type->name,
+                'reverses' => $a->reverses_id === null ? null : $d->adjustments->firstWhere('id', $a->reverses_id)?->ulid,
+                'created_at' => $a->created_at->toIso8601String(),
+            ])->values()->all(),
+        ];
+    }
+
+    /**
+     * What the demands come to: owed, taken off, paid, left, and left of what is past its due date.
+     *
+     * @param  Collection<int, FeeDemand>  $demands  not cancelled
+     * @return array{amount: string, adjusted: string, paid: string, outstanding: string, overdue: string}
+     */
+    private function dues(Collection $demands): array
+    {
+        $today = CarbonImmutable::now('Asia/Kolkata')->startOfDay();
+        $sum = fn (callable $of, ?callable $where = null) => (string) $demands->filter($where ?? fn () => true)
+            ->reduce(fn (BigDecimal $s, FeeDemand $d) => $s->plus($of($d)), BigDecimal::zero())->toScale(2);
+
+        return [
+            'amount' => $sum(fn (FeeDemand $d) => $d->amount),
+            'adjusted' => $sum(fn (FeeDemand $d) => $d->adjusted_amount),
+            'paid' => $sum(fn (FeeDemand $d) => $d->paid_amount),
+            'outstanding' => $sum(fn (FeeDemand $d) => $d->outstanding()),
+            'overdue' => $sum(fn (FeeDemand $d) => $d->outstanding(), fn (FeeDemand $d) => $d->due_on->lt($today)),
+        ];
     }
 }

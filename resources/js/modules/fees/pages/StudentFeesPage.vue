@@ -39,6 +39,7 @@
             </template>
             <template #cell-concession="{ value }">{{ value === '0.00' ? '—' : formatInr(value) }}</template>
             <template #cell-total="{ value }">{{ formatInr(value) }}</template>
+            <template #cell-outstanding="{ value }">{{ formatInr(value) }}</template>
         </DataTable>
     </div>
 </template>
@@ -82,6 +83,7 @@ export default {
                 { key: 'status', label: this.$t('fees.students.status') },
                 { key: 'concession', label: this.$t('fees.students.concessionTotal'), align: 'end' },
                 { key: 'total', label: this.$t('fees.students.total'), align: 'end', required: true },
+                { key: 'outstanding', label: this.$t('fees.students.outstanding'), align: 'end' },
             ];
         },
     },
