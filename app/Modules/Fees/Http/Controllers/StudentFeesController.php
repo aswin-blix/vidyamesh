@@ -26,6 +26,9 @@ use App\Modules\Fees\Models\FeeCharge;
 use App\Modules\Fees\Models\FeeDemand;
 use App\Modules\Fees\Models\FeeHead;
 use App\Modules\Fees\Models\LateFeeRule;
+use App\Modules\Fees\Models\Payment;
+use App\Modules\Fees\Models\PaymentAllocation;
+use App\Modules\Fees\Models\StudentAdvanceEntry;
 use App\Modules\Fees\Models\StudentConcession;
 use App\Modules\Fees\Models\StudentFeeOption;
 use App\Modules\Fees\Models\StudentFeePlan;
@@ -189,7 +192,7 @@ class StudentFeesController
         $options = StudentFeeOption::query()->with('head')->where('student_enrollment_id', $enrollment->id)->get();
         $concessions = StudentConcession::query()->with(['type', 'head'])->where('student_enrollment_id', $enrollment->id)->orderBy('id')->get();
         $lines = $facts === null ? [] : PlanCharges::lines($facts, $plans, $options, $concessions);
-        $demands = FeeDemand::query()->with(['head', 'adjustments.concession.type', 'waivers'])->where('student_enrollment_id', $enrollment->id)->get()
+        $demands = FeeDemand::query()->with(['head', 'adjustments.concession.type', 'waivers', 'allocations.payment', 'allocations.advanceEntry'])->where('student_enrollment_id', $enrollment->id)->get()
             ->sortBy([fn (FeeDemand $a, FeeDemand $b) => [$a->due_on->toDateString(), $a->head->allocation_priority, $a->id] <=> [$b->due_on->toDateString(), $b->head->allocation_priority, $b->id]])->values();
 
         // The year's late fee rules, for what an overdue installment would be charged if assessed today.
@@ -242,6 +245,8 @@ class StudentFeesController
             'charge_heads' => FeeHead::query()->active()->whereIn('kind', [FeeHeadKind::Charge->value, FeeHeadKind::Fine->value])->orderBy('name')->get()
                 ->map(fn (FeeHead $h) => ['id' => $h->ulid, 'name' => $h->name])->values()->all(),
             'dues' => $this->dues($demands->where('status', '<>', DemandStatus::Cancelled)),
+            // Money received, the advance balance and deposits held (decision 118).
+            ...$this->money($enrollment, $demands),
             // The kinds of concession to choose from, and the heads a concession can be on.
             'concession_types' => ConcessionType::query()->active()->orderBy('name')->get()->map(fn (ConcessionType $t) => [
                 'id' => $t->ulid, 'name' => $t->name, 'default_mode' => $t->default_mode?->value, 'default_value' => $t->default_value === null ? null : (string) $t->default_value,
@@ -302,6 +307,13 @@ class StudentFeesController
             },
             'cancelled_at' => $d->cancelled_at?->toIso8601String(),
             'cancel_reason' => $d->cancel_reason,
+            'payments' => $d->allocations->map(fn (PaymentAllocation $a) => [
+                'id' => $a->ulid, 'amount' => (string) $a->amount,
+                'from' => $a->payment_id !== null ? 'payment' : 'advance',
+                'mode' => $a->payment?->mode->value,
+                'reference' => $a->payment?->reference_no,
+                'on' => $a->payment?->received_on->toDateString() ?? $a->created_at->setTimezone('Asia/Kolkata')->toDateString(),
+            ])->values()->all(),
             'requests' => $d->waivers->map(fn (DemandWaiver $w) => [
                 'id' => $w->ulid, 'kind' => $w->kind->value, 'amount' => (string) $w->amount, 'reason' => $w->reason, 'status' => $w->status->value,
                 'created_at' => $w->created_at->toIso8601String(),
@@ -312,6 +324,62 @@ class StudentFeesController
                 'reverses' => $a->reverses_id === null ? null : $d->adjustments->firstWhere('id', $a->reverses_id)?->ulid,
                 'created_at' => $a->created_at->toIso8601String(),
             ])->values()->all(),
+        ];
+    }
+
+    /**
+     * The payments that settled this year's dues or were made for the student in it, each with
+     * what it settled and what it left over; the advance balance with each entity and how it
+     * moved; and the refundable deposits paid (decision 118).
+     *
+     * @param  Collection<int, FeeDemand>  $demands  the year's, with their allocations
+     * @return array<string, mixed>
+     */
+    private function money(StudentEnrollment $enrollment, Collection $demands): array
+    {
+        $year = $enrollment->academicYear;
+        $student = $enrollment->student;
+        $paymentIds = $demands->flatMap(fn (FeeDemand $d) => $d->allocations->pluck('payment_id'))->filter()->unique()->values()->all();
+        $payments = Payment::query()->with(['allocations.demand.head', 'allocations.demand.student', 'advanceEntries', 'payer', 'legalEntity'])
+            ->where(fn ($q) => $q->whereIn('id', $paymentIds)->orWhere(fn ($q) => $q->where('student_id', $student->id)
+                ->whereBetween('received_on', [$year->starts_on->toDateString(), $year->ends_on->toDateString()])))
+            ->orderByDesc('received_on')->orderByDesc('id')->get();
+
+        $entries = StudentAdvanceEntry::query()->with(['legalEntity', 'payment', 'allocations.demand'])->where('student_id', $student->id)->orderBy('id')->get();
+        $deposits = FeeDemand::query()->with('head')->where('student_id', $student->id)->where('status', '<>', DemandStatus::Cancelled->value)
+            ->whereHas('head', fn ($q) => $q->where('kind', FeeHeadKind::Deposit->value))->where('paid_amount', '>', 0)->get();
+        $sum = fn (iterable $amounts) => (string) collect($amounts)->reduce(fn (BigDecimal $s, $a) => $s->plus((string) $a), BigDecimal::zero())->toScale(2);
+
+        return [
+            'payments' => $payments->map(fn (Payment $p) => [
+                'id' => $p->ulid,
+                'received_on' => $p->received_on->toDateString(),
+                'mode' => $p->mode->value,
+                'reference' => $p->reference_no,
+                'amount' => (string) $p->amount,
+                'entity' => $p->legalEntity->name,
+                'payer' => $p->payer?->full_name,
+                'family' => $p->allocations->pluck('student_id')->push($p->student_id)->unique()->count() > 1,
+                'in_books' => $p->in_books,
+                'settled' => $p->allocations->map(fn (PaymentAllocation $a) => [
+                    'student' => $a->demand->student->full_name, 'mine' => $a->student_id === $student->id,
+                    'head' => $a->demand->head->name, 'label' => $a->demand->label, 'amount' => (string) $a->amount,
+                ])->values()->all(),
+                'to_advance' => $sum($p->advanceEntries->pluck('amount')),
+            ])->values()->all(),
+            'advances' => $entries->groupBy('legal_entity_id')->map(fn (Collection $mine) => [
+                'entity' => $mine->firstOrFail()->legalEntity->name,
+                'balance' => (string) $mine->sortByDesc('id')->firstOrFail()->balance_after,
+                'entries' => $mine->reverse()->map(fn (StudentAdvanceEntry $e) => [
+                    'id' => $e->ulid, 'kind' => $e->kind->value, 'amount' => (string) $e->amount, 'balance_after' => (string) $e->balance_after,
+                    'on' => $e->payment?->received_on->toDateString() ?? $e->created_at->setTimezone('Asia/Kolkata')->toDateString(),
+                    'dues' => $e->allocations->map(fn (PaymentAllocation $a) => $a->demand->label)->values()->all(),
+                ])->values()->all(),
+            ])->values()->all(),
+            'deposits' => [
+                'total' => $sum($deposits->pluck('paid_amount')),
+                'heads' => $deposits->map(fn (FeeDemand $d) => ['head' => $d->head->name, 'label' => $d->label, 'paid' => (string) $d->paid_amount])->values()->all(),
+            ],
         ];
     }
 

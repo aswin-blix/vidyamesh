@@ -18,6 +18,7 @@ use App\Modules\Fees\Models\LateFeeRule;
 use App\Modules\Fees\Models\StudentConcession;
 use App\Modules\Fees\Models\StudentFeeOption;
 use App\Modules\Fees\Models\StudentFeePlan;
+use App\Modules\Fees\Payments\Advances;
 use App\Modules\Fees\Plans\FeePlans;
 use App\Modules\Students\Events\EnrollmentChanged;
 use App\Platform\Approvals\Approvals;
@@ -79,5 +80,11 @@ class FeesServiceProvider extends ModuleServiceProvider
                 app(Demands::class)->accrueDue();
             },
             fn ($event) => $event->dailyAt('03:00')->timezone('Asia/Kolkata'));
+        // Advance balances applied to the dues that have fallen due (decision 118), after the accruals.
+        $this->everySchool('fees:advances', 'Apply students\' advance balances to the dues that have fallen due',
+            function () {
+                app(Advances::class)->applyDue();
+            },
+            fn ($event) => $event->dailyAt('03:15')->timezone('Asia/Kolkata'));
     }
 }

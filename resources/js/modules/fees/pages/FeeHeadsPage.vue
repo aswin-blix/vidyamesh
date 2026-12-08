@@ -63,6 +63,17 @@
                             </table>
                         </div>
                     </div>
+                    <div v-if="heads.length" class="card mt-3">
+                        <div class="card-header"><h2 class="h6 mb-0">{{ $t('fees.heads.orderTitle') }}</h2></div>
+                        <div class="card-body">
+                            <form v-if="canManage" class="d-flex flex-wrap align-items-end gap-2" novalidate @submit.prevent="saveOrder">
+                                <SelectField v-model="order" class="mb-0 flex-grow-1" :label="$t('fees.heads.orderLabel')" :options="orderOptions" :error="errors.allocation_order" required />
+                                <button type="submit" class="btn btn-outline-primary" :disabled="busy || order === savedOrder">{{ $t('fees.heads.orderSave') }}</button>
+                            </form>
+                            <p v-else class="mb-0">{{ $t(`fees.heads.orders.${savedOrder}`) }}</p>
+                            <p class="small text-body-secondary mt-2 mb-0">{{ $t('fees.heads.orderHelp') }}</p>
+                        </div>
+                    </div>
                 </template>
                 <template #groups>
                     <p class="small text-body-secondary">{{ $t('fees.groups.intro') }}</p>
@@ -160,7 +171,7 @@
 
 <script>
 import { errorMessage } from '@/api/client';
-import { addUsualFeeHeads, archiveFeeGroup, archiveFeeHead, createFeeGroup, createFeeHead, fetchFeeHeads, updateFeeGroup, updateFeeHead } from '@/api/fees';
+import { addUsualFeeHeads, archiveFeeGroup, archiveFeeHead, createFeeGroup, createFeeHead, fetchFeeHeads, saveFeeSettings, updateFeeGroup, updateFeeHead } from '@/api/fees';
 import EmptyState from '@/components/feedback/EmptyState.vue';
 import ErrorState from '@/components/feedback/ErrorState.vue';
 import LoadingState from '@/components/feedback/LoadingState.vue';
@@ -190,7 +201,7 @@ export default {
     name: 'FeeHeadsPage',
     components: { AppDrawer, AppTabs, EmptyState, ErrorState, FormErrors, LoadingState, PageHeader, SelectField, TextField },
     data() {
-        return { tab: 'heads', heads: [], groups: [], meta: null, loading: true, error: null, busy: false, errors: {}, headForm: null, groupForm: null, usualForm: null };
+        return { tab: 'heads', heads: [], groups: [], order: 'due_date', savedOrder: 'due_date', meta: null, loading: true, error: null, busy: false, errors: {}, headForm: null, groupForm: null, usualForm: null };
     },
     computed: {
         canManage() {
@@ -213,6 +224,9 @@ export default {
         },
         groupOptions() {
             return this.groups.filter((g) => !g.archived || g.id === this.headForm?.group).map((g) => ({ value: g.id, label: g.name }));
+        },
+        orderOptions() {
+            return ['due_date', 'priority'].map((o) => ({ value: o, label: this.$t(`fees.heads.orders.${o}`) }));
         },
         kindOptions() {
             return this.meta.kinds.map((k) => ({ value: k, label: this.$t(`fees.kinds.${k}`) }));
@@ -250,7 +264,20 @@ export default {
         show(answer) {
             this.heads = answer.data.heads;
             this.groups = answer.data.groups;
+            this.order = this.savedOrder = answer.data.allocation_order;
             this.meta = answer.meta;
+        },
+        async saveOrder() {
+            this.busy = true;
+            this.errors = {};
+            try {
+                this.show(await saveFeeSettings({ allocation_order: this.order }));
+                notifySuccess(this.$t('fees.heads.orderSaved'));
+            } catch (error) {
+                this.errors = fieldErrors(error, this.$t('errors.generic'));
+            } finally {
+                this.busy = false;
+            }
         },
         entity(id) {
             return this.meta?.entities.find((e) => e.id === id) || null;

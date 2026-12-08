@@ -143,6 +143,56 @@
                 <p class="card-footer small text-body-secondary mb-0">{{ $t('fees.students.duesHelp') }}</p>
             </div>
 
+            <div class="card mb-3">
+                <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                    <h2 class="h6 mb-0 me-auto">{{ $t('fees.students.payments') }}</h2>
+                    <span v-for="a in fee.advances" :key="a.entity" class="small">{{ $t('fees.students.advanceWith', { entity: a.entity }) }}: <strong>{{ formatInr(a.balance) }}</strong></span>
+                    <span v-if="fee.deposits.total !== '0.00'" class="small">{{ $t('fees.students.depositsHeld') }}: <strong>{{ formatInr(fee.deposits.total) }}</strong></span>
+                </div>
+                <p v-if="!fee.payments.length" class="card-body small text-body-secondary mb-0">{{ $t('fees.students.noPayments') }}</p>
+                <div v-else class="table-responsive">
+                    <table class="table vm-table align-middle mb-0">
+                        <caption class="visually-hidden">{{ $t('fees.students.payments') }}</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ $t('fees.students.receivedOn') }}</th>
+                                <th scope="col">{{ $t('fees.students.paidBy') }}</th>
+                                <th scope="col">{{ $t('fees.students.settled') }}</th>
+                                <th scope="col" class="text-end">{{ $t('fees.students.amount') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="p in fee.payments" :key="p.id">
+                                <td class="text-nowrap">
+                                    {{ formatDate(p.received_on) }}
+                                    <span v-if="!p.in_books" class="d-block small text-body-secondary">{{ $t('fees.students.paymentNotInBooks') }}</span>
+                                </td>
+                                <td>
+                                    {{ $t(`fees.students.paymentModes.${p.mode}`) }}<span v-if="p.reference" class="font-monospace small ms-1">{{ p.reference }}</span>
+                                    <span v-if="p.family" class="d-block small text-body-secondary">{{ $t('fees.students.familyPayment', { name: p.payer }) }}</span>
+                                </td>
+                                <td>
+                                    <span v-for="(s, i) in p.settled" :key="i" class="d-block small" :class="{ 'text-body-secondary': !s.mine }">
+                                        {{ s.mine ? `${s.head} ${s.label}` : `${s.student}: ${s.head} ${s.label}` }} · {{ formatInr(s.amount) }}
+                                    </span>
+                                    <span v-if="p.to_advance !== '0.00'" class="d-block small">{{ $t('fees.students.toAdvance') }} · {{ formatInr(p.to_advance) }}</span>
+                                </td>
+                                <td class="text-end text-nowrap fw-semibold">{{ formatInr(p.amount) }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <ul v-for="a in fee.advances" :key="a.entity" class="list-group list-group-flush border-top" :aria-label="$t('fees.students.advanceWith', { entity: a.entity })">
+                    <li v-for="e in a.entries" :key="e.id" class="list-group-item d-flex gap-2 small">
+                        <span class="flex-grow-1">
+                            {{ formatDate(e.on) }} · {{ e.kind === 'credit' ? $t('fees.students.advanceCredit') : $t('fees.students.advanceDebit', { dues: e.dues.join(', ') }) }}
+                        </span>
+                        <span class="text-nowrap">{{ e.kind === 'credit' ? `+ ${formatInr(e.amount)}` : `− ${formatInr(e.amount)}` }}</span>
+                    </li>
+                </ul>
+                <p class="card-footer small text-body-secondary mb-0">{{ $t('fees.students.paymentsHelp') }}</p>
+            </div>
+
             <div class="card">
                 <div class="card-header"><h2 class="h6 mb-0">{{ $t('fees.students.installments') }}</h2></div>
                 <EmptyState v-if="!fee.lines.length" :title="$t('fees.students.noLines')" />
@@ -204,8 +254,20 @@
                             <span class="text-nowrap">{{ formatInr(r.amount) }}</span>
                         </li>
                     </ul>
-                    <h3 class="h6">{{ $t('fees.students.adjustmentsTitle') }}</h3>
                 </template>
+                <template v-if="history.payments.length">
+                    <h3 class="h6">{{ $t('fees.students.paidTitle') }}</h3>
+                    <ul class="list-group list-group-flush mb-3">
+                        <li v-for="p in history.payments" :key="p.id" class="list-group-item px-0 d-flex gap-2">
+                            <span class="flex-grow-1">
+                                {{ p.from === 'advance' ? $t('fees.students.fromAdvance') : $t(`fees.students.paymentModes.${p.mode}`) }}<span v-if="p.reference" class="font-monospace small ms-1">{{ p.reference }}</span>
+                                <span class="d-block small text-body-secondary">{{ formatDate(p.on) }}</span>
+                            </span>
+                            <span class="text-nowrap">{{ formatInr(p.amount) }}</span>
+                        </li>
+                    </ul>
+                </template>
+                <h3 v-if="history.requests.length || history.payments.length" class="h6">{{ $t('fees.students.adjustmentsTitle') }}</h3>
                 <p v-if="!history.adjustments.length" class="small text-body-secondary mb-0">{{ $t('fees.students.noAdjustments') }}</p>
                 <ul v-else class="list-group list-group-flush">
                     <li v-for="a in history.adjustments" :key="a.id" class="list-group-item px-0 d-flex gap-2">
@@ -418,7 +480,7 @@ export default {
         },
         dueActions(d) {
             const actions = [];
-            if (d.adjustments.length || d.requests.length || d.status === 'cancelled') actions.push('history');
+            if (d.adjustments.length || d.requests.length || d.payments.length || d.status === 'cancelled') actions.push('history');
             const open = d.status !== 'cancelled' && Number(d.outstanding) > 0 && !d.waiting && !this.fee.year.closed;
             if (open && this.canWaive && ['fine', 'charge'].includes(d.head_kind)) actions.push('waiver');
             if (open && this.canWriteOff) actions.push('write_off');

@@ -117,4 +117,28 @@ return [
     'waiver_already_waiting' => 'A waiver or write-off of this due is already waiting for approval.',
     'late_fee_label' => 'Late fee: :head :label',
     'late_fee_no_rules' => 'The year has no late fee rule.',
+
+    // Payments and the advance balance (decision 118).
+    'payment_narration' => 'Fees received for :student (:admission_no), :mode:reference',
+    'advance_applied_narration' => 'Advance of :student (:admission_no) applied to dues',
+    'payment_modes' => [
+        'cash' => 'cash',
+        'upi_qr' => 'UPI',
+        'cheque' => 'cheque',
+        'dd' => 'demand draft',
+        'neft' => 'NEFT or RTGS',
+        'pos' => 'card',
+        'challan' => 'bank challan',
+    ],
+    'payment_amount_invalid' => 'Enter an amount greater than zero, such as 12000 or 2500.50.',
+    'payment_no_basis' => 'Fees cannot be collected for :entity until its accounting basis is chosen in Books of account.',
+    'payment_received_later' => 'The day the money was received cannot be after today.',
+    'payment_bank_account' => 'Choose the bank account of :entity the money went into.',
+    'payment_reference_needed' => 'Enter the reference: the cheque, draft, transaction or challan number.',
+    'payment_students' => 'Choose the student, or each child of the family once.',
+    'payment_family_payer' => 'A family payment needs the guardian who pays, linked to each child.',
+    'payment_key_reused' => 'This payment was already recorded with different details. Start a new payment.',
+    'payment_due_wrong' => 'Choose a due of these students that is still to be paid.',
+    'payment_more_than_left' => 'Only ₹:amount is left to pay on this due.',
+    'payment_more_than_paid' => 'The dues chosen come to more than was paid.',
 ];

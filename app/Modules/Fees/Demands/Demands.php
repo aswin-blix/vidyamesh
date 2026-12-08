@@ -6,7 +6,6 @@ use App\Modules\Books\Contracts\Posting\FeeLine;
 use App\Modules\Books\Contracts\Posting\FeesAccrued;
 use App\Modules\Books\Contracts\Posting\FeesReduced;
 use App\Modules\Books\Contracts\Postings;
-use App\Modules\Books\Models\FiscalYear;
 use App\Modules\Fees\Enums\AdjustmentKind;
 use App\Modules\Fees\Enums\ConcessionStatus;
 use App\Modules\Fees\Enums\DemandSource;
@@ -16,11 +15,13 @@ use App\Modules\Fees\Models\DemandWaiver;
 use App\Modules\Fees\Models\FeeDemand;
 use App\Modules\Fees\Models\FeeHead;
 use App\Modules\Fees\Models\FeeStructureItem;
+use App\Modules\Fees\Models\PaymentAllocation;
 use App\Modules\Fees\Models\StudentConcession;
 use App\Modules\Fees\Models\StudentFeeOption;
 use App\Modules\Fees\Models\StudentFeePlan;
 use App\Modules\Fees\Plans\EnrollmentFacts;
 use App\Modules\Fees\Plans\PlanCharges;
+use App\Modules\Fees\Support\BooksStart;
 use App\Modules\Fees\Support\FeeDay;
 use App\Modules\SchoolSetup\Models\AcademicYear;
 use App\Modules\SchoolSetup\Models\LegalEntity;
@@ -112,7 +113,7 @@ final class Demands
         $due = FeeDemand::query()->whereNull('accrued_at')->where('status', '<>', DemandStatus::Cancelled->value)
             ->where('accrual_on', '<=', $today->toDateString())
             ->when($only !== null, fn ($q) => $q->whereIn('student_enrollment_id', $only))
-            ->with(['legalEntity', 'student', 'head.account', 'adjustments'])->orderBy('accrual_on')->orderBy('id')->get();
+            ->with(['legalEntity', 'student', 'head.account', 'adjustments', 'allocations.payment', 'allocations.advanceEntry'])->orderBy('accrual_on')->orderBy('id')->get();
 
         $starts = [];
         $done = 0;
@@ -180,6 +181,17 @@ final class Demands
             }
             $this->cancel($demand, $reason);
         });
+    }
+
+    /**
+     * Money allocated to a due (decision 118): its paid amount and status follow. `Payments` calls
+     * it inside its transaction, with the due locked and its allocation written.
+     */
+    public function settle(FeeDemand $demand, string $amount): void
+    {
+        $demand->loadMissing('adjustments');
+        $demand->paid_amount = (string) BigDecimal::of($demand->paid_amount)->plus($amount)->toScale(2);
+        $this->restate($demand);
     }
 
     /** An approved waiver or write-off becomes an adjustment of its due (decision 117). */
@@ -384,15 +396,9 @@ final class Demands
         return true;
     }
 
-    /** The first day of the entity's books: as set, or its first fiscal year's; null before it has any. */
     private function booksStart(LegalEntity $entity): ?CarbonImmutable
     {
-        if ($entity->books_start_on !== null) {
-            return $entity->books_start_on;
-        }
-        $first = FiscalYear::query()->where('legal_entity_id', $entity->id)->orderBy('starts_on')->first();
-
-        return $first?->starts_on;
+        return BooksStart::of($entity);
     }
 
     /** Its accrual date, or the day it was raised when that is later (a student who joined late, a changed amount). */
@@ -403,8 +409,12 @@ final class Demands
 
     private function accruedEvent(FeeDemand $demand): FeesAccrued
     {
+        // What was paid on it before it accrued and put in the books then is held as Fees Received in Advance (decision 118).
+        $prepaid = $demand->allocations->filter(fn (PaymentAllocation $a) => $a->before_accrual && $a->inBooks())
+            ->reduce(fn (BigDecimal $sum, PaymentAllocation $a) => $sum->plus($a->amount), BigDecimal::zero());
+
         return new FeesAccrued($demand->legalEntity, $this->accrualDate($demand), $demand, __('fees.demand_narration', $this->words($demand)), $demand->student,
-            [new FeeLine($demand->head->account, (string) $demand->amount, (string) $demand->paid_amount)]);
+            [new FeeLine($demand->head->account, (string) $demand->amount, (string) $prepaid->toScale(2))]);
     }
 
     private function reducedEvent(FeeDemand $demand, DemandAdjustment $adjustment, CarbonImmutable $date): FeesReduced

@@ -13,14 +13,21 @@ use App\Modules\Fees\Actions\SaveFeeOption;
 use App\Modules\Fees\Actions\SaveFeeStructure;
 use App\Modules\Fees\Actions\SaveLateFeeRule;
 use App\Modules\Fees\Actions\StructureInstallments;
+use App\Modules\Fees\Enums\DemandStatus;
 use App\Modules\Fees\Enums\InstallmentSchedule;
+use App\Modules\Fees\Enums\PaymentMode;
 use App\Modules\Fees\Models\ConcessionType;
+use App\Modules\Fees\Models\FeeDemand;
 use App\Modules\Fees\Models\FeeHead;
 use App\Modules\Fees\Models\FeeStructure;
 use App\Modules\Fees\Models\LateFeeRule;
+use App\Modules\Fees\Models\Payment;
 use App\Modules\Fees\Models\StudentFeeOption;
+use App\Modules\Fees\Payments\PaymentRequest;
+use App\Modules\Fees\Payments\Payments;
 use App\Modules\Fees\Support\FeeDay;
 use App\Modules\Fees\Support\UsualFeeHeads;
+use App\Modules\Guardians\Models\Guardian;
 use App\Modules\Guardians\Models\GuardianLink;
 use App\Modules\SchoolSetup\Models\AcademicYear;
 use App\Modules\SchoolSetup\Models\BankAccount;
@@ -34,6 +41,9 @@ use App\Platform\Tenancy\Models\Organization;
 use App\Platform\Tenancy\Models\School;
 use App\Platform\Tenancy\Tenancy;
 use App\Platform\Tenancy\TenantContext;
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use RuntimeException;
 
@@ -43,7 +53,7 @@ use RuntimeException;
  * admissions and one per group of classes, asked for by Karthik (Accountant) and approved by
  * Meenakshi (Principal), except Classes 11 and 12, left as a draft. Approving them gives every
  * student their fee plans (decision 113); students of LKG to Class 7 take the optional Activity
- * Fee. Some students have concessions and 2026-27 has a late fee rule (decision 114). Madurai keeps Fees off; Bharathi's plan does not include it.
+ * Fee. Some students have concessions and 2026-27 has a late fee rule (decision 114); families have paid what has fallen due, or part of it (decision 118). Madurai keeps Fees off; Bharathi's plan does not include it.
  */
 class DemoFeesSeeder extends Seeder
 {
@@ -105,6 +115,90 @@ class DemoFeesSeeder extends Seeder
         });
         // A charge head for things sold or replaced, and one charge (decision 117).
         $tenancy->run($asAccountant, fn () => $this->charges($karthik->id));
+        // What families have paid so far this year (decision 118).
+        $tenancy->run($asAccountant, fn () => $this->payments());
+    }
+
+    /**
+     * Payments for the dues fallen due, a few days after each due date, by cash, UPI, cheque or
+     * NEFT: six students in ten have paid everything, two only the first term, one half of it and
+     * one nothing. Brothers and sisters are paid for together by the guardian who pays, and one
+     * student in twenty-five paid ₹1,000 more, kept as their advance. The trust's books start in
+     * April 2027, so none of it is in the books.
+     */
+    private function payments(): void
+    {
+        if (Payment::query()->exists()) {
+            return;
+        }
+        $entity = LegalEntity::query()->where('name', 'Sri Vidya Educational Trust')->firstOrFail();
+        $sbi = BankAccount::query()->where('legal_entity_id', $entity->id)->where('bank_name', 'like', 'State Bank%')->firstOrFail();
+        $year = AcademicYear::query()->where('is_current', true)->firstOrFail();
+        $today = FeeDay::today();
+        $enrollments = StudentEnrollment::query()->with('student')->where('academic_year_id', $year->id)
+            ->whereHas('student', fn ($q) => $q->where('is_rte', false))->orderBy('id')->get();
+        $byStudent = $enrollments->keyBy('student_id');
+        $payerOf = GuardianLink::query()->active()->where('is_fee_payer', true)->whereIn('student_id', $byStudent->keys())->orderBy('id')->get()
+            ->unique('student_id')->pluck('guardian_id', 'student_id');
+        $children = [];
+        foreach ($payerOf as $studentId => $guardianId) {
+            $children[(int) $guardianId][] = (int) $studentId;
+        }
+        $guardians = Guardian::query()->whereIn('id', $payerOf->values()->unique())->get()->keyBy('id');
+        $modes = [PaymentMode::Cash, PaymentMode::UpiQr, PaymentMode::Cheque, PaymentMode::Cash, PaymentMode::Neft];
+        $payments = app(Payments::class);
+        $done = [];
+
+        foreach ($enrollments->values() as $i => $enrollment) {
+            if (isset($done[$enrollment->student_id])) {
+                continue;
+            }
+            $guardianId = $payerOf->get($enrollment->student_id);
+            $ids = $guardianId === null ? [$enrollment->student_id] : $children[(int) $guardianId];
+            foreach ($ids as $id) {
+                $done[$id] = true;
+            }
+            $band = $i % 10;
+            if ($band === 9) {
+                continue;
+            }
+            $dues = FeeDemand::query()->whereIn('student_id', $ids)->where('legal_entity_id', $entity->id)
+                ->where('status', '<>', DemandStatus::Cancelled->value)->where('due_on', '<=', $today->toDateString())->get();
+            $dates = $dues->pluck('due_on')->map(fn ($d) => $d->toDateString())->unique()->sort()->values();
+            if ($band >= 6) {
+                $dates = $dates->take(1);
+            }
+            foreach ($dates as $n => $date) {
+                $owed = FeeDemand::query()->whereIn('student_id', $ids)->where('legal_entity_id', $entity->id)
+                    ->whereIn('status', [DemandStatus::Open->value, DemandStatus::PartPaid->value])->where('due_on', '<=', $date)->get()
+                    ->reduce(fn (BigDecimal $sum, FeeDemand $d) => $sum->plus($d->outstanding()), BigDecimal::zero());
+                $amount = $band === 8 ? $owed->dividedBy(2, 0, RoundingMode::Down) : $owed;
+                if ($i % 25 === 0 && $n === $dates->count() - 1) {
+                    $amount = $amount->plus(1000);
+                }
+                if (! $amount->isPositive()) {
+                    continue;
+                }
+                $mode = $modes[($i + $n) % count($modes)];
+                $students = array_map(fn (int $id) => $byStudent[$id]->student, $ids);
+                $payments->receive(new PaymentRequest(
+                    students: $students,
+                    entity: $entity,
+                    amount: (string) $amount->toScale(2),
+                    mode: $mode,
+                    receivedOn: CarbonImmutable::parse($date)->addDays($i % 6)->min($today),
+                    idempotencyKey: "demo-{$enrollment->ulid}-{$n}",
+                    bankAccountId: $mode->intoBank() ? $sbi->id : null,
+                    reference: match ($mode) {
+                        PaymentMode::Cheque => (string) (412300 + $i),
+                        PaymentMode::UpiQr => '6'.str_pad((string) (31402000 + $i * 7), 11, '0', STR_PAD_LEFT),
+                        PaymentMode::Neft => 'SBIN2261'.str_pad((string) (88000 + $i), 8, '0', STR_PAD_LEFT),
+                        default => null,
+                    },
+                    payer: $guardianId === null ? null : $guardians[$guardianId],
+                ));
+            }
+        }
     }
 
     /** An "ID Card and Diary" charge head on Other Income, and a replacement ID card for a Class 5 student, due in a fortnight. */

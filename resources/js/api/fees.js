@@ -10,6 +10,11 @@ export async function fetchFeeHeads() {
     return (await client.get('/fees/heads')).data;
 }
 
+/** The school's fee settings: the order in which payments settle dues (decision 118). Answers the fee heads page. */
+export async function saveFeeSettings(settings) {
+    return (await client.put('/fees/settings', settings)).data;
+}
+
 /** Adds a fee head. */
 export async function createFeeHead(head) {
     return (await client.post('/fees/heads', head)).data;

@@ -6,12 +6,15 @@ use App\Modules\Books\Models\Account;
 use App\Modules\Fees\Actions\AddUsualFeeHeads;
 use App\Modules\Fees\Actions\SaveFeeGroup;
 use App\Modules\Fees\Actions\SaveFeeHead;
+use App\Modules\Fees\Enums\AllocationOrder;
 use App\Modules\Fees\Enums\FeeHeadKind;
 use App\Modules\Fees\Http\Requests\AddUsualFeeHeadsRequest;
 use App\Modules\Fees\Http\Requests\SaveFeeGroupRequest;
 use App\Modules\Fees\Http\Requests\SaveFeeHeadRequest;
+use App\Modules\Fees\Http\Requests\SaveFeeSettingsRequest;
 use App\Modules\Fees\Models\FeeGroup;
 use App\Modules\Fees\Models\FeeHead;
+use App\Modules\Fees\Models\FeeSettings;
 use App\Modules\Fees\Support\UsualFeeHeads;
 use App\Modules\SchoolSetup\Models\BankAccount;
 use App\Modules\SchoolSetup\Models\LegalEntity;
@@ -47,6 +50,8 @@ class FeeHeadController
                     'gst_rate' => $h->gst_rate, 'is_optional' => $h->is_optional, 'is_pro_rated' => $h->is_pro_rated,
                     'allocation_priority' => $h->allocation_priority, 'archived' => $h->archived_at !== null,
                 ])->all(),
+                // How payments settle dues (decision 118).
+                'allocation_order' => FeeSettings::current()->allocation_order->value,
             ],
             'meta' => [
                 'kinds' => array_map(fn (FeeHeadKind $k) => $k->value, FeeHeadKind::cases()),
@@ -165,5 +170,14 @@ class FeeHeadController
             'bank_accounts' => ($banks[$e->id] ?? collect())->map(fn (BankAccount $b) => ['id' => $b->ulid, 'label' => "{$b->bank_name} {$b->maskedNumber()}"])->values()->all(),
             'accounts' => ($accounts[$e->id] ?? collect())->map(fn (Account $a) => ['id' => $a->ulid, 'label' => "{$a->code} {$a->name}", 'kind' => $a->kind->value])->values()->all(),
         ])->all());
+    }
+
+    /** The order in which payments settle a student's dues (decision 118). */
+    public function saveSettings(SaveFeeSettingsRequest $request): JsonResponse
+    {
+        $settings = FeeSettings::query()->first() ?? new FeeSettings;
+        $settings->fill(['allocation_order' => AllocationOrder::from((string) $request->validated('allocation_order')), 'updated_by' => $request->user()?->id])->save();
+
+        return $this->index();
     }
 }
