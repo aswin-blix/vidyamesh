@@ -249,4 +249,15 @@ return [
             'payer.name' => 'Paid by', 'students' => 'Students (name, admission number, class)', 'lines' => 'What it paid (student, fee head, what for, amount)',
         ],
     ],
+    'gateway' => [
+        'providers' => ['razorpay' => 'Razorpay', 'fake' => 'Test gateway'],
+        'provider_unknown' => 'Choose Razorpay.',
+        'keys_wrong' => 'The gateway did not accept this key ID and secret. Copy them again from its dashboard.',
+        'unreachable' => 'The gateway could not be reached to check the keys. Try again in a few minutes.',
+        'bank_other_entity' => 'Choose a bank account of the same organisation.',
+        'key_id_invalid' => 'A key ID has only letters, numbers and underscores, such as rzp_live_A1b2C3d4E5f6G7.',
+        'webhook_secret_short' => 'The webhook secret needs at least 8 characters.',
+        'already_ended' => 'This gateway account is no longer in use.',
+        'clearing_name' => ':provider Clearing (key ending :key)',
+    ],
 ];

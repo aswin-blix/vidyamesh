@@ -21,6 +21,7 @@ use App\Modules\Fees\Models\ConcessionType;
 use App\Modules\Fees\Models\FeeGroup;
 use App\Modules\Fees\Models\FeeHead;
 use App\Modules\Fees\Models\FeeStructure;
+use App\Modules\Fees\Models\GatewayAccount;
 use App\Modules\Fees\Models\LateFeeRule;
 use App\Modules\Fees\Models\StudentConcession;
 use App\Modules\Fees\Models\StudentFeeOption;
@@ -61,7 +62,7 @@ use Illuminate\Support\Facades\Gate;
  * part C: payments and advances (decision 118); part D: opening balances, arrears and the nightly
  * controls (decision 119). Phase 4a M4 part A: the fee counter and receipts (decision 120); part B:
  * cancelling and sending receipts (decision 121); part C: cheques (decision 122); part D: day-end
- * closing and cash deposits (decision 123).
+ * closing and cash deposits (decision 123). Phase 4a M5 part A: gateway accounts (decision 124).
  */
 class FeesServiceProvider extends ModuleServiceProvider
 {
@@ -129,6 +130,9 @@ class FeesServiceProvider extends ModuleServiceProvider
         MessageTemplates::define(new TemplateDefinition(Counter::DIFFERENCE_MESSAGE, MessageCategory::Service, ['cashier', 'date', 'expected', 'counted', 'difference', 'reason'], [Channel::InApp, Channel::Email]));
         FileCategories::define(new FileCategory(self::DEPOSIT_SLIP_FILES, ['application/pdf' => ['pdf'], 'image/png' => ['png'], 'image/jpeg' => ['jpg', 'jpeg'], 'image/webp' => ['webp']], 5 * 1024 * 1024, 'fees.cash.deposit'));
         Gate::policy(CashDeposit::class, CashDepositPolicy::class);
+
+        // Online payments (decision 124): each legal entity's merchant account; changes are audited, the secrets never shown.
+        AuditSubjects::register('gateway_account', GatewayAccount::class);
 
         // Differences the nightly controls find, for the people who manage the books (decision 119).
         MessageTemplates::define(new TemplateDefinition('fees.controls_failed', MessageCategory::Service, ['count', 'date', 'checks'], [Channel::InApp, Channel::Email]));

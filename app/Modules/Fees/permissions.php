@@ -51,4 +51,8 @@ return [
     // Accountant's, never on someone's behalf; they also hear of a difference in the cash counted.
     'fees.closing.view' => ['levels' => ['school']],
     'fees.cash.deposit' => ['levels' => ['school'], 'impersonation' => false],
+    // Online payments (decision 124). Document 08, "Gateway settings and reconciliation" (Accountant
+    // VE): connecting a legal entity's merchant account with its keys, asked with the password
+    // again; never on someone's behalf.
+    'fees.gateway.manage' => ['levels' => ['school'], 'sensitive' => true, 'impersonation' => false],
 ];

@@ -33,7 +33,7 @@ class AccountController
                 'parent' => $a->parent_id === null ? null : $byId->get($a->parent_id)?->ulid,
                 'depth' => $this->depth($a, $byId->all()),
                 'bank' => $a->bank_account_id !== null,
-                'keys' => ($keys[$a->id] ?? collect())->pluck('system_key')->map(fn (string $k) => str_starts_with($k, 'bank:') ? 'bank' : $k)->unique()->values()->all(),
+                'keys' => ($keys[$a->id] ?? collect())->pluck('system_key')->map(fn (string $k) => self::label($k))->unique()->values()->all(),
             ])->values()->all(),
             'meta' => ['entity' => ['id' => $found->ulid, 'name' => $found->name]],
         ]);
@@ -84,5 +84,11 @@ class AccountController
         }
 
         return $depth;
+    }
+
+    /** A bank account's or a gateway account's own key is shown by its kind. */
+    private static function label(string $key): string
+    {
+        return str_starts_with($key, 'bank:') ? 'bank' : (str_starts_with($key, 'gateway_clearing:') ? 'gateway_clearing' : $key);
     }
 }

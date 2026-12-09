@@ -77,7 +77,7 @@ final class SetUpBooks
     }
 
     /** The first free code after the group's own, such as 1211, 1212. */
-    private static function nextCode(LegalEntity $entity, int $after): string
+    public static function nextCode(LegalEntity $entity, int $after): string
     {
         $taken = Account::query()->where('legal_entity_id', $entity->id)->pluck('code')->all();
         $code = $after + 1;

@@ -6,6 +6,7 @@ use App\Modules\Fees\Http\Controllers\ConcessionController;
 use App\Modules\Fees\Http\Controllers\CounterController;
 use App\Modules\Fees\Http\Controllers\FeeHeadController;
 use App\Modules\Fees\Http\Controllers\FeeStructureController;
+use App\Modules\Fees\Http\Controllers\GatewayController;
 use App\Modules\Fees\Http\Controllers\LateFeeRuleController;
 use App\Modules\Fees\Http\Controllers\ReceiptController;
 use App\Modules\Fees\Http\Controllers\StudentFeesController;
@@ -104,4 +105,11 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->prefix('fees')->name('f
     // Day-end closing (decision 123): every session and the cash deposits with fees.closing.view, one's own sessions with fees.payment.collect.
     Route::get('/closing', [ClosingController::class, 'index'])->name('closing');
     Route::post('/cash-deposits', [ClosingController::class, 'deposit'])->middleware('can:fees.cash.deposit')->name('cash_deposits.store');
+
+    // Online payments (decision 124): each legal entity's merchant account with the payment gateway.
+    Route::middleware('can:fees.gateway.manage')->group(function () {
+        Route::get('/gateway-accounts', [GatewayController::class, 'index'])->name('gateway_accounts');
+        Route::post('/gateway-accounts', [GatewayController::class, 'connect'])->middleware('throttle:10,1')->name('gateway_accounts.connect');
+        Route::post('/gateway-accounts/{account}/end', [GatewayController::class, 'end'])->name('gateway_accounts.end');
+    });
 });

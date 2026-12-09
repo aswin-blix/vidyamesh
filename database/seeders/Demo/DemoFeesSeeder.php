@@ -20,6 +20,7 @@ use App\Modules\Fees\Enums\AllocationOrder;
 use App\Modules\Fees\Enums\DemandStatus;
 use App\Modules\Fees\Enums\InstallmentSchedule;
 use App\Modules\Fees\Enums\PaymentMode;
+use App\Modules\Fees\Gateway\GatewayAccounts;
 use App\Modules\Fees\Models\CashDeposit;
 use App\Modules\Fees\Models\Cheque;
 use App\Modules\Fees\Models\ConcessionType;
@@ -27,6 +28,7 @@ use App\Modules\Fees\Models\FeeDemand;
 use App\Modules\Fees\Models\FeeHead;
 use App\Modules\Fees\Models\FeeSettings;
 use App\Modules\Fees\Models\FeeStructure;
+use App\Modules\Fees\Models\GatewayAccount;
 use App\Modules\Fees\Models\LateFeeRule;
 use App\Modules\Fees\Models\Payment;
 use App\Modules\Fees\Models\StudentFeeOption;
@@ -137,6 +139,8 @@ class DemoFeesSeeder extends Seeder
         $tenancy->run($asAccountant, fn () => $this->cheques());
         // The cash taken more than a week ago, paid into the State Bank account the next day (decision 123).
         $tenancy->run($asAccountant, fn () => $this->cash());
+        // The trust's online payments go through the test gateway, which takes no money (decision 124).
+        $tenancy->run($asAccountant, fn () => $this->gateway());
         $this->cashier($trust, $chennai);
     }
 
@@ -287,6 +291,17 @@ class DemoFeesSeeder extends Seeder
             $on = CarbonImmutable::parse($day)->addDay();
             $deposits->record($sbi, $on, (string) $amount->toScale(2), 'SBI-'.$on->format('ymd'), null, 'The day\'s counter cash');
         }
+    }
+
+    /** A test gateway account for the trust, settling into the State Bank account; a real Razorpay account replaces it. */
+    private function gateway(): void
+    {
+        $entity = LegalEntity::query()->where('name', 'Sri Vidya Educational Trust')->firstOrFail();
+        if (GatewayAccount::query()->where('legal_entity_id', $entity->id)->exists()) {
+            return;
+        }
+        $sbi = BankAccount::query()->where('legal_entity_id', $entity->id)->where('bank_name', 'like', 'State Bank%')->firstOrFail();
+        app(GatewayAccounts::class)->connect($entity, GatewayAccount::FAKE, 'fake_srividya_trust', 'fake-secret-not-real', 'fake-webhook-secret', $sbi);
     }
 
     /** Selvi Rajan takes fees at the Chennai counter (the Cashier role). */

@@ -34,6 +34,7 @@ return [
         'bank_group' => 'bank accounts',
         'cheques_in_hand' => 'cheques in hand',
         'gateway_group' => 'payment gateway clearing',
+        'gateway_clearing' => 'a payment gateway account\'s clearing',
         'fees_receivable' => 'fees receivable',
         'rte_receivable' => 'RTE reimbursement receivable',
         'advance_from_students' => 'advance fees from students',

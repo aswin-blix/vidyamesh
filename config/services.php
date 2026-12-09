@@ -40,4 +40,13 @@ return [
         'credentials' => env('FCM_CREDENTIALS'),
     ],
 
+    // Payment gateways (decision 124). Each school's own keys are stored with its gateway account;
+    // here are only the provider's address and whether the stand-in that takes no money may be used.
+    'razorpay' => [
+        'base_url' => env('RAZORPAY_BASE_URL', 'https://api.razorpay.com/v1'),
+    ],
+    'gateway' => [
+        'fake_allowed' => (bool) env('GATEWAY_FAKE_ALLOWED', env('APP_ENV', 'production') !== 'production'),
+    ],
+
 ];

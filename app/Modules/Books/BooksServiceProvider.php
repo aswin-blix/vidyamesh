@@ -2,7 +2,9 @@
 
 namespace App\Modules\Books;
 
+use App\Modules\Books\Actions\BookClearingAccounts;
 use App\Modules\Books\Approvals\PeriodLockHandler;
+use App\Modules\Books\Contracts\ClearingAccounts;
 use App\Modules\Books\Contracts\Postings;
 use App\Modules\Books\Models\Account;
 use App\Modules\Books\Models\AccountMapping;
@@ -35,5 +37,7 @@ class BooksServiceProvider extends ModuleServiceProvider
         AuditSubjects::register('account_mapping', AccountMapping::class);
         // How Fees and later modules post to the books (decision 115).
         $this->contract(Postings::class, BookPostings::class, whenOff: BookPostings::class);
+        // A payment gateway account's clearing account (decision 124).
+        $this->contract(ClearingAccounts::class, BookClearingAccounts::class, whenOff: BookClearingAccounts::class);
     }
 }

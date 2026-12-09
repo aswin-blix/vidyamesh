@@ -282,3 +282,18 @@ export async function fetchClosing(params) {
 export async function recordCashDeposit(body) {
     return (await client.post('/fees/cash-deposits', body)).data;
 }
+
+/** Each legal entity with its gateway account for online payments, if connected (decision 124). `{ data, meta: { providers } }`. */
+export async function fetchGatewayAccounts() {
+    return (await client.get('/fees/gateway-accounts')).data;
+}
+
+/** Connects a legal entity's merchant account: `{ entity, provider, key_id, key_secret, webhook_secret, settlement_bank_account, password }`. */
+export async function connectGateway(body) {
+    return (await client.post('/fees/gateway-accounts', body)).data;
+}
+
+/** Stops online payments through a gateway account. */
+export async function endGateway(account) {
+    return (await client.post(`/fees/gateway-accounts/${account}/end`)).data;
+}

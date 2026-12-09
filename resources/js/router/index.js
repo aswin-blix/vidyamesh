@@ -186,6 +186,13 @@ const appRoutes = [
         meta: { title: 'nav.feeClosing', parent: 'home', nav: { icon: 'bank', order: 38 }, permission: ['fees.closing.view', 'fees.payment.collect'], feature: 'fees' },
     },
     {
+        // Each legal entity's payment gateway account for online payments (decision 124).
+        path: 'fees/online-payments',
+        name: 'fee-online-payments',
+        component: () => import('@/modules/fees/pages/OnlinePaymentsPage.vue'),
+        meta: { title: 'nav.feeOnlinePayments', parent: 'home', nav: { icon: 'swap', order: 39 }, permission: 'fees.gateway.manage', feature: 'fees' },
+    },
+    {
         // Guardians (decision 94): the school's guardians and each one's family view.
         path: 'guardians',
         name: 'guardians',

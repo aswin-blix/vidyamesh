@@ -45,7 +45,7 @@ final class SaveAccount
         if ($account->is_active && ! $input['is_active']) {
             $key = AccountMapping::query()->where('account_id', $account->id)->value('system_key');
             if ($key !== null) {
-                $label = str_starts_with($key, 'bank:') ? 'bank' : $key;
+                $label = str_starts_with($key, 'bank:') ? 'bank' : (str_starts_with($key, 'gateway_clearing:') ? 'gateway_clearing' : $key);
                 throw ValidationException::withMessages(['is_active' => __('accounting.account_in_use', ['key' => __("accounting.keys.{$label}")])]);
             }
             if (Account::query()->where('parent_id', $account->id)->where('is_active', true)->exists()) {
