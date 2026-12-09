@@ -206,7 +206,7 @@ it('refuses in the database a changed receipt, a deleted one, and a payment into
         expect(fn () => Receipt::query()->whereKey($receipt->id)->delete())->toThrow(QueryException::class);
         expect(fn () => CashierSession::query()->update(['status' => 'closed']))->toThrow(QueryException::class);
 
-        CashierSession::query()->update(['status' => 'closed', 'closed_at' => now()]);
+        CashierSession::query()->update(['status' => 'closed', 'closed_at' => now(), 'expected_cash' => '1000.00', 'counted_cash' => '1000.00', 'denominations' => '{"n500": 2}', 'closing_totals' => '{}']);
         $session = CashierSession::query()->firstOrFail();
         expect(fn () => app(Payments::class)->receive(new PaymentRequest(
             students: [StudentEnrollment::query()->where('ulid', $kavya)->firstOrFail()->student],
