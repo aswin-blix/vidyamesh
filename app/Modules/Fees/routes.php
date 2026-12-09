@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Fees\Http\Controllers\ChequeController;
+use App\Modules\Fees\Http\Controllers\ClosingController;
 use App\Modules\Fees\Http\Controllers\ConcessionController;
 use App\Modules\Fees\Http\Controllers\CounterController;
 use App\Modules\Fees\Http\Controllers\FeeHeadController;
@@ -80,6 +81,7 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->prefix('fees')->name('f
     Route::middleware('can:fees.payment.collect')->prefix('counter')->name('counter.')->group(function () {
         Route::get('/', [CounterController::class, 'show'])->name('show');
         Route::post('/session', [CounterController::class, 'open'])->name('open');
+        Route::post('/close', [CounterController::class, 'close'])->name('close');
         Route::get('/find', [CounterController::class, 'find'])->name('find');
         Route::get('/families/{student}', [CounterController::class, 'family'])->name('family');
         Route::post('/payments', [CounterController::class, 'collect'])->middleware('throttle:60,1')->name('collect');
@@ -98,4 +100,8 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->prefix('fees')->name('f
         Route::post('/cheques/{cheque}/clear', [ChequeController::class, 'clear'])->name('cheques.clear');
         Route::post('/cheques/{cheque}/bounce', [ChequeController::class, 'bounce'])->name('cheques.bounce');
     });
+
+    // Day-end closing (decision 123): every session and the cash deposits with fees.closing.view, one's own sessions with fees.payment.collect.
+    Route::get('/closing', [ClosingController::class, 'index'])->name('closing');
+    Route::post('/cash-deposits', [ClosingController::class, 'deposit'])->middleware('can:fees.cash.deposit')->name('cash_deposits.store');
 });

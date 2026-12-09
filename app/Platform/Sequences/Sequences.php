@@ -78,6 +78,15 @@ final class Sequences
         return $this->formatOf($series)->render($value, $period, $year);
     }
 
+    /** How many numbers the series has handed out: in the period named, for one that starts again each period. */
+    public function taken(string $key, ?int $entity = null, ?string $period = null): int
+    {
+        self::definition($key);
+        $row = NumberSequence::query()->where('key', $key)->where('legal_entity_id', $entity)->where('period_key', $period ?? NumberSequence::SERIES)->first();
+
+        return $row === null ? 0 : (int) $row->next_value - 1;
+    }
+
     /** The series row, created with the module's default format if this school has none yet. */
     public function series(string $key, ?int $entity = null): NumberSequence
     {

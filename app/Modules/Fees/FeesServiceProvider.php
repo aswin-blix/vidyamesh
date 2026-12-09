@@ -8,12 +8,14 @@ use App\Modules\Fees\Approvals\ReceiptCancellationHandler;
 use App\Modules\Fees\Approvals\WaiverHandler;
 use App\Modules\Fees\Contracts\Charges;
 use App\Modules\Fees\Controls\FeeControls;
+use App\Modules\Fees\Counter\Counter;
 use App\Modules\Fees\Counter\Receipts;
 use App\Modules\Fees\Demands\ChargePoster;
 use App\Modules\Fees\Demands\ChargesOff;
 use App\Modules\Fees\Demands\Demands;
 use App\Modules\Fees\Imports\OpeningBalanceImporter;
 use App\Modules\Fees\Listeners\FollowEnrollment;
+use App\Modules\Fees\Models\CashDeposit;
 use App\Modules\Fees\Models\CashierSession;
 use App\Modules\Fees\Models\ConcessionType;
 use App\Modules\Fees\Models\FeeGroup;
@@ -25,6 +27,7 @@ use App\Modules\Fees\Models\StudentFeeOption;
 use App\Modules\Fees\Models\StudentFeePlan;
 use App\Modules\Fees\Payments\Advances;
 use App\Modules\Fees\Plans\FeePlans;
+use App\Modules\Fees\Policies\CashDepositPolicy;
 use App\Modules\Students\Events\EnrollmentChanged;
 use App\Platform\Approvals\Approvals;
 use App\Platform\Approvals\StepDefinition;
@@ -33,6 +36,8 @@ use App\Platform\Audit\AuditSubjects;
 use App\Platform\Documents\DocumentType;
 use App\Platform\Documents\DocumentTypes;
 use App\Platform\Documents\Paper;
+use App\Platform\Files\FileCategories;
+use App\Platform\Files\FileCategory;
 use App\Platform\Imports\ImporterDefinition;
 use App\Platform\Imports\Importers;
 use App\Platform\Messaging\Enums\Channel;
@@ -44,6 +49,7 @@ use App\Platform\Sequences\Enums\ResetRule;
 use App\Platform\Sequences\SequenceFormat;
 use App\Platform\Sequences\Sequences;
 use App\Platform\Sequences\SeriesDefinition;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * Fees (decision 111), an optional module. Phase 4a M2 part A: fee groups and fee heads; part B:
@@ -53,7 +59,9 @@ use App\Platform\Sequences\SeriesDefinition;
  * concessions as adjustments, put in the books on their accrual date (decision 116); part B: the
  * charge posting API, charges by hand, late fees assessed, waivers and write-offs (decision 117);
  * part C: payments and advances (decision 118); part D: opening balances, arrears and the nightly
- * controls (decision 119). Phase 4a M4 part A: the fee counter and receipts (decision 120).
+ * controls (decision 119). Phase 4a M4 part A: the fee counter and receipts (decision 120); part B:
+ * cancelling and sending receipts (decision 121); part C: cheques (decision 122); part D: day-end
+ * closing and cash deposits (decision 123).
  */
 class FeesServiceProvider extends ModuleServiceProvider
 {
@@ -74,6 +82,8 @@ class FeesServiceProvider extends ModuleServiceProvider
     public const RECEIPT_MESSAGE = 'fees.receipt_issued';
 
     public const CHEQUE_BOUNCED_MESSAGE = 'fees.cheque_bounced';
+
+    public const DEPOSIT_SLIP_FILES = 'fees.deposit_slip';
 
     protected function declarations(): void
     {
@@ -113,6 +123,12 @@ class FeesServiceProvider extends ModuleServiceProvider
         MessageTemplates::define(new TemplateDefinition(self::RECEIPT_MESSAGE, MessageCategory::Transactional, ['name', 'amount', 'number', 'date', 'students', 'entity', 'link'], [Channel::Email, Channel::Sms, Channel::WhatsApp]));
         // A bounced cheque, with what is now to be paid (decision 122).
         MessageTemplates::define(new TemplateDefinition(self::CHEQUE_BOUNCED_MESSAGE, MessageCategory::Transactional, ['name', 'amount', 'number', 'date', 'reason', 'due', 'entity'], [Channel::Email, Channel::Sms, Channel::WhatsApp]));
+
+        // Day-end closing (decision 123): a difference in the cash counted is reported; a cash deposit
+        // keeps a photo of the bank's slip, which those who see day-end closing may open.
+        MessageTemplates::define(new TemplateDefinition(Counter::DIFFERENCE_MESSAGE, MessageCategory::Service, ['cashier', 'date', 'expected', 'counted', 'difference', 'reason'], [Channel::InApp, Channel::Email]));
+        FileCategories::define(new FileCategory(self::DEPOSIT_SLIP_FILES, ['application/pdf' => ['pdf'], 'image/png' => ['png'], 'image/jpeg' => ['jpg', 'jpeg'], 'image/webp' => ['webp']], 5 * 1024 * 1024, 'fees.cash.deposit'));
+        Gate::policy(CashDeposit::class, CashDepositPolicy::class);
 
         // Differences the nightly controls find, for the people who manage the books (decision 119).
         MessageTemplates::define(new TemplateDefinition('fees.controls_failed', MessageCategory::Service, ['count', 'date', 'checks'], [Channel::InApp, Channel::Email]));

@@ -45,4 +45,10 @@ return [
     // are the Accountant's, never on someone's behalf.
     'fees.cheque.view' => ['levels' => ['school']],
     'fees.cheque.manage' => ['levels' => ['school'], 'impersonation' => false],
+    // Day-end closing (decision 123), the same row of document 08: every session's closing and the
+    // cash deposits are seen by those who see every receipt; a person who takes fees closes and
+    // sees their own sessions with fees.payment.collect. Recording cash taken to the bank is the
+    // Accountant's, never on someone's behalf; they also hear of a difference in the cash counted.
+    'fees.closing.view' => ['levels' => ['school']],
+    'fees.cash.deposit' => ['levels' => ['school'], 'impersonation' => false],
 ];

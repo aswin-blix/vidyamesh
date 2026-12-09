@@ -179,6 +179,13 @@ const appRoutes = [
         meta: { title: 'nav.feeCheques', parent: 'home', nav: { icon: 'wallet', order: 37 }, permission: ['fees.cheque.view', 'fees.payment.collect'], feature: 'fees' },
     },
     {
+        // Day-end closing and cash deposits (decision 123).
+        path: 'fees/closing',
+        name: 'fee-closing',
+        component: () => import('@/modules/fees/pages/ClosingPage.vue'),
+        meta: { title: 'nav.feeClosing', parent: 'home', nav: { icon: 'bank', order: 38 }, permission: ['fees.closing.view', 'fees.payment.collect'], feature: 'fees' },
+    },
+    {
         // Guardians (decision 94): the school's guardians and each one's family view.
         path: 'guardians',
         name: 'guardians',

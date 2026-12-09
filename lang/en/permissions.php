@@ -99,6 +99,8 @@ return [
     'fees.receipt.cancel' => 'Ask to cancel a receipt (the Accountant approves)',
     'fees.cheque.view' => 'See every cheque in the register',
     'fees.cheque.manage' => 'Deposit cheques, and record them cleared or bounced',
+    'fees.closing.view' => 'See every counter\'s day-end closing and the cash deposits',
+    'fees.cash.deposit' => 'Record counter cash deposited in the bank',
     'accounting.period.lock' => 'Ask to lock a month of the books (the Principal approves)',
     'students.own.view' => 'See the students they teach: their class teacher sections, the sections they teach a subject in, and their batches',
     'guardians.own.view' => 'See the guardians of the sections they are class teacher of',

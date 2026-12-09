@@ -267,3 +267,18 @@ export async function clearCheque(cheque, date) {
 export async function bounceCheque(cheque, body) {
     return (await client.post(`/fees/cheques/${cheque}/bounce`, body)).data;
 }
+
+/** Closes one's counter with the cash counted: `{ denominations: { n500: 12, … }, reason }`. Answers the closed session (decision 123). */
+export async function closeCounter(body) {
+    return (await client.post('/fees/counter/close', body)).data;
+}
+
+/** Day-end closing: `status` open or closed (between `from` and `to`). `{ data: sessions, meta }`, with cash in hand and deposits for those who see every session. */
+export async function fetchClosing(params) {
+    return (await client.get('/fees/closing', { params })).data;
+}
+
+/** Records counter cash taken to the bank: `{ bank_account, date, amount, slip_no, slip, remarks }`. Answers the deposit. */
+export async function recordCashDeposit(body) {
+    return (await client.post('/fees/cash-deposits', body)).data;
+}

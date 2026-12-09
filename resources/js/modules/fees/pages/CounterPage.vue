@@ -27,8 +27,10 @@
                     <span>{{ $t('fees.counter.collected') }}: <strong data-test="collected">{{ formatInr(session.collected) }}</strong></span>
                     <span>{{ $t('fees.counter.receiptsCount', { count: session.receipts }, session.receipts) }}</span>
                     <span v-for="(amount, mode) in session.by_mode" :key="mode" class="text-body-secondary">{{ $t(`fees.students.paymentModes.${mode}`) }} {{ formatInr(amount) }}</span>
+                    <button type="button" class="btn btn-outline-danger btn-sm ms-auto" @click="closing = true">{{ $t('fees.closing.closeButton') }}</button>
                 </div>
             </section>
+            <CloseCounterModal :open="closing" :session="session" @close="closing = false" @closed="closed" />
 
             <div v-if="receipt" class="alert alert-success d-flex flex-wrap align-items-center gap-2" role="status">
                 <span class="me-auto">{{ $t('fees.counter.issued', { number: receipt.receipt_no, amount: formatInr(receipt.amount) }) }}</span>
@@ -174,6 +176,7 @@ import InrField from '@/components/form/InrField.vue';
 import SelectField from '@/components/form/SelectField.vue';
 import TextField from '@/components/form/TextField.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
+import CloseCounterModal from '../components/CloseCounterModal.vue';
 import { useSessionStore } from '@/stores/session';
 import { formatDate, formatDateTime, formatInr, todayIso } from '@/utils/format';
 import { notifyError, notifySuccess } from '@/utils/notify';
@@ -199,10 +202,10 @@ function newKey() {
  */
 export default {
     name: 'CounterPage',
-    components: { DateField, EmptyState, ErrorState, FormErrors, InrField, LoadingState, PageHeader, SelectField, TextField },
+    components: { CloseCounterModal, DateField, EmptyState, ErrorState, FormErrors, InrField, LoadingState, PageHeader, SelectField, TextField },
     data() {
         return {
-            session: null, canChoose: false, loading: true, error: null, busy: false, errors: {}, openingCash: null,
+            session: null, canChoose: false, loading: true, error: null, busy: false, errors: {}, openingCash: null, closing: false,
             query: '', found: [], finding: false, family: null, loadingFamily: false, forms: {}, receipt: null, timer: null,
         };
     },
@@ -256,6 +259,14 @@ export default {
             } finally {
                 this.busy = false;
             }
+        },
+        /** The counter is closed for the day (decision 123): a new session starts with the next opening. */
+        closed(session) {
+            this.closing = false;
+            this.nextStudent();
+            this.session = null;
+            this.openingCash = null;
+            notifySuccess(this.$t(session.difference === '0.00' ? 'fees.closing.closed' : 'fees.closing.closedDifference', { counted: formatInr(session.counted_cash), difference: formatInr(session.difference) }));
         },
         search() {
             clearTimeout(this.timer);

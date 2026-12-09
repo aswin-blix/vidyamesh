@@ -41,6 +41,10 @@ return [
             'sms' => ['body' => '{{ entity }}: cheque {{ number }} for {{ amount }} was returned unpaid on {{ date }} ({{ reason }}). Amount now due: {{ due }}.'],
             'whatsapp' => ['body' => 'Dear {{ name }}, the cheque {{ number }} for {{ amount }} given to {{ entity }} was returned unpaid on {{ date }} ({{ reason }}). Its receipt is cancelled. Amount now due: {{ due }}.'],
         ],
+        'cash_difference' => [
+            'in_app' => ['subject' => 'Counter cash differs', 'body' => '{{ cashier }} closed the counter on {{ date }}: {{ counted }} counted against {{ expected }} expected ({{ difference }}). Reason given: {{ reason }}'],
+            'email' => ['subject' => 'Counter cash differs', 'body' => "{{ cashier }} closed the counter on {{ date }}.\n\nCash expected: {{ expected }}\nCash counted: {{ counted }}\nDifference: {{ difference }}\n\nReason given: {{ reason }}"],
+        ],
         'controls_failed' => [
             'in_app' => ['subject' => 'The fee records and the books differ', 'body' => 'The nightly check of {{ date }} found {{ count }} differences between the fee records and the books: {{ checks }}. Vidyamesh has been told.'],
             'email' => ['subject' => 'The fee records and the books differ', 'body' => "The nightly check of {{ date }} found {{ count }} differences between the fee records and what Fees put in the books.\n\nChecks that differ: {{ checks }}\n\nThe Vidyamesh team has been told and will look into it. Please do not correct the books by hand until they reply."],

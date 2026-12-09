@@ -5,6 +5,7 @@ namespace App\Modules\Fees\Http\Controllers;
 use App\Modules\Fees\Counter\Counter;
 use App\Modules\Fees\Enums\DemandStatus;
 use App\Modules\Fees\Enums\PaymentMode;
+use App\Modules\Fees\Http\Requests\CloseCounterRequest;
 use App\Modules\Fees\Http\Requests\CollectPaymentRequest;
 use App\Modules\Fees\Http\Requests\OpenCounterRequest;
 use App\Modules\Fees\Models\CashierSession;
@@ -54,6 +55,16 @@ class CounterController
         $session = $this->counter->open((string) $request->validated('opening_cash'));
 
         return response()->json(['data' => ['session' => $this->session($session)]], 201);
+    }
+
+    /** Closes the person's session with the cash counted (decision 123); answers the session as closed. */
+    public function close(CloseCounterRequest $request): JsonResponse
+    {
+        /** @var array<string, int|null> $pieces */
+        $pieces = $request->validated('denominations');
+        $session = $this->counter->close(array_map(fn ($n) => (int) $n, $pieces), $request->validated('reason'));
+
+        return response()->json(['data' => ClosingController::session($session)]);
     }
 
     /** Students of the current year by name or admission number. */
@@ -157,17 +168,18 @@ class CounterController
     /** @return array<string, mixed> */
     private function session(CashierSession $session): array
     {
-        // A payment whose receipt was cancelled is no longer in the drawer (decision 121).
-        $payments = Payment::query()->with('receipt')->where('cashier_session_id', $session->id)->doesntHave('reversal')->get();
-        $sum = fn (Collection $p) => (string) $p->reduce(fn (BigDecimal $s, Payment $x) => $s->plus((string) $x->amount), BigDecimal::zero())->toScale(2);
+        $summary = Counter::summary($session);
+        $collected = array_reduce($summary['totals'], fn (BigDecimal $s, array $t) => $s->plus($t['amount']), BigDecimal::zero());
 
         return [
             'id' => $session->ulid,
             'opened_at' => $session->opened_at->toIso8601String(),
             'opening_cash' => (string) $session->opening_cash,
-            'collected' => $sum($payments),
-            'receipts' => $payments->count(),
-            'by_mode' => $payments->groupBy(fn (Payment $p) => $p->mode->value)->map(fn (Collection $p) => $sum($p))->all(),
+            'collected' => (string) $collected->toScale(2),
+            'receipts' => array_sum(array_column($summary['totals'], 'count')),
+            'by_mode' => array_map(fn (array $t) => $t['amount'], $summary['totals']),
+            'counts' => array_map(fn (array $t) => $t['count'], $summary['totals']),
+            'expected_cash' => $summary['expected_cash'],
         ];
     }
 }

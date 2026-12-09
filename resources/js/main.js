@@ -2,7 +2,7 @@ import { createApp } from 'vue';
 import { createPinia } from 'pinia';
 import App from './App.vue';
 import router from './router';
-import i18n from './i18n';
+import i18n, { restoreLocale } from './i18n';
 import can from './directives/can';
 import Vue3Toastify from 'vue3-toastify';
 import 'vue3-toastify/dist/index.css';
@@ -33,10 +33,12 @@ setClientHooks({
     },
 });
 
-createApp(App)
-    .use(pinia)
-    .use(router)
-    .use(i18n)
-    .directive('can', can)
-    .use(Vue3Toastify, { position: 'top-right', theme: 'colored', limit: 3 })
-    .mount('#app');
+restoreLocale().finally(() => {
+    createApp(App)
+        .use(pinia)
+        .use(router)
+        .use(i18n)
+        .directive('can', can)
+        .use(Vue3Toastify, { position: 'top-right', theme: 'colored', limit: 3 })
+        .mount('#app');
+});

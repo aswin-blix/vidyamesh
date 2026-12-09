@@ -8,12 +8,16 @@ use App\Modules\Books\Models\JournalLine;
 use App\Modules\Fees\Enums\AdvanceEntryKind;
 use App\Modules\Fees\Enums\DemandStatus;
 use App\Modules\Fees\Enums\FeeHeadKind;
+use App\Modules\Fees\Enums\PaymentMode;
+use App\Modules\Fees\FeesServiceProvider;
+use App\Modules\Fees\Models\CashDeposit;
 use App\Modules\Fees\Models\Cheque;
 use App\Modules\Fees\Models\DemandAdjustment;
 use App\Modules\Fees\Models\FeeDemand;
 use App\Modules\Fees\Models\FeeHead;
 use App\Modules\Fees\Models\Payment;
 use App\Modules\Fees\Models\PaymentAllocation;
+use App\Modules\Fees\Models\Receipt;
 use App\Modules\Fees\Models\StudentAdvanceEntry;
 use App\Modules\Fees\Support\BooksStart;
 use App\Modules\Fees\Support\FeeDay;
@@ -22,6 +26,7 @@ use App\Modules\SchoolSetup\Models\LegalEntity;
 use App\Modules\Students\Models\Student;
 use App\Platform\Access\PermissionHolders;
 use App\Platform\Messaging\Messaging;
+use App\Platform\Sequences\Sequences;
 use App\Platform\Tenancy\Tenancy;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\Log;
@@ -42,19 +47,24 @@ use Illuminate\Support\Facades\Log;
  * - Caution Deposits: deposit dues put in the books (accrual), or money put in the books on them (cash).
  * - Cheques in Hand: cheques and drafts put in the books, less those cleared since (decision 122);
  *   a bounced one is taken back with its payment.
+ * - Cash in Hand: cash payments put in the books, less cash deposits put in the books (decision 123).
  * - Money received: what payments put in the books, against the payments recorded in the books.
  * - Each due's paid and taken-off amounts against its allocations and adjustments.
+ * - Receipt numbers, for every entity with receipts, books or not: each financial year's series
+ *   has as many receipts as numbers it handed out, so none is missing (decision 123); the unique
+ *   index already refuses a number twice.
  *
- * Cash at the counter, gateway settlements and receipt series come with M4 and M5.
+ * Gateway settlements come with M5.
  */
 final class FeeControls
 {
-    public const CHECKS = ['trial_balance', 'fees_receivable', 'unearned_fees', 'advance_from_students', 'caution_deposits', 'cheques_in_hand', 'money_received', 'paid_amount', 'adjusted_amount'];
+    public const CHECKS = ['trial_balance', 'fees_receivable', 'unearned_fees', 'advance_from_students', 'caution_deposits', 'cheques_in_hand', 'cash_in_hand', 'money_received', 'paid_amount', 'adjusted_amount', 'receipt_series'];
 
     public function __construct(
         private readonly Tenancy $tenancy,
         private readonly PermissionHolders $holders,
         private readonly Messaging $messaging,
+        private readonly Sequences $sequences,
     ) {}
 
     /**
@@ -98,6 +108,27 @@ final class FeeControls
                 continue;
             }
             array_push($findings, ...$this->entity($entity));
+        }
+
+        return [...$findings, ...$this->receiptSeries()];
+    }
+
+    /**
+     * Each entity's receipt series, a financial year at a time: as many receipts as numbers taken.
+     *
+     * @return list<ControlFinding>
+     */
+    private function receiptSeries(): array
+    {
+        $findings = [];
+        $years = Receipt::query()->distinct()->orderBy('legal_entity_id')->orderBy('financial_year')->get(['legal_entity_id', 'financial_year']);
+        $names = LegalEntity::query()->whereIn('id', $years->pluck('legal_entity_id')->unique())->pluck('name', 'id');
+        foreach ($years as $year) {
+            $issued = Receipt::query()->where('legal_entity_id', $year->legal_entity_id)->where('financial_year', $year->financial_year)->count();
+            $taken = $this->sequences->taken(FeesServiceProvider::RECEIPT_SERIES, $year->legal_entity_id, substr($year->financial_year, 2));
+            if ($issued !== $taken) {
+                $findings[] = new ControlFinding('receipt_series', "{$names->get($year->legal_entity_id)} ({$year->financial_year})", null, (string) $taken, (string) $issued);
+            }
         }
 
         return $findings;
@@ -159,17 +190,19 @@ final class FeeControls
         // A cancelled receipt's payment and its reversal net to nothing in the books (decision 121).
         $payments = Payment::query()->where('legal_entity_id', $entity->id)->where('in_books', true)->doesntHave('reversal')->with('cheque')->get(['id', 'amount', 'mode']);
         $money = self::sum($payments->pluck('amount'));
+        $cash = self::sum($payments->filter(fn (Payment $p) => $p->mode === PaymentMode::Cash)->pluck('amount'))
+            ->minus(self::sum(CashDeposit::query()->where('legal_entity_id', $entity->id)->where('in_books', true)->pluck('amount')));
         $cheques = self::sum($payments->filter(fn (Payment $p) => $p->mode->isCheque() && $p->cheque?->status !== Cheque::CLEARED)->pluck('amount'));
 
         // What the books say, from the entries Fees posted for this school.
-        $sources = [(new FeeDemand)->getMorphClass(), (new DemandAdjustment)->getMorphClass(), (new Payment)->getMorphClass(), (new StudentAdvanceEntry)->getMorphClass(), (new Cheque)->getMorphClass()];
+        $sources = [(new FeeDemand)->getMorphClass(), (new DemandAdjustment)->getMorphClass(), (new Payment)->getMorphClass(), (new StudentAdvanceEntry)->getMorphClass(), (new Cheque)->getMorphClass(), (new CashDeposit)->getMorphClass()];
         $entries = JournalEntry::query()->where('legal_entity_id', $entity->id)->where('school_id', $this->tenancy->require()->schoolId)
             ->whereIn('source_type', $sources)->pluck('source_type', 'id');
         // A reversing entry (a cancelled receipt, decision 121) gives money back: its credits count against what was received.
         $reversing = JournalEntry::query()->where('legal_entity_id', $entity->id)->where('school_id', $this->tenancy->require()->schoolId)
             ->where('source_type', (new Payment)->getMorphClass())->where('event_key', 'like', '%.reversed')->pluck('id')->flip();
         $mapped = AccountMapping::query()->where('legal_entity_id', $entity->id)
-            ->whereIn('system_key', ['fees_receivable', 'unearned_fees', 'advance_from_students', 'cheques_in_hand'])->pluck('account_id', 'system_key');
+            ->whereIn('system_key', ['fees_receivable', 'unearned_fees', 'advance_from_students', 'cheques_in_hand', 'cash'])->pluck('account_id', 'system_key');
         $controls = $mapped->only(['fees_receivable', 'unearned_fees', 'advance_from_students'])->flip();
         $depositAccounts = FeeHead::query()->where('legal_entity_id', $entity->id)->where('kind', FeeHeadKind::Deposit->value)->pluck('account_id')->unique()->all();
         $paymentSource = (new Payment)->getMorphClass();
@@ -180,12 +213,13 @@ final class FeeControls
         $credits = $zero;
         $haveDeposits = $zero;
         $haveCheques = $zero;
+        $haveCash = $zero;
         $haveMoney = $zero;
         JournalLine::query()->whereIn('journal_entry_id', JournalEntry::query()->select('id')->where('legal_entity_id', $entity->id)
             ->where('school_id', $this->tenancy->require()->schoolId)->whereIn('source_type', $sources))
             ->select(['id', 'journal_entry_id', 'account_id', 'debit', 'credit', 'party_type', 'party_id'])
             ->lazyById(2000)
-            ->each(function (JournalLine $l) use (&$have, &$debits, &$credits, &$haveDeposits, &$haveCheques, &$haveMoney, $controls, $mapped, $depositAccounts, $entries, $reversing, $paymentSource, $student): void {
+            ->each(function (JournalLine $l) use (&$have, &$debits, &$credits, &$haveDeposits, &$haveCheques, &$haveCash, &$haveMoney, $controls, $mapped, $depositAccounts, $entries, $reversing, $paymentSource, $student): void {
                 $net = BigDecimal::of($l->debit)->minus($l->credit);
                 $debits = $debits->plus($l->debit);
                 $credits = $credits->plus($l->credit);
@@ -200,6 +234,9 @@ final class FeeControls
                 }
                 if ($l->account_id === $mapped->get('cheques_in_hand')) {
                     $haveCheques = $haveCheques->plus($net);
+                }
+                if ($l->account_id === $mapped->get('cash')) {
+                    $haveCash = $haveCash->plus($net);
                 }
                 if ($entries->get($l->journal_entry_id) === $paymentSource) {
                     $haveMoney = $reversing->has($l->journal_entry_id) ? $haveMoney->minus($l->credit) : $haveMoney->plus($l->debit);
@@ -229,6 +266,9 @@ final class FeeControls
         }
         if ($mapped->has('cheques_in_hand') && ! $cheques->isEqualTo($haveCheques)) {
             $findings[] = new ControlFinding('cheques_in_hand', $entity->name, null, (string) $cheques->toScale(2), (string) $haveCheques->toScale(2));
+        }
+        if ($mapped->has('cash') && ! $cash->isEqualTo($haveCash)) {
+            $findings[] = new ControlFinding('cash_in_hand', $entity->name, null, (string) $cash->toScale(2), (string) $haveCash->toScale(2));
         }
         if (! $money->isEqualTo($haveMoney)) {
             $findings[] = new ControlFinding('money_received', $entity->name, null, (string) $money->toScale(2), (string) $haveMoney->toScale(2));

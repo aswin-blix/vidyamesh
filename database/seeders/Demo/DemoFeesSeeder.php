@@ -13,12 +13,14 @@ use App\Modules\Fees\Actions\SaveFeeOption;
 use App\Modules\Fees\Actions\SaveFeeStructure;
 use App\Modules\Fees\Actions\SaveLateFeeRule;
 use App\Modules\Fees\Actions\StructureInstallments;
+use App\Modules\Fees\Counter\CashDeposits;
 use App\Modules\Fees\Counter\Cheques;
 use App\Modules\Fees\Counter\Receipts;
 use App\Modules\Fees\Enums\AllocationOrder;
 use App\Modules\Fees\Enums\DemandStatus;
 use App\Modules\Fees\Enums\InstallmentSchedule;
 use App\Modules\Fees\Enums\PaymentMode;
+use App\Modules\Fees\Models\CashDeposit;
 use App\Modules\Fees\Models\Cheque;
 use App\Modules\Fees\Models\ConcessionType;
 use App\Modules\Fees\Models\FeeDemand;
@@ -133,6 +135,8 @@ class DemoFeesSeeder extends Seeder
         $tenancy->run($asAccountant, fn () => $this->receipts());
         // A ₹500 bounce charge, and the cheques taken more than a week ago deposited and cleared (decision 122).
         $tenancy->run($asAccountant, fn () => $this->cheques());
+        // The cash taken more than a week ago, paid into the State Bank account the next day (decision 123).
+        $tenancy->run($asAccountant, fn () => $this->cash());
         $this->cashier($trust, $chennai);
     }
 
@@ -258,6 +262,30 @@ class DemoFeesSeeder extends Seeder
             foreach ($group as $cheque) {
                 DB::connection('tenant')->transaction(fn () => $cheques->clear($cheque, $on->addDays(2)));
             }
+        }
+    }
+
+    /**
+     * Each day's cash taken more than a week ago was paid into the State Bank account the next
+     * day, with the bank's slip number; the last week's is still in hand, for the Accountant to
+     * deposit. Once only: a database with deposits keeps them.
+     */
+    private function cash(): void
+    {
+        if (CashDeposit::query()->exists()) {
+            return;
+        }
+        $entity = LegalEntity::query()->where('name', 'Sri Vidya Educational Trust')->firstOrFail();
+        $sbi = BankAccount::query()->where('legal_entity_id', $entity->id)->where('bank_name', 'like', 'State Bank%')->firstOrFail();
+        $week = FeeDay::today()->subDays(7)->toDateString();
+        $days = Payment::query()->where('legal_entity_id', $entity->id)->where('mode', PaymentMode::Cash->value)->whereNull('cashier_session_id')
+            ->doesntHave('reversal')->where('received_on', '<', $week)->orderBy('received_on')->get(['received_on', 'amount'])
+            ->groupBy(fn (Payment $p) => $p->received_on->toDateString());
+        $deposits = app(CashDeposits::class);
+        foreach ($days as $day => $paid) {
+            $amount = $paid->reduce(fn (BigDecimal $sum, Payment $p) => $sum->plus((string) $p->amount), BigDecimal::zero());
+            $on = CarbonImmutable::parse($day)->addDay();
+            $deposits->record($sbi, $on, (string) $amount->toScale(2), 'SBI-'.$on->format('ymd'), null, 'The day\'s counter cash');
         }
     }
 

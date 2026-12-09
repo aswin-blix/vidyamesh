@@ -13,7 +13,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * A person's time at the fee counter (decision 120; document 10, Section 10): opened with the
  * cash in the drawer; every payment taken at the counter belongs to it. One open session a person
- * in a school. Closing it, with the cash counted, comes with day-end closing (part D).
+ * in a school. Closed once, with the cash counted by denomination and what it should have held
+ * (decision 123); a closed session is final.
  *
  * @property int $id
  * @property string $ulid
@@ -23,6 +24,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $opening_cash
  * @property string $status
  * @property ?CarbonImmutable $closed_at
+ * @property ?string $expected_cash
+ * @property ?string $counted_cash
+ * @property ?array<string, int> $denominations
+ * @property ?array<string, array{count: int, amount: string}> $closing_totals
+ * @property ?string $difference_reason
  * @property-read Collection<int, Payment> $payments
  */
 class CashierSession extends Model implements TenantOwnedModel
@@ -38,7 +44,10 @@ class CashierSession extends Model implements TenantOwnedModel
 
     protected function casts(): array
     {
-        return ['opening_cash' => 'decimal:2', 'opened_at' => 'immutable_datetime', 'closed_at' => 'immutable_datetime'];
+        return [
+            'opening_cash' => 'decimal:2', 'opened_at' => 'immutable_datetime', 'closed_at' => 'immutable_datetime',
+            'expected_cash' => 'decimal:2', 'counted_cash' => 'decimal:2', 'denominations' => 'array', 'closing_totals' => 'array',
+        ];
     }
 
     /** @return HasMany<Payment, $this> */

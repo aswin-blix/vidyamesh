@@ -200,6 +200,8 @@ return [
             'caution_deposits' => 'Caution Deposits',
             'cheques_in_hand' => 'Cheques in Hand',
             'money_received' => 'money received',
+            'cash_in_hand' => 'Cash in Hand',
+            'receipt_series' => 'receipt numbers',
             'paid_amount' => 'what is paid on a due',
             'adjusted_amount' => 'what is taken off a due',
         ],
@@ -214,6 +216,17 @@ return [
         'entity_unknown' => 'Choose whom the fees are paid to.',
         'override_needed' => 'Choosing which dues a payment settles needs the Accountant.',
         'range_too_long' => 'Choose up to three months, the first day before the last.',
+    ],
+    'closing' => [
+        'pieces_invalid' => 'Enter how many of each note and coin, such as 0 or 12.',
+        'reason_needed' => 'The cash counted (:counted) differs from what the counter should hold (:expected). Say why.',
+    ],
+    'cash' => [
+        'date_later' => 'Choose today or an earlier day.',
+        'slip_invalid' => 'Upload the photo of the slip again.',
+        'more_than_in_hand' => 'That is more than the cash in hand, :amount.',
+        'bank_unknown' => 'Choose the bank account the cash went into.',
+        'narration' => 'Counter cash deposited, slip :slip, :bank',
     ],
     'receipt' => [
         'series' => 'Fee receipts',
