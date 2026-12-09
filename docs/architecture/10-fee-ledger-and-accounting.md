@@ -321,7 +321,7 @@ Her ledger balance is zero and a Transfer Certificate can be issued. (TC issue i
 
 ## 9. Controls and nightly checks
 
-Every night at 04:00 IST, after the accruals and the advances, `Fees\Controls\FeeControls` (`fees:controls`, decision 119) runs for each school and each legal entity of it that has a basis and whose books have started. It works out again, from the fee records, what Fees should have posted, and compares it with the journal entries whose source is a Fees record (a demand, an adjustment, a payment or an advance entry) of that school. Reading only Fees' own entries means the entity's opening balances and vouchers made by hand do not count: the opening position is checked by the Accounting module later.
+Every night at 04:00 IST, after the accruals and the advances, `Fees\Controls\FeeControls` (`fees:controls`, decision 119) runs for each school and each legal entity of it that has a basis and whose books have started. It works out again, from the fee records, what Fees should have posted, and compares it with the journal entries whose source is a Fees record (a demand, an adjustment, a payment, an advance entry, a cheque or a cash deposit) of that school. Reading only Fees' own entries means the entity's opening balances and vouchers made by hand do not count: the opening position is checked by the Accounting module later.
 
 1. **Trial balance:** the Fees entries' debits equal their credits.
 2. **Fees Receivable (accrual), per student:** dues put in the books, less what was paid on them ahead and put in the books then, less their live adjustments, less money put in the books on dues already accrued.
@@ -329,19 +329,21 @@ Every night at 04:00 IST, after the accruals and the advances, `Fees\Controls\Fe
 4. **Advance Fees from Students, per student:** advance credits less debits put in the books.
 5. **Caution Deposits:** deposit dues put in the books (accrual), or money put in the books on them (cash). Refunds join with M6.
 6. **Cheques in Hand:** cheques and drafts put in the books, less those cleared since (decision 122). A bounced one is taken back with its payment.
-7. **Money received:** what the payment entries debit equals the payments put in the books.
-8. **Cached totals:** each due's `paid_amount` and `adjusted_amount` equal the sums of its allocations and live adjustments.
+7. **Cash in Hand:** cash payments put in the books, less cash deposits put in the books (decision 123). A cancelled receipt's payment is taken back with it.
+8. **Money received:** what the payment entries debit equals the payments put in the books.
+9. **Cached totals:** each due's `paid_amount` and `adjusted_amount` equal the sums of its allocations and live adjustments.
+10. **Receipt numbers:** for every entity with receipts, whether its books have started or not, each financial year's series has as many receipts as numbers it handed out, so none is missing (decision 123). A number is taken inside the transaction that stores its receipt, so a rollback gives it back; the unique index refuses a number twice.
 
-A difference is logged for the platform team and sent to the people who hold `accounting.books.manage` (message `fees.controls_failed`). Still to come: **Cash** (Cash in Hand against cashier sessions, with the counter, M4), **Gateway Clearing** (with online payments, M5) and **receipt series** without gaps or duplicates (with receipts, M4). The fee tests run the checks after every test of demands, charges, waivers, concessions and payments, and expect no difference.
+A difference is logged for the platform team and sent to the people who hold `accounting.books.manage` (message `fees.controls_failed`). Still to come: **Gateway Clearing** (with online payments, M5). The fee tests run the checks after every test of demands, charges, waivers, concessions and payments, and expect no difference.
 
 ## 10. Day-end closing
 
 1. The cashier opens a session at the start of the day with an opening cash figure. A person has one open session at a time, for every entity (decision 120).
-2. Every counter payment is tied to that session; the database refuses a payment into a closed one. A person who only takes fees sees the receipts of their own sessions (scope "ses").
-3. At close, the system shows expected cash, cheques, and other modes. The cashier enters the counted cash by denomination.
-4. A difference must be explained and is reported to the Accountant.
-5. The bank deposit is recorded (amount, slip photo), which posts the cash-to-bank entry.
-6. A closed session cannot be reopened; corrections are made in the next session with approval.
+2. Every counter payment is tied to that session; the database refuses a payment into a closed one, and a close waits for a payment going in. A person who only takes fees sees the receipts and sessions of their own (scope "ses").
+3. At close (**Collect fees → Close counter**), the system shows the cash the session should hold (the opening cash plus its cash payments whose receipts still stand) and what it took in the other modes. The cashier enters how many of each note and coin they counted (decision 123).
+4. A count that differs needs a reason; the difference is sent to those who record the bank deposits (`fees.cash.deposit`, the Accountant). Nothing is posted for it: a shortage stays in Cash in Hand until the Accountant decides how to post it (Section 12, point 7).
+5. On **Day-end closing**, the Accountant sees each entity's cash in hand (cash from closed sessions, and from payments outside a session, less what was deposited) and records each deposit: the bank account, the day, the amount (never more than is in hand), the bank's slip number and, if taken, a photo of the slip. It posts the cash-to-bank entry (Bank against Cash in Hand) when the entity's books have started. A deposit is the entity's, not one session's, as a school usually takes the whole day's cash to the bank together. It is never changed or deleted.
+6. A closed session cannot be reopened. Correcting one in the next session with approval, an Accountant closing a session the cashier forgot, and reversing a wrong deposit are not built yet.
 
 ## 11. Payment gateway flow
 
@@ -382,3 +384,4 @@ sequenceDiagram
 4. Treatment of RTE students: whether a receivable from the state is raised at the notified per-child amount.
 5. Whether GST on gateway charges is ever claimable for the entity.
 6. Fund accounting needs (earmarked funds, corpus) for the first customers.
+7. How a cash difference at day end is posted: a shortage recovered from the cashier, or written off to a "Cash short and excess" expense, and an excess held as a liability or taken to income (decision 123 records the difference and its reason, and posts nothing).

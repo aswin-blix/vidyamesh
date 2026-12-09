@@ -232,7 +232,7 @@ resources/js/
 ├── offline/                     (planned) Offline queue, sync, idempotency keys
 ├── router/index.js              Routes with meta (title, parent, nav, permission, feature) and guards
 ├── stores/                      Pinia: session (me, permissions, features), ui
-├── i18n/locales/                en.js, ta.js, hi.js (same keys; checked by npm run i18n:check)
+├── i18n/locales/                en.js, ta.js, hi.js (same keys; checked by npm run i18n:check). English ships with the first page; Tamil and Hindi load when chosen (decision 123)
 ├── styles/                      SCSS: tokens, Bootstrap overrides, self-hosted fonts (decision 49)
 └── utils/                       format (INR, dates), notify, confirm, focusTrap, realtime (Reverb client), download
                                  (saves a file the server sent, decision 97)
