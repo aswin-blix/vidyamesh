@@ -51,6 +51,7 @@ interface PaymentGateway
 }
 ```
 
+- **Built so far (decision 124, M5 part A):** `App\Modules\Fees\Gateway\PaymentGateway`, with Razorpay called through Laravel's HTTP client (no provider package) and a `fake` stand-in that takes no money, allowed outside production (`GATEWAY_FAKE_ALLOWED`) for the demo and for trying the flow before a school's merchant account is approved. Only the keys check is built; orders, payments and webhooks come with part B, settlements with part C, refunds with M6. The interface above is the target.
 - **Money goes to the school.** Each school (and each legal entity within it) connects its own merchant account, or the platform uses the provider's split-settlement product. Vidyamesh never holds fee money.
 - **Webhook URL** is per gateway account, so a signature is checked with that account's own secret.
 - **Statuses** from all providers are mapped to one internal set: created, pending, success, failed, refunded.

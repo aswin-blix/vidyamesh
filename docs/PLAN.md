@@ -230,8 +230,8 @@ _Met locally on 2026-12-05: isolation suite 71 passed; Playwright 10 passed (thr
 - [x] Cheque register and bounce; day-end closing _(cheque register, deposit, clearing and bounce with a charge built, decision 122, part C; day-end closing by denomination, cash deposits and the cash and receipt-number controls, decision 123, part D)_
 
 ### M5 – Online collection
-- [ ] Gateway abstraction with Razorpay; per-school merchant keys (encrypted)
-- [ ] Parent Pay Now, pay-by-link without login
+- [ ] Gateway abstraction with Razorpay; per-school merchant keys (encrypted) _(decision 124, part A: each legal entity's own Razorpay account, keys checked and kept encrypted, a test gateway outside production; orders and payments come with part B, so this stays unticked until then)_
+- [ ] Parent Pay Now, pay-by-link without login _(decision 124: pay-by-link in part B; the Pay Now button needs parents to sign in, which comes with the parent portal, Phase 3a M3, and reuses the same payment)_
 - [ ] Webhooks (signed, idempotent), pending re-check job, settlement reconciliation
 
 ### M6 – Follow-up and reports

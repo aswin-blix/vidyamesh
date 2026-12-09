@@ -106,7 +106,7 @@ Seeded for each legal entity when its books are set up, and editable (decision 1
 | 1210 | Bank Accounts (group) | asset | `bank_group` |
 | 1211… | one account per bank account of the entity, named by bank and last four digits | asset | `bank:{id}` |
 | 1310 | Cheques in Hand | asset | `cheques_in_hand` |
-| 1320 | Payment Gateway Clearing (group; one account per gateway account comes with online collection, M5) | asset | `gateway_group`, then `gateway_clearing:{id}` |
+| 1320 | Payment Gateway Clearing (group; one account per gateway account, opened when the account is connected, or before its first posting if the books are set up later; decision 124) | asset | `gateway_group`, then `gateway_clearing:{id}` |
 | 1410 | Fees Receivable | asset | `fees_receivable` |
 | 1420 | RTE Reimbursement Receivable | asset | `rte_receivable` |
 | 1510 | Fixed Assets (group) | asset | |
